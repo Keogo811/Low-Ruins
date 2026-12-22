@@ -2,3 +2,4 @@ node_modules/
 musiques/
 *.log
 .env*
+node_modules

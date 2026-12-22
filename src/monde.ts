@@ -1,31 +1,44 @@
 // La plaine, les ruines et les statues.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sculpter, type NomPose } from './sculpture';
-import { BRUME, DIR_OEIL } from './ciel';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { sculpter, mailler, type NomPose } from './sculpture';
+import { BRUME } from './ciel';
+import { paliers, SORTIE } from './retro';
+import { geoTete, geoCheveux, visage, type Coiffure } from './perso';
 
 export function creerAlea(g: number) {
   return () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-/** Relief de la plaine : presque plat sur le chemin, plus agité au loin. */
+const fenetre = (z: number, a: number, b: number, c: number, d: number) => { const m = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }; return m((a - z) / (a - b)) * m((z - d) / (c - d)); };
+/** Niveau de l'eau dans la mer de verre. */
+export const EAU = -0.02;
+export const dansEau = (z: number) => z < -134 && z > -238;
+
+/** Relief : la plaine, puis un ravin, puis une mer sans fond apparent. */
 export function hauteur(x: number, z: number) {
-  const loin = Math.min(1, Math.max(0, (Math.abs(x) - 14) / 60));
-  return Math.sin(x * 0.11 + z * 0.05) * 0.16 + Math.sin(z * 0.13 - x * 0.07) * 0.14
-    + loin * (Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.037) * 3.2 + 1.8);
+  const ax = Math.abs(x), loin = Math.min(1, Math.max(0, (ax - 14) / 60)), mer = fenetre(z, -120, -134, -238, -250), ravin = fenetre(z, -12, -34, -96, -114);
+  const pente = Math.min(1, Math.max(0, (ax - 15) / 24));
+  const h = Math.sin(x * 0.11 + z * 0.05) * 0.16 + Math.sin(z * 0.13 - x * 0.07) * 0.14 + loin * (Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.037) * 3.2 + 1.8)
+    + ravin * pente * pente * (3 - 2 * pente) * (17 + Math.sin(z * 0.17 + x * 0.05) * 3 + Math.sin(x * 0.3) * 0.8);
+  return h + (-0.14 - h) * mer;
 }
 
 export interface Obstacle { x: number; z: number; bas: number; haut: number; r?: number; dx?: number; dz?: number; lacet?: number }
+/** Paroi où une ombre peut se coller. */
+export interface Perchoir { p: THREE.Vector3; n: THREE.Vector3; haut: number }
 
 export const DEPART = new THREE.Vector3(0, 0, 112);
-export const RUBAN = new THREE.Vector3(0, 0, -156);
+export const RUBAN = new THREE.Vector3(0, 0, -302);
 /** Au-delà de cette limite on est dans la nef : les ombres n'entrent pas. */
-export const SEUIL_NEF = -116;
+export const SEUIL_NEF = -262;
 
 /** Pierre usée : salissures, coulures et cendre déposée sur les faces du dessus. */
-function pierre(couleur: string, cendre: number, plat: boolean) {
-  const m = new THREE.MeshLambertMaterial({ color: couleur, flatShading: plat });
+function pierre(couleur: string, cendre: number, plat: boolean, map?: THREE.Texture) {
+  const m = new THREE.MeshLambertMaterial({ color: couleur, flatShading: plat, map: map ?? null });
   m.onBeforeCompile = (s) => {
+    paliers(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMonde;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 pm=vec4(transformed,1.);
@@ -48,31 +61,42 @@ function pierre(couleur: string, cendre: number, plat: boolean) {
         vec3 nf=normalize(cross(dFdx(vMonde),dFdy(vMonde)));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.37,.38),${cendre.toFixed(2)}*smoothstep(.45,.95,nf.y+(g1-.5)*.4));`);
   };
-  m.customProgramCacheKey = () => 'pierre' + cendre;
+  m.customProgramCacheKey = () => 'pierre' + cendre + !!map;
   return m;
 }
 
 export class Monde {
   groupe = new THREE.Group();
   obstacles: Obstacle[] = [];
+  perchoirs: Perchoir[] = [];
   /** Ce que les balles peuvent toucher. */
   solides: THREE.Mesh[] = [];
   ruban = new THREE.Group();
   private morceaux: THREE.BufferGeometry[] = [];
+  private os: THREE.BufferGeometry[] = [];
   private poussiere!: THREE.Points;
   private lots: { tous: THREE.Matrix4[]; pres: THREE.InstancedMesh; loin: THREE.InstancedMesh }[] = [];
   private dernierTri = new THREE.Vector3(1e9, 0, 0);
 
   constructor(private alea: () => number) {
     this.sol();
+    // I. la ville
     this.allee();
     this.immeuble(-34, 62, 7, 0.09, 0.35);
-    this.immeuble(38, 30, 9, -0.12, -0.5);
-    this.immeuble(-52, -8, 12, 0.05, 0.2);
-    this.immeuble(60, -62, 14, 0.07, 0.8);
+    this.immeuble(38, 34, 9, -0.12, -0.5);
+    this.immeuble(-50, 14, 13, 0.05, 0.2);
+    this.immeuble(56, 82, 15, 0.07, 0.8);
+    this.immeuble(-62, 96, 11, -0.06, -0.3);
     this.escalier(19, 74, -0.5, 16);
-    this.escalier(-17, -34, 0.7, 12);
+    this.autoroute();
+    this.voitures();
     this.pylones();
+    // II. la vallée des ossements
+    this.ossements();
+    // III. la mer de verre
+    this.mer();
+    this.arche();
+    // IV. la cathédrale
     this.cathedrale();
     this.gravats();
     this.finirRuines();
@@ -93,6 +117,8 @@ export class Monde {
     h.deleteAttribute('uv');
     this.morceaux.push(h);
   }
+
+  private perchoir(x: number, y: number, z: number, nx: number, nz: number, haut: number) { this.perchoirs.push({ p: new THREE.Vector3(x, y, z), n: new THREE.Vector3(nx, 0, nz).normalize(), haut: Math.max(0.5, haut) }); }
 
   /** Bloc aux arêtes ébréchées. */
   private bloc(l: number, h: number, p: number, usure = 0.06) {
@@ -121,6 +147,7 @@ export class Monde {
     this.poser(this.bloc(r * 2.7, 0.5, r * 2.7, 0.05), x, y + 0.15, z);
     if (entiere) this.poser(this.bloc(r * 2.8, 0.55, r * 2.8, 0.05), x, y + h + 0.2, z);
     this.obstacles.push({ x, z, r: r * 1.25, bas: y - 1, haut: y + h });
+    if (h > 5) for (const k of [0.8, -0.8]) this.perchoir(x + Math.sign(-x || 1) * Math.cos(k) * r, y + 2.6, z + Math.sin(k) * r, Math.sign(-x || 1) * Math.cos(k), Math.sin(k), h - 4);
   }
 
   /** Arc brisé gothique entre deux appuis, fait de claveaux. */
@@ -138,7 +165,7 @@ export class Monde {
 
   // ------------------------------------------------------------ lieux
   private sol() {
-    const g = new THREE.PlaneGeometry(900, 900, 180, 180).rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(900, 1100, 190, 300).rotateX(-Math.PI / 2).translate(0, 0, -100);
     const a = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < a.count; i++) {
       // maillage resserré près du chemin
@@ -146,7 +173,7 @@ export class Monde {
       a.setXYZ(i, x, hauteur(x, z), z);
     }
     g.computeVertexNormals();
-    const s = new THREE.Mesh(g, pierre('#6b6967', 0.2, false));
+    const s = new THREE.Mesh(g, pierre('#75716c', 0.2, true));
     s.receiveShadow = true;
     this.groupe.add(s); this.solides.push(s);
   }
@@ -202,8 +229,113 @@ export class Monde {
     }
   }
 
+  /** Voie rapide suspendue, rompue au-dessus du chemin. */
+  private autoroute() {
+    const z = 21, y = 11.5;
+    for (const [x0, x1] of [[-74, -5], [7.5, 74]]) {
+      for (let x = x0; x < x1; x += 5.75) { const chute = Math.max(0, 1 - Math.min(Math.abs(x + 2.9 - (x0 < 0 ? x1 : x0)), 12) / 12); this.poser(this.bloc(5.9, 0.8, 11, 0.12), x + 2.9, y - chute * chute * 2.2, z, 0, 0, (x0 < 0 ? -1 : 1) * chute * 0.3); this.poser(this.bloc(5.7, 0.9, 0.3, 0.08), x + 2.9, y + 0.8 - chute * chute * 2.2, z + 5.3, 0, 0, (x0 < 0 ? -1 : 1) * chute * 0.3); }
+    }
+    for (const x of [-52, -32, -13, 14, 33, 53]) {
+      const h = hauteur(x, z); this.poser(this.bloc(1.7, y - h + 1, 2.4, 0.1), x, (y + h - 1) / 2, z); this.poser(this.bloc(3, 1.1, 9.5, 0.1), x, y - 0.8, z);
+      this.obstacles.push({ x, z, dx: 0.9, dz: 1.25, lacet: 0, bas: -9, haut: 99 }); this.perchoir(x, h + 2.5, z + 1.25, 0, 1, 5); this.perchoir(x - Math.sign(x) * 0.88, h + 2.5, z, -Math.sign(x), 0, 5);
+    }
+    // ferrailles qui pendent
+    for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1; this.poser(new THREE.CylinderGeometry(0.035, 0.035, this.r(1.5, 4), 4), s > 0 ? this.r(6.6, 7.6) : this.r(-5.2, -4.2), 8.4 + this.r(-0.6, 0.4), z + this.r(-5, 5), this.r(-0.4, 0.4), 0, this.r(-0.7, 0.7)); }
+  }
+
+  private voitures() {
+    for (const [x, z, ry, rz] of [[-3.8, 88, 0.5, 0], [4.5, 55, -0.3, 0], [-5, 47, 1.7, 0], [5.5, 31, 0.2, 3.0], [-4, 14, -0.7, 0], [6, 3, 1.2, 0], [-7, 29, 0.1, 1.5], [9, -2, 0.5, 0]]) {
+      const y = hauteur(x, z) + (rz === 0 ? 0 : rz > 2 ? 1.35 : 0.85), m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(this.r(-0.05, 0.05), ry, rz, 'YXZ')).setPosition(x, y, z);
+      const caisse = new THREE.BoxGeometry(1.75, 0.55, 4.3, 1, 1, 3), a = caisse.attributes.position; for (let i = 0; i < a.count; i++) if (Math.abs(a.getZ(i)) > 2) a.setY(i, a.getY(i) * 0.75 + 0.03);
+      const cab = new THREE.BoxGeometry(1.5, 0.55, 2.2), b = cab.attributes.position; for (let i = 0; i < b.count; i++) if (b.getY(i) > 0) { b.setZ(i, b.getZ(i) * 0.62); b.setX(i, b.getX(i) * 0.82); }
+      this.poser(caisse, 0, 0.58, 0, 0, 0, 0, m); this.poser(cab, 0, 1.12, -0.15, 0, 0, 0, m);
+      for (const [wx, wz] of [[-0.8, 1.35], [0.8, 1.35], [-0.8, -1.35], [0.8, -1.35]]) if (this.alea() < 0.8) this.poser(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 9), wx, 0.33, wz, 0, 0, Math.PI / 2, m);
+      this.obstacles.push({ x, z, dx: 0.9, dz: 2.15, lacet: ry, bas: -9, haut: hauteur(x, z) + 1.35 });
+    }
+  }
+
+  /** On traverse la cage thoracique, puis le crâne, d'une bête tombée du ciel. */
+  private ossements() {
+    const pierres = this.morceaux; this.morceaux = [];
+    const tube = (pts: THREE.Vector3[], r0: number, r1: number, n = 12) => {
+      const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, n, 1, 7), a = g.attributes.position;
+      for (let i = 0; i <= n; i++) { const o = c.getPointAt(i / n), k = r0 + (r1 - r0) * (i / n) + 0.12 * Math.sin(i * 2.3); for (let j = 0; j <= 7; j++) { const q = i * 8 + j; a.setXYZ(q, o.x + (a.getX(q) - o.x) * k, o.y + (a.getY(q) - o.y) * k, o.z + (a.getZ(q) - o.z) * k * 1.25); } }
+      return g;
+    };
+    for (let i = 0; i < 10; i++) {
+      const z = -27 - i * 7.1, e = 1 - Math.abs(i - 4) * 0.055, l = 14.5 * e, h = 27 * e, casse = [[2, 1], [5, -1], [8, 1]].some(([a]) => a === i) ? i % 4 === 0 ? 1 : -1 : 0;
+      for (const s of [-1, 1]) {
+        const p = [[l, -2, 0], [l * 1.22, h * 0.32, 0.6], [l * 1.02, h * 0.68, 0.2], [l * 0.55, h * 0.93, -0.8], [0.6, h, -1.6]].map(([x, y, dz]) => new THREE.Vector3(s * x, y, z + dz)).slice(0, casse === s ? 3 : 5);
+        this.poser(tube(p, 1.15, casse === s ? 0.55 : 0.8), 0, 0, 0); this.obstacles.push({ x: s * l * 1.05, z, r: 1.4, bas: -9, haut: 99 }); this.perchoir(s * (l * 1.17 - 1.1), 4.4, z, -s, 0, 4);
+      }
+      // vertèbre et son épine
+      this.poser(this.bloc(2.7, 2.3, 3.6, 0.35), 0, h + 0.6, z - 1.6); this.poser(this.bloc(0.6, 4.4, 1.7, 0.2), 0, h + 3.4, z - 2.6, -0.45); for (const s of [-1, 1]) this.poser(this.bloc(2.6, 0.6, 1.3, 0.15), s * 2.2, h + 1.2, z - 1.6, 0, 0, s * 0.35);
+    }
+    // crâne, sculpté comme les statues
+    const el = (x: number, y: number, z: number, a: number, b: number, c: number) => (Math.hypot(x / a, y / b, z / c) - 1) * Math.min(a, b, c);
+    const cap = (x: number, y: number, z: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r0: number, r1: number) => { const bx = x1 - x0, by = y1 - y0, bz = z1 - z0, t = Math.min(1, Math.max(0, ((x - x0) * bx + (y - y0) * by + (z - z0) * bz) / (bx * bx + by * by + bz * bz))); return Math.hypot(x - x0 - bx * t, y - y0 - by * t, z - z0 - bz * t) - r0 - (r1 - r0) * t; };
+    const f = (x: number, y: number, z: number) => {
+      const X = Math.abs(x); let d = el(x, y - 10.5, z + 3, 7.6, 7, 9.5);
+      d = Math.min(d, el(x, y - 7, z - 6.5, 4.9, 4, 8), cap(X, y, z, 5.4, 7.8, 2.5, 4.3, 5.4, 9.5, 1.7, 1), cap(X, y, z, 5, 14, -3, 12.5, 19, -7, 1.7, 1), cap(X, y, z, 12.5, 19, -7, 14, 26, -1, 1, 0.15));
+      d = Math.min(d, cap(X, y, z, 5.7, 5.6, -5, 5, 0.3, 1, 1.2, 1.2), cap(X, y, z, 5, 0.3, 1, 3.4, -0.4, 12, 1.2, 0.9));
+      for (let i = 0; i < 5; i++) { const zt = 5.4 + i * 1.75, xt = 4.4 - i * 0.42; d = Math.min(d, cap(X, y, z, xt, 4.6, zt, xt - 0.1, 2.7 - (i === 3 ? 1.3 : 0), zt + 0.2, 0.62, 0.12)); }
+      d = Math.max(d, -el(X - 3.5, y - 10.6, z - 5.2, 2.2, 1.8, 3), -el(X - 0.9, y - 8.4, z - 13.6, 0.7, 1.1, 2.2));
+      return Math.max(d, -cap(x, y, z, 0, 1.2, -20, 0, 1.2, 20, 3.7, 3.7));
+    };
+    const zc = -107; this.poser(mailler(f, [-15.5, -2, -14], [15.5, 27, 16.5], 0.62), 0, 0, zc);
+    for (const s of [-1, 1]) this.obstacles.push({ x: s * 5.6, z: zc - 2, dx: 1.7, dz: 9, lacet: 0, bas: -9, haut: 99 }, { x: s * 4.6, z: zc + 9, dx: 0.9, dz: 4, lacet: 0, bas: -9, haut: 99 });
+    // petits os épars
+    for (let i = 0; i < 70; i++) { const x = this.r(-1, 1) * 15, z = this.r(-100, -20); if (Math.abs(x) < 1.6) continue; const l = this.r(0.5, 2.6), r = l * 0.07 + 0.03, b = new THREE.CylinderGeometry(r, r, l, 5, 2), a = b.attributes.position; for (let k = 0; k < a.count; k++) if (Math.abs(a.getY(k)) > l * 0.45) a.setXYZ(k, a.getX(k) * 1.9, a.getY(k), a.getZ(k) * 1.5); this.poser(b, x, hauteur(x, z) + r, z, 0, this.r(0, 3), Math.PI / 2 + this.r(-0.25, 0.25)); }
+    this.os = this.morceaux; this.morceaux = pierres;
+  }
+
+  private eau!: Reflector;
+  /** Une eau immobile, si mince qu'on marche sur le ciel. */
+  private mer() {
+    const c = BRUME.clone();
+    this.eau = new Reflector(new THREE.PlaneGeometry(700, 124), {
+      textureWidth: 640, textureHeight: 360, multisample: 0,
+      shader: {
+        name: 'mer', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uT: { value: 0 }, uB: { value: c }, uC: { value: new THREE.Vector3() } },
+        vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv=textureMatrix*vec4(position,1.); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: `uniform sampler2D tDiffuse; uniform float uT; uniform vec3 uB,uC; varying vec4 vUv; varying vec3 vW;
+          void main(){ float d=length(vW-cameraPosition); vec2 w=vW.xz;
+            // rides autour du joueur, frisson général
+            float r=length(w-uC.xy), o=sin(r*7.-uT*6.)*exp(-r*.55)*uC.z;
+            vec2 v=vec2(sin(w.y*1.7+uT*.9)+sin(w.x*.9-uT*.6),cos(w.x*1.4+uT*.7))*.0016+o*.012;
+            vec4 u=vUv; u.xy+=v*u.w; vec3 c=texture2DProj(tDiffuse,u).rgb; float f=clamp(dot(normalize(cameraPosition-vW),vec3(0.,1.,0.)),0.,1.);
+            c=mix(c*vec3(.86,.94,1.),vec3(.004,.010,.018),.12+.55*f); c+=max(o,0.)*.02;
+            float b=d*.0052; gl_FragColor=vec4(mix(uB,c,exp(-b*b)),1.);
+            #include <colorspace_fragment>
+          }`,
+      },
+    } as ConstructorParameters<typeof Reflector>[1]);
+    this.eau.rotation.x = -Math.PI / 2; this.eau.position.set(0, EAU, -186); this.groupe.add(this.eau);
+  }
+  /** Rides sous les pas : force 0 à 1. */
+  rider(x: number, z: number, force: number) { (this.eau.material as THREE.ShaderMaterial).uniforms.uC.value.set(x, z, force); }
+
+  /** Une arche immense, échouée et ouverte. */
+  private arche() {
+    const base = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.05, 0.42, -0.2)).setPosition(-47, -3.5, -183), n = 17, L = 84;
+    const larg = (u: number) => 11 * Math.pow(Math.sin(Math.PI * Math.min(0.97, Math.max(0.03, u))), 0.45);
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, z = (u - 0.5) * L, w = larg(u), h = 15 + Math.pow(Math.abs(u - 0.5) * 2, 3) * 9;
+      for (const s of [-1, 1]) {
+        const p: [number, number][] = [[0, 0], [w * 0.62, 2.2], [w, 7.5], [w * 1.06, h]];
+        for (let k = 0; k < 3; k++) {
+          const [ax, ay] = p[k], [bx, by] = p[k + 1], l = Math.hypot(bx - ax, by - ay), a = Math.atan2(by - ay, bx - ax);
+          this.poser(this.bloc(l + 0.3, 0.55, 0.6, 0.06), (s * (ax + bx)) / 2, (ay + by) / 2, z, 0, 0, s * a, base);
+          // bordé, avec des trous vers le milieu
+          if (i < n && this.alea() > 0.12 + 0.75 * Math.exp(-(((u - 0.55) * 5) ** 2))) { const np = Math.ceil(l / 1.5); for (let q = 0; q < np; q++) if (this.alea() > 0.1) { const t = (q + 0.5) / np; this.poser(this.bloc(1.38, 0.2, L / n + 0.2, 0.05), s * (ax + (bx - ax) * t + 0.2), ay + (by - ay) * t, z + L / n / 2, 0, s * Math.atan2(larg(u + 1 / n) - w, L / n), s * a, base); } }
+        }
+      }
+    }
+    this.poser(this.bloc(1.2, 1.4, L + 5, 0.2), 0, -0.3, 0, 0, 0, 0, base); this.poser(new THREE.CylinderGeometry(0.5, 0.8, 26, 7), 0, 13, -8, 0.12, 0, 0.1, base);
+  }
+
   private pylones() {
-    for (const [x, z, p] of [[-15, 40, 0.16], [16, 6, -0.3], [-14, -14, 0.08], [15, -48, 0.22], [-18, -84, -0.14]]) {
+    for (const [x, z, p] of [[-15, 40, 0.16], [16, 10, -0.3], [-14, 2, 0.08], [17, -118, 0.22], [-15, -150, -0.3], [14, -176, 0.35], [-12, -206, 0.2]]) {
       const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(p * 0.5, 0.3, p)).setPosition(x, hauteur(x, z), z);
       this.poser(new THREE.CylinderGeometry(0.11, 0.2, 9, 7), 0, 4, 0, 0, 0, 0, m);
       this.poser(new THREE.BoxGeometry(3.2, 0.16, 0.16), 0, 7.7, 0, 0, 0, 0, m);
@@ -214,11 +346,12 @@ export class Monde {
 
   /** La cathédrale sans toit : fin de la traversée. */
   private cathedrale() {
-    const zf = -116, l = 7.5, H = 13;
+    const zf = SEUIL_NEF, l = 7.5, H = 13;
     const mur = (x: number, y: number, z: number, w: number, h: number, d: number, u = 0.13) => {
       this.poser(this.bloc(w, h, d, u), x, y + h / 2, z);
       if (y < 2.2) this.obstacles.push({ x, z, dx: w / 2, dz: d / 2, lacet: 0, bas: -9, haut: y + h });
     };
+    for (const s of [-1, 1]) this.perchoir(s * 7, 3.4, zf + 1.85, 0, 1, 8);
     // façade : deux tours inégales et un portail
     mur(-7.6, -1, zf, 6.2, 27, 3.4); mur(-7.6, 26, zf, 4.2, 5, 2.4);
     mur(7.6, -1, zf, 6.2, 17, 3.4); this.poser(this.bloc(4, 3.2, 2.6, 0.5), 6.5, 17.3, zf, 0, 0.2, 0.12);
@@ -251,9 +384,9 @@ export class Monde {
   }
 
   private gravats() {
-    for (let i = 0; i < 420; i++) {
-      const x = this.r(-1, 1) * (this.alea() < 0.5 ? 14 : 60), z = this.r(-165, 118);
-      if (Math.abs(x) < 2.4) continue;
+    for (let i = 0; i < 620; i++) {
+      const x = this.r(-1, 1) * (this.alea() < 0.5 ? 14 : 60), z = this.r(-310, 118);
+      if (Math.abs(x) < 2.4 || (dansEau(z) && this.alea() < 0.75)) continue;
       const s = Math.pow(this.alea(), 3) * 1.5 + 0.1;
       const g = new THREE.DodecahedronGeometry(s, 0).scale(1, this.r(0.4, 0.8), this.r(0.6, 1.2));
       this.poser(g, x, hauteur(x, z) + s * 0.12, z, this.r(0, 3), this.r(0, 3), this.r(0, 3));
@@ -261,17 +394,28 @@ export class Monde {
     }
   }
 
-  private finirRuines() {
-    const g = mergeGeometries(this.morceaux.map((m) => { const p = new THREE.BufferGeometry(); p.setAttribute('position', m.attributes.position); return p; }));
+  private finirRuines() { this.fondre(this.morceaux, pierre('#8b8782', 0.7, true)); this.fondre(this.os, pierre('#d8cfba', 0.35, true)); this.morceaux = this.os = []; }
+  private fondre(l: THREE.BufferGeometry[], mat: THREE.Material) {
+    const g = mergeGeometries(l.map((m) => { const p = new THREE.BufferGeometry(); p.setAttribute('position', m.attributes.position); return p; }));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, pierre('#807f7d', 0.7, true));
+    const m = new THREE.Mesh(g, mat);
     m.castShadow = m.receiveShadow = true;
     this.groupe.add(m); this.solides.push(m);
-    this.morceaux = [];
   }
 
   private statues() {
-    const poses = sculpter(0.027), loin = sculpter(0.062);
+    const coiffes: Record<NomPose, Coiffure> = { implorant: 'longs', priant: 'soeur', protecteur: 'courts', fuyard: 'longs', accable: 'courts', pieta: 'longs' };
+    const crane = geoTete(), habiller = (fin: number) => {
+      const s = sculpter(fin), r = {} as Record<NomPose, THREE.BufferGeometry>;
+      for (const n of Object.keys(s) as NomPose[]) {
+        const corps = s[n].geo.toNonIndexed(); corps.deleteAttribute('normal'); corps.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(corps.attributes.position.count * 2).map((_, i) => (i & 1 ? 0.98 : 0.02)), 2));
+        const l = [corps];
+        s[n].tetes.forEach((m, i) => { const c = crane.clone(); c.deleteAttribute('normal'); l.push(c.applyMatrix4(m), geoCheveux(i ? 'courts' : coiffes[n]).applyMatrix4(m)); });
+        r[n] = mergeGeometries(l); r[n].computeVertexNormals();
+      }
+      return r;
+    };
+    const poses = habiller(0.036), loin = habiller(0.075);
     const place: Record<NomPose, THREE.Matrix4[]> = { implorant: [], priant: [], protecteur: [], fuyard: [], accable: [], pieta: [] };
     const mettre = (n: NomPose, x: number, z: number, ry: number, s = 1, enfoui = 0.03, pench = 0) => {
       const y = hauteur(x, z) - enfoui * s;
@@ -284,26 +428,25 @@ export class Monde {
     mettre('fuyard', 1.9, 101, 0.15); mettre('fuyard', -2.6, 96, -0.2); mettre('protecteur', 3.2, 93, O - 0.3);
     mettre('pieta', -3.6, 82, 0.55, 1.05); mettre('accable', 4.4, 78, -0.6); mettre('implorant', -2.2, 70, O + 0.15);
     mettre('priant', 2.4, 63, O - 0.1); mettre('priant', 3.5, 61.6, O + 0.2); mettre('implorant', 4.6, 63.5, O - 0.2);
-    mettre('pieta', 3.4, -70, -0.4, 1.05); mettre('protecteur', -3, -58, O + 0.3); mettre('accable', -4.2, -40, 0.7);
-    // la foule : elle s'épaissit en approchant de la cathédrale
+    // la foule : dense en ville, noyée dans la mer, massée devant la cathédrale
     const noms: NomPose[] = ['implorant', 'priant', 'protecteur', 'fuyard', 'accable', 'priant', 'implorant'];
-    for (let i = 0; i < 95; i++) {
-      const p = Math.pow(this.alea(), 0.65), z = 90 - p * 200;
-      let x = this.r(-1, 1) * (8 + 14 * this.alea());
-      if (Math.abs(x) < 2.3) x = Math.sign(x || 1) * this.r(2.3, 6);
+    for (const [z0, z1, nb, larg] of [[90, -8, 46, 13], [-30, -98, 14, 10], [-140, -236, 42, 20], [-242, -259, 26, 15]]) for (let i = 0; i < nb; i++) {
+      const z = this.r(z1, z0); let x = this.r(-1, 1) * larg * (0.6 + 0.8 * this.alea()); if (Math.abs(x) < 2.3) x = Math.sign(x || 1) * this.r(2.3, 6);
       if (this.obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < (o.r ?? Math.max(o.dx!, o.dz!)) + 0.9)) continue;
       const n = noms[Math.floor(this.alea() * noms.length)];
-      mettre(n, x, z, n === 'fuyard' ? this.r(-0.7, 0.7) : n === 'accable' ? this.r(0, 6) : O + this.r(-0.5, 0.5), this.r(0.92, 1.06), this.r(0, 0.16), this.r(-0.05, 0.05));
+      mettre(n, x, z, n === 'fuyard' ? this.r(-0.7, 0.7) : n === 'accable' ? this.r(0, 6) : O + this.r(-0.5, 0.5), this.r(0.92, 1.06), dansEau(z) ? this.r(0, 0.75) : this.r(0, 0.16), this.r(-0.05, 0.05));
     }
+    mettre('pieta', 3.6, -122, -0.4, 1.05); mettre('pieta', -4.5, -198, 0.6, 1.05);
     // dans la nef, tous à genoux
-    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) for (const k of [2.6, 4.3]) if (this.alea() < 0.85) mettre('priant', s * k + this.r(-0.2, 0.2), -124 - i * 5.4 + this.r(-0.5, 0.5), O + this.r(-0.15, 0.15));
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) for (const k of [2.6, 4.3]) if (this.alea() < 0.85) mettre('priant', s * k + this.r(-0.2, 0.2), SEUIL_NEF - 8 - i * 5.4 + this.r(-0.5, 0.5), O + this.r(-0.15, 0.15));
     // colosses à demi ensevelis
-    mettre('implorant', -44, -44, O + 0.5, 21, 0.5, 0.07);
-    mettre('accable', 47, -8, -1.1, 17, 0.12, -0.08);
-    mettre('priant', 34, -104, O + 0.9, 24, 0.14, 0.05);
-    mettre('protecteur', -58, 58, O - 0.9, 15, 0.7, 0.16);
+    mettre('protecteur', -58, 52, O - 0.9, 17, 0.7, 0.16);
+    mettre('accable', 47, -2, -1.1, 19, 0.12, -0.08);
+    mettre('implorant', 62, -176, O - 0.4, 34, 0.75, -0.07);
+    mettre('priant', 34, -222, O + 0.7, 26, 0.2, 0.05);
+    mettre('implorant', -40, -262, O + 0.35, 30, 0.5, 0.08);
 
-    const mat = pierre('#c4c2ba', 0.25, false);
+    const mat = pierre('#cbc8bf', 0.22, true, visage({ clos: true, trait: '#5f6266', fissure: true }));
     for (const n of Object.keys(place) as NomPose[]) {
       const couche = (g: THREE.BufferGeometry, ombre: boolean) => {
         const im = new THREE.InstancedMesh(g, mat, place[n].length);
@@ -318,10 +461,10 @@ export class Monde {
       this.solides.push(cible);
     }
 
-    // La statue de l'autel et le ruban : seule couleur chaude du monde
-    const y = 0.72;
-    const st = new THREE.Mesh(poses.implorant, mat);
-    st.position.set(RUBAN.x, y, RUBAN.z - 2); st.castShadow = true;
+    // Sur l'autel, une enfant de pierre et le ruban : seule couleur chaude du monde
+    const y = 0.68;
+    const st = new THREE.Mesh(poses.priant, mat);
+    st.position.set(RUBAN.x, y, RUBAN.z - 2); st.scale.setScalar(0.68); st.castShadow = true;
     this.groupe.add(st);
     this.obstacles.push({ x: st.position.x, z: st.position.z, r: 0.4, bas: 0, haut: 3 });
     const rouge = new THREE.MeshLambertMaterial({ color: '#c8323a', emissive: '#7a1218', side: THREE.DoubleSide });
@@ -331,7 +474,7 @@ export class Monde {
       this.ruban.add(b);
     }
     const noeud = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.02, 6, 14), rouge); noeud.rotation.x = Math.PI / 2; this.ruban.add(noeud);
-    this.ruban.position.set(st.position.x + 0.2, y + 1.96, st.position.z + 0.13);
+    this.ruban.scale.setScalar(0.62); this.ruban.position.set(st.position.x, y + 0.62, st.position.z + 0.27);
     const lueur = new THREE.PointLight('#ff8a68', 1.5, 9, 1.8); lueur.position.set(0, 0.1, 0.6); this.ruban.add(lueur);
     this.groupe.add(this.ruban);
   }
@@ -345,10 +488,10 @@ export class Monde {
         vec3 v=normalize(vW-cameraPosition); vec3 r=reflect(v,normalize(vN)); float y=abs(r.y);
         vec3 c=mix(vec3(.30,.41,.47),vec3(.05,.085,.14),smoothstep(0.,.7,y));
         c+=vec3(.45,.52,.54)*pow(max(0.,dot(r,normalize(vec3(.1,.42,-1.)))),24.);
-        float f=length(vW-cameraPosition)*.0068; c=mix(uB,c,exp(-f*f)); gl_FragColor=vec4(c,1.); }`,
+        float f=length(vW-cameraPosition)*.0068; c=mix(uB,c,exp(-f*f)); gl_FragColor=vec4(c,1.);\n${SORTIE}\n}`,
       uniforms: { uB: { value: (() => { const c = BRUME.clone().convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); })() } },
     });
-    for (const [x, z, s, ry, rz] of [[-9.5, 52, 4.2, 0.5, 0.25], [10.5, 20, 6.5, -0.7, -0.2], [-11, -22, 5, 0.9, -0.3], [9.5, -88, 7.5, -0.4, 0.22], [-24, 84, 8, 0.3, 0.3], [26, -40, 11, -0.9, -0.15], [-5.5, 34, 1.8, 1.2, 0.5], [6, -30, 2.2, -1, -0.4]]) {
+    for (const [x, z, s, ry, rz] of [[-9.5, 52, 4.2, 0.5, 0.25], [10.5, 20, 6.5, -0.7, -0.2], [-11, -22, 5, 0.9, -0.3], [9.5, -146, 7.5, -0.4, 0.22], [-24, 84, 8, 0.3, 0.3], [27, -160, 15, -0.9, -0.15], [-5.5, 34, 1.8, 1.2, 0.5], [6, -130, 2.2, -1, -0.4], [-16, -224, 12, 0.6, 0.2]]) {
       const f = new THREE.Shape(); f.moveTo(-0.32, -0.4); f.lineTo(-0.42, 0.35); f.lineTo(-0.05, 1); f.lineTo(0.22, 0.62); f.lineTo(0.4, -0.4);
       const g = new THREE.ExtrudeGeometry(f, { depth: 0.025, bevelEnabled: false });
       const e = new THREE.Mesh(g, m); e.scale.setScalar(s); e.position.set(x, hauteur(x, z), z); e.rotation.set(0, ry, rz, 'YXZ'); e.castShadow = true;
@@ -358,13 +501,15 @@ export class Monde {
   }
 
   /** Silhouettes hors d'atteinte, posées sur l'horizon. */
+  private horizon = new THREE.Group();
   private lointain() {
+    this.groupe.add(this.horizon);
     const base = BRUME.clone().convertLinearToSRGB();
     const forme = (g: THREE.BufferGeometry, x: number, z: number, h: number, force: number) => {
       const p = g.attributes.position, c = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i++) { const k = Math.min(1, Math.max(0, p.getY(i) / h)) * force; const f = new THREE.Color().setRGB(base.r * (1 - 0.42 * k), base.g * (1 - 0.38 * k), base.b * (1 - 0.3 * k), THREE.SRGBColorSpace); c.set([f.r, f.g, f.b], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.position.set(x, 0, z); this.groupe.add(m);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.position.set(x, 0, z); this.horizon.add(m);
     };
     // la tour inachevée
     const tour: THREE.BufferGeometry[] = [];
@@ -407,7 +552,7 @@ export class Monde {
   }
 
   avancer(dt: number, t: number, j: THREE.Vector3) {
-    this.trier(j);
+    this.trier(j); this.horizon.position.z = j.z * 0.82; (this.eau.material as THREE.ShaderMaterial).uniforms.uT.value = t; this.eau.visible = j.z < -40;
     const a = this.poussiere.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < a.count; i++) {
       let x = a.getX(i) + (0.5 + Math.sin(i)) * dt * 0.5 + dt * 0.35, y = a.getY(i) - dt * (0.16 + (i % 5) * 0.06), z = a.getZ(i) + Math.cos(i + t * 0.4) * dt * 0.3;
@@ -423,5 +568,3 @@ export class Monde {
     });
   }
 }
-
-export const DIR_LUMIERE = DIR_OEIL;
