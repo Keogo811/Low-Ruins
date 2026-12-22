@@ -18,6 +18,7 @@ export const dansEau = (z: number) => z < -134 && z > -238;
 
 /** Relief : la plaine, puis un ravin, puis une mer sans fond apparent. */
 export function hauteur(x: number, z: number) {
+  if (z > 400) return 0; // salle d'essai
   const ax = Math.abs(x), loin = Math.min(1, Math.max(0, (ax - 14) / 60)), mer = fenetre(z, -120, -134, -238, -250), ravin = fenetre(z, -12, -34, -96, -114);
   const pente = Math.min(1, Math.max(0, (ax - 15) / 24));
   const h = Math.sin(x * 0.11 + z * 0.05) * 0.16 + Math.sin(z * 0.13 - x * 0.07) * 0.14 + loin * (Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.037) * 3.2 + 1.8)
@@ -64,6 +65,9 @@ function pierre(couleur: string, cendre: number, plat: boolean, map?: THREE.Text
   m.customProgramCacheKey = () => 'pierre' + cendre + !!map;
   return m;
 }
+
+/** Enseignes et fenêtres allumées : gardées pour une future zone. */
+const ZONE_NEON: boolean = false;
 
 interface Tete { p: THREE.Vector3; q: THREE.Quaternion; base: THREE.Quaternion; e: THREE.Vector3; n: NomPose; i: number }
 
@@ -580,6 +584,20 @@ export class Monde {
     }
   }
 
+  /** Le décor coupe-t-il la vue entre deux points ? Sert à se cacher. */
+  couvert(a: THREE.Vector3, b: THREE.Vector3) {
+    const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz; if (L < 0.5) return false;
+    for (const o of this.obstacles) {
+      const t = o.r ?? Math.hypot(o.dx!, o.dz!), u = ((o.x - a.x) * dx + (o.z - a.z) * dz) / L; if (u < 0 || u > 1) continue;
+      const px = a.x + dx * u - o.x, pz = a.z + dz * u - o.z, y = a.y + (b.y - a.y) * u; if (px * px + pz * pz > t * t || y > o.haut || y < o.bas) continue;
+      if (o.r !== undefined) return true;
+      const c = Math.cos(o.lacet!), s = Math.sin(o.lacet!), ax = a.x - o.x, az = a.z - o.z, lx = ax * c - az * s, lz = ax * s + az * c, vx = dx * c - dz * s, vz = dx * s + dz * c; let t0 = 0, t1 = 1;
+      for (const [p, v, d] of [[lx, vx, o.dx!], [lz, vz, o.dz!]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(p) > d) t0 = 2; continue; } const m = (-d - p) / v, n = (d - p) / v; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); }
+      if (t0 < t1) return true;
+    }
+    return false;
+  }
+
   /** Une statue proche, hors du regard, qui va se révéler fausse. */
   statueProche(j: THREE.Vector3, min: number, max: number) { const l = this.tetes.flatMap((t) => t.l).filter((h) => { const d = Math.hypot(h.p.x - j.x, h.p.z - j.z); return d > min && d < max && h.n !== 'pieta'; }); return l[Math.floor(Math.random() * l.length)]; }
   /** Réduit une statue en poussière. */
@@ -598,7 +616,7 @@ export class Monde {
     const poser = (mots: string[], x: number, y: number, z: number, l: number, ry: number, rz: number, c = '#ff4a38') => {
       const m = new THREE.MeshBasicMaterial({ map: ecrit(mots[0], c), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, blending: THREE.AdditiveBlending }), o = new THREE.Mesh(new THREE.PlaneGeometry(l, l * 0.1875), m); o.position.set(x, y, z); o.rotation.set(0, ry, rz, 'YXZ'); this.groupe.add(o); this.neons.push({ m, p: o.position, mots: [m.map!, ...mots.slice(1).map((w) => ecrit(w, c))], base: 2.2, i: 0, vu: false });
     };
-    poser(['HÔTEL DE LA MER', 'ELLE T’A MENTI'], -19, 13.6, 57, 17, 0.62, 0.04); poser(['NE LÈVE PAS LES YEUX', 'IL TE VOIT'], 0.8, 9.6, 27.2, 15, 0, -0.05); poser(['PHARMACIE', 'OÙ ES-TU'], 27, 8, 40, 11, -0.7, 0.03, '#35e0c4'); poser(['OUVERT', 'DERRIÈRE'], -12.5, 4.6, 84, 5, 0.75, 0.1); poser(['SOURIS', 'SOURIS SOURIS'], 21, 17, 77, 12, -0.6, -0.06);
+if (ZONE_NEON) { poser(['HÔTEL DE LA MER', 'ELLE T’A MENTI'], -19, 13.6, 57, 17, 0.62, 0.04); poser(['NE LÈVE PAS LES YEUX', 'IL TE VOIT'], 0.8, 9.6, 27.2, 15, 0, -0.05); poser(['PHARMACIE', 'OÙ ES-TU'], 27, 8, 40, 11, -0.7, 0.03, '#35e0c4'); poser(['OUVERT', 'DERRIÈRE'], -12.5, 4.6, 84, 5, 0.75, 0.1); poser(['SOURIS', 'SOURIS SOURIS'], 21, 17, 77, 12, -0.6, -0.06); }
     // lampadaires
     const metal = pierre('#4c5455', 0.1, true);
     for (const [x, z, pe] of [[-6.2, 98, 0.06], [6.4, 82, -0.05], [-6.4, 60, 0.1], [6.3, 39, -0.13], [-6, 8, 0.05], [6.2, -126, 0.1], [-6.4, -168, -0.12], [6.6, -214, 0.08], [-7.2, -246, 0.03]]) {
@@ -607,6 +625,7 @@ export class Monde {
       o(new THREE.CylinderGeometry(0.06, 0.1, 6.4, 6), metal, 0, 3.2); o(new THREE.CylinderGeometry(0.045, 0.05, 1.7, 5), metal, s * 0.75, 6.45, s * -1.35); o(new THREE.BoxGeometry(0.75, 0.13, 0.3), metal, s * 1.65, 6.6); const a = o(new THREE.BoxGeometry(0.6, 0.05, 0.22), m, s * 1.65, 6.52); g.updateWorldMatrix(true, true); this.lampes.push({ p: a.getWorldPosition(new THREE.Vector3()), m, k: this.alea() * 9 }); this.groupe.add(g); this.obstacles.push({ x, z, r: 0.16, bas: -9, haut: 99 });
     }
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight('#c9f0cf', 0, 17, 1.25); this.foyers.push(l); this.groupe.add(l); }
+    if (!ZONE_NEON) return;
     // fenêtres
     const f: THREE.BufferGeometry[] = []; for (let i = 0; i < 150; i++) { const a = this.r(-1.9, 1.9), R = this.r(78, 175), x = Math.sin(a) * R, z = 40 - Math.cos(a) * R * 0.55; if (Math.abs(x) < 34) continue; const n = Math.floor(this.r(1, 6)), y = Math.floor(this.r(1, 11)) * 3.4 + 2; for (let k = 0; k < n; k++) f.push(new THREE.PlaneGeometry(1.3, 1.5).toNonIndexed().translate(k * 2.1, 0, 0).rotateY(Math.atan2(-x, 40 - z)).translate(x, y, z)); }
     this.groupe.add(new THREE.Mesh(mergeGeometries(f), new THREE.MeshBasicMaterial({ color: '#9aa35a', fog: true, side: THREE.DoubleSide })));

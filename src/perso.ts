@@ -122,7 +122,7 @@ export function cheveuxLisses(part: number, long = 0.5) {
   return mergeGeometries(l.map((g) => { const h = new THREE.BufferGeometry(); h.setAttribute('position', g.attributes.position); h.computeVertexNormals(); return h; }));
 }
 /** Lame de cheveux : presque aussi large en bas qu'en haut, coupée en biseau. */
-function lame(a: P, b: P, c: P, w: number) {
+export function lame(a: P, b: P, c: P, w: number) {
   const [A, B, C] = [a, b, c].map((v) => new THREE.Vector3(...v)), out = B.clone().setY(0).normalize(), pos: number[] = [];
   const r = [A, B, C].map((p, i) => { const d = (i ? p.clone().sub(i === 1 ? A : B) : B.clone().sub(A)).normalize(), s = new THREE.Vector3().crossVectors(d, out).normalize().multiplyScalar(w * [0.8, 1.15, 0.62][i]); return [p.clone().add(s), p.clone().addScaledVector(out, w * 0.42), p.clone().sub(s)]; });
   r[2][0].y -= w * 1.6; const t = (...v: THREE.Vector3[]) => v.forEach((q) => pos.push(q.x, q.y, q.z));
@@ -179,6 +179,17 @@ export function visage(o: { iris?: string; clos?: boolean; trait?: string; fissu
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
   return t;
 }
+
+export type Coup = 'pied' | 'crosse' | 'casque' | 'ecrase';
+type Posture = Record<string, P>;
+const GARDE: Posture = { b: [0.05, -0.3, 0], t: [0.12, -0.1, 0], h: [0, 0.35, 0], e0: [-0.9, 0, 0.1], c0: [-1.3, 0, 0], e1: [-0.7, 0, -0.15], c1: [-1.5, 0, 0], j0: [0.25, 0, 0.05], g0: [0.35, 0, 0], j1: [-0.45, 0, -0.05], g1: [0.4, 0, 0], o: [0, -0.06, 0] };
+/** Garde, armé, impact, suite, garde. */
+const COUPS: Record<Coup, [number, Posture][]> = {
+  pied: [[0, GARDE], [0.24, { ...GARDE, b: [-0.12, 0.35, 0], t: [0.3, -0.2, 0], j0: [-1.95, 0, 0.08], g0: [2.1, 0, 0], p0: [-0.3, 0, 0], j1: [0.1, 0, 0], g1: [0.32, 0, 0], e0: [-0.5, 0, 0.7], e1: [-1.1, 0, -0.4], o: [0, -0.03, -0.05] }], [0.42, { b: [-0.5, 0.75, 0], t: [0.1, -0.35, 0], h: [0.35, -0.3, 0], j0: [-1.35, 0, 0.1], g0: [0.06, 0, 0], p0: [-0.45, 0, 0], j1: [0.42, 0, 0], g1: [0.08, 0, 0], e0: [0.5, 0, 0.75], c0: [-0.7, 0, 0], e1: [-0.9, 0, -0.9], c1: [-0.9, 0, 0], o: [0, 0.02, 0.34] }], [0.62, { b: [-0.42, 0.7, 0], t: [0.15, -0.3, 0], h: [0.3, -0.3, 0], j0: [-1.25, 0, 0.1], g0: [0.3, 0, 0], p0: [-0.4, 0, 0], j1: [0.36, 0, 0], g1: [0.14, 0, 0], e0: [0.35, 0, 0.7], c0: [-0.8, 0, 0], e1: [-0.8, 0, -0.8], c1: [-1, 0, 0], o: [0, 0, 0.34] }], [1, GARDE]],
+  crosse: [[0, GARDE], [0.24, { ...GARDE, b: [0, -0.75, 0], t: [-0.05, -0.55, -0.1], h: [0, 0.9, 0], e0: [-2.6, 0, 0.75], c0: [-1.5, 0, 0], e1: [-1.4, 0, -0.1], c1: [-0.3, 0, 0], o: [0, 0.02, -0.08] }], [0.42, { b: [0.25, 0.7, 0], t: [0.35, 0.55, 0.12], h: [0.1, -0.8, 0], e0: [-1.35, 0, -0.75], c0: [-0.35, 0, 0], e1: [0.2, 0, -0.5], c1: [-1.6, 0, 0], j0: [0.55, 0, 0], g0: [0.25, 0, 0], j1: [-0.8, 0, 0], g1: [0.65, 0, 0], o: [0, -0.13, 0.36] }], [0.62, { b: [0.32, 0.95, 0], t: [0.42, 0.7, 0.18], h: [0.1, -0.9, 0], e0: [-0.7, 0, -1.05], c0: [-0.6, 0, 0], e1: [0.3, 0, -0.5], c1: [-1.6, 0, 0], j0: [0.6, 0, 0], g0: [0.25, 0, 0], j1: [-0.85, 0, 0], g1: [0.7, 0, 0], o: [0, -0.16, 0.38] }], [1, GARDE]],
+  casque: [[0, GARDE], [0.24, { ...GARDE, b: [-0.15, 0, 0], t: [-0.4, 0, 0], h: [-0.45, 0, 0], e0: [-1.5, 0, 0.15], c0: [-0.75, 0, 0], e1: [-1.55, 0, -0.1], c1: [-0.35, 0, 0], o: [0, 0.03, -0.1] }], [0.42, { b: [0.35, 0, 0], t: [0.62, 0, 0], h: [0.5, 0, 0], e0: [-1.2, 0, 0.3], c0: [-1.7, 0, 0], e1: [-1.3, 0, -0.25], c1: [-1.8, 0, 0], j0: [0.5, 0, 0], g0: [0.3, 0, 0], j1: [-0.8, 0, 0], g1: [0.7, 0, 0], o: [0, -0.12, 0.38] }], [0.6, { b: [0.1, 0, 0], t: [0.1, 0, 0], h: [0.1, 0, 0], e0: [-1.55, 0, 0.1], c0: [-0.12, 0, 0], e1: [-1.55, 0, -0.1], c1: [-0.08, 0, 0], j0: [0.5, 0, 0], g0: [0.3, 0, 0], j1: [-0.7, 0, 0], g1: [0.6, 0, 0], o: [0, -0.1, 0.36] }], [1, GARDE]],
+  ecrase: [[0, GARDE], [0.24, { ...GARDE, b: [0.1, 0, 0], t: [0.3, 0, 0], h: [0.4, 0, 0], j0: [-1.7, 0, 0.05], g0: [1.75, 0, 0], j1: [0, 0, 0], g1: [0.15, 0, 0], e0: [-0.3, 0, 0.8], e1: [-0.4, 0, -0.8], o: [0, 0.05, 0] }], [0.42, { b: [0.25, 0, 0], t: [0.5, 0, 0], h: [0.45, 0, 0], j0: [-0.75, 0, 0.02], g0: [0.55, 0, 0], j1: [0.15, 0, 0], g1: [0.75, 0, 0], e0: [0.4, 0, 0.6], c0: [-0.6, 0, 0], e1: [0.3, 0, -0.6], c1: [-0.6, 0, 0], o: [0, -0.17, 0.12] }], [0.66, { b: [0.25, 0, 0], t: [0.55, 0, 0], h: [0.45, 0, 0], j0: [-0.75, 0, 0.02], g0: [0.55, 0, 0], j1: [0.15, 0, 0], g1: [0.75, 0, 0], e0: [0.35, 0, 0.55], c0: [-0.7, 0, 0], e1: [0.3, 0, -0.55], c1: [-0.7, 0, 0], o: [0, -0.17, 0.12] }], [1, GARDE]],
+};
 
 export interface Allure { v: number; phase: number; pose?: 'marche' | 'vise' | 'genou' | 'arme'; vent?: number }
 
@@ -274,7 +285,7 @@ export class Personnage {
   animer(t: number, a: Allure) {
     const v = Math.min(1.6, a.v / 3.5), p = a.phase * Math.PI, vent = a.vent ?? 1, pose = a.pose ?? 'marche';
     const s = Math.sin(p), c = Math.cos(p);
-    this.bassin.position.y = 0.95 - Math.abs(s) * 0.02 * v + Math.sin(t * 1.6) * 0.003; this.bassin.rotation.set(0.05 * v, s * 0.1 * v, c * 0.035 * v);
+    this.bassin.position.x = this.bassin.position.z = 0; this.bassin.position.y = 0.95 - Math.abs(s) * 0.02 * v + Math.sin(t * 1.6) * 0.003; this.bassin.rotation.set(0.05 * v, s * 0.1 * v, c * 0.035 * v);
     this.torse.rotation.set(0.07 * v + Math.sin(t * 1.6) * 0.012, -s * 0.2 * v, -c * 0.03 * v); this.tete.rotation.set(-0.05 * v, s * 0.08 * v, 0);
     for (const [i, d] of [[0, 1], [1, -1]]) {
       const b = s * d, m = Math.max(0, c * d);
@@ -295,6 +306,13 @@ export class Personnage {
       const base = pose === 'genou' ? 0.5 : 0.16 + (av < 0 ? 0.2 * v : 0);
       q.g.forEach((g, k) => { g.rotation.x = -(base * (k ? 0.45 : 1) + (k ? 0 : jambe)) - Math.sin(t * 3.1 + i * 0.8 - k * 0.9) * (0.05 + 0.05 * k) * (vent + v * 0.5); });
     }
+  }
+
+  /** Coup porté au corps à corps, `k` de 0 à 1 ; l'impact tombe à 0,42. */
+  frapper(type: Coup, k: number) {
+    const l = COUPS[type]; let i = 0; while (i < l.length - 2 && l[i + 1][0] <= k) i++; const [a, A] = l[i], [b, B] = l[i + 1], u = Math.min(1, Math.max(0, (k - a) / (b - a))), e = i === 1 ? u * u * u : u * u * (3 - 2 * u); // le coup part lentement, arrive d'un bloc
+    const v = (n: string) => { const p = A[n] ?? [0, 0, 0], q = B[n] ?? [0, 0, 0]; return p.map((x, j) => x + (q[j] - x) * e) as P; }, r = (g: THREE.Group, n: string) => g.rotation.set(...v(n));
+    r(this.bassin, 'b'); r(this.torse, 't'); r(this.tete, 'h'); r(this.epaules[0], 'e0'); r(this.epaules[1], 'e1'); r(this.coudes[0], 'c0'); r(this.coudes[1], 'c1'); r(this.hanches[0], 'j0'); r(this.hanches[1], 'j1'); r(this.genoux[0], 'g0'); r(this.genoux[1], 'g1'); r(this.pieds[0], 'p0'); r(this.pieds[1], 'p1'); const o = v('o'); this.bassin.position.set(o[0], 0.95 + o[1], o[2]);
   }
 
   /** Vue à la première personne : on ne garde que ce qu'on voit de soi. */

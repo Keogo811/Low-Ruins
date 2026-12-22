@@ -1,12 +1,10 @@
-// Ce qui bouge à l'horizon : roues couvertes d'yeux, procession de géants voilés, nuées.
+// Ce qui bouge à l'horizon : roues ailées, nuées, et le géant qui traverse la mer.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BRUME } from './ciel';
-import { volume, teteCauchemar } from './perso';
+import { volume } from './perso';
 import { SORTIE } from './retro';
 
-/** Émail qui luit à travers la brume. */
-const lueur = (c: string) => new THREE.MeshBasicMaterial({ color: c, fog: false });
 
 const bruVec = () => { const c = BRUME.clone().convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); };
 
@@ -29,7 +27,7 @@ export class Geant {
   private corps = new THREE.Group(); private tete = new THREE.Group(); private halo: THREE.Mesh; private os: THREE.Mesh[] = [];
   private pose = [new THREE.Vector3(), new THREE.Vector3()]; private appui = 0;
 
-  constructor(mat: THREE.Material, clair: THREE.Material, trompe: boolean, noir: THREE.Material, email: THREE.Material) {
+  constructor(mat: THREE.Material, clair: THREE.Material, trompe: boolean) {
     const m = (g: THREE.BufferGeometry, p: THREE.Object3D = this.corps, k = mat) => { const o = new THREE.Mesh(g, k); o.frustumCulled = false; p.add(o); return o; };
     // robe en lambeaux : la base est irrégulière
     const robe = volume([[-6, 13, 11, -12], [6, 11, 9, -10], [22, 8, 6.5, -8], [34, 9.5, 5.5, -7.5], [40, 4, 3, -4]], 11), q = robe.attributes.position;
@@ -37,7 +35,7 @@ export class Geant {
     m(robe);
     for (const s of [-1, 1]) { const b = m(volume([[0, 2.2, 2.2, -2.2], [-22, 1.5, 1.5, -1.5], [-48, 0.8, 0.8, -0.8]], 5)); b.position.set(s * 9, 36, 0); b.rotation.set(trompe && s > 0 ? -1.9 : 0.1, 0, s * 0.12); }
     this.tete.position.set(0, 42, 1); this.corps.add(this.tete);
-    const visage = teteCauchemar(mat, noir, email); visage.scale.setScalar(58); visage.position.y = 5; this.tete.add(visage);
+    m(volume([[-3, 5, 5.6, -5], [5, 5.6, 6.2, -6], [12, 3.6, 4, -4.6], [16, 0.7, 0.6, -2]], 8), this.tete); // un linge tendu là où devrait être le visage
     m(volume([[-4, 6.4, -1, -7], [6, 6.2, 0.5, -7.5], [13, 4, 1, -5.5], [17, 0.8, -1, -3]], 8), this.tete); // voile derrière le visage
     this.halo = m(new THREE.TorusGeometry(9.5, 0.45, 5, 28), this.tete, clair); this.halo.position.set(0, 5, -8);
     for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283, r = m(new THREE.BoxGeometry(0.35, i % 3 ? 3 : 6, 0.35), this.halo, clair); r.position.set(Math.cos(a) * 12, Math.sin(a) * 12, 0); r.rotation.z = a - Math.PI / 2; }
@@ -71,7 +69,6 @@ export class Lointain {
   /** Le géant qui enjambe la mer de verre. */
   passeur: Geant;
   private roues: { g: THREE.Group; a: THREE.Group[]; p: THREE.Vector3 }[] = [];
-  private procession: { g: Geant; x: number }[] = [];
   private uT = { value: 0 };
 
   constructor(alea: () => number) {
@@ -86,9 +83,7 @@ export class Lointain {
       for (let k = 0; k < 6; k++) { const s2 = k % 2 ? 1 : -1, w = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(46, 16), new THREE.Vector2(112, 8), new THREE.Vector2(70, -6), new THREE.Vector2(52, -20), new THREE.Vector2(30, -12)])), mat); w.scale.x = s2; w.rotation.z = s2 * (0.75 - (k >> 1) * 0.72); w.position.z = -18 - k; w.userData.aile = k; g.add(w); }
       g.position.set(x, y, z); g.scale.setScalar(s); this.roues.push({ g, a, p: g.position.clone() }); this.groupe.add(g);
     }
-    // les sept sonneurs
-    for (let i = 0; i < 7; i++) { const g = new Geant(silhouette(0.5, 10, 130), silhouette(0.2, 10, 130), i % 2 === 0, silhouette(0.95, 10, 90), lueur('#5d8584')); g.groupe.scale.setScalar(1.9 + alea() * 0.7); g.groupe.position.set(0, -12, -500 - alea() * 50); this.procession.push({ g, x: -640 + i * 200 }); this.groupe.add(g.groupe); }
-    this.passeur = new Geant(new THREE.MeshLambertMaterial({ color: '#a9a79f', flatShading: true, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ color: '#8d7c55', emissive: '#2a2212', flatShading: true }), false, new THREE.MeshBasicMaterial({ color: '#040506' }), new THREE.MeshLambertMaterial({ color: '#e8e2cc', emissive: '#6d6a5c', flatShading: true }));
+    this.passeur = new Geant(new THREE.MeshLambertMaterial({ color: '#a9a79f', flatShading: true, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ color: '#8d7c55', emissive: '#2a2212', flatShading: true }), false);
     this.passeur.groupe.visible = false;
     // nuées de sauterelles
     const n = 1500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([alea(), alea(), alea()], i * 3);
@@ -111,6 +106,5 @@ export class Lointain {
       r.g.position.y = r.p.y + Math.sin(t * 0.22 + i * 2) * 14; r.g.position.x = r.p.x + Math.sin(t * 0.05 + i) * 30;
       r.g.children.forEach((c) => { if (c.userData.aile !== undefined) { const k = c.userData.aile as number, s = k % 2 ? 1 : -1; c.rotation.z = s * (0.75 - (k >> 1) * 0.72 + Math.sin(t * 0.7 + (k >> 1)) * 0.14); } });
     });
-    this.procession.forEach((p, i) => { p.x += dt * 3.4; if (p.x > 760) p.x -= 1400; p.g.groupe.position.x = p.x; p.g.marcher(dt, 0.13 + i * 0.002, 0, cam); });
   }
 }

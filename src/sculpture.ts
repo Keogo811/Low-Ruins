@@ -14,13 +14,13 @@ export interface Pose {
 }
 
 /** Union douce de deux volumes. */
-function fondre(a: number, b: number, k: number) {
+export function fondre(a: number, b: number, k: number) {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
 }
 
 /** Distance à un segment dont le rayon varie. Renvoie aussi l'avancée sur le segment. */
-function os(x: number, y: number, z: number, a: P, b: P, ra: number, rb: number) {
+export function os(x: number, y: number, z: number, a: P, b: P, ra: number, rb: number) {
   const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2];
   const px = x - a[0], py = y - a[1], pz = z - a[2];
   const l = bx * bx + by * by + bz * bz || 1e-6;

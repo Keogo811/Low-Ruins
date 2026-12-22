@@ -1,0 +1,136 @@
+// Fabrique de sons : chaque bruit est calculé échantillon par échantillon,
+// en imitant ce qui le produit (onde de choc, métal qui vibre, cordes vocales).
+export const SR = 44100;
+export type Onde = Float32Array[]; // une voie, ou deux
+
+const passeBas = (f: number) => 1 - Math.exp((-2 * Math.PI * Math.min(f, SR * 0.45)) / SR);
+function des(g: number) { return () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function normer(o: Onde, crete = 0.97) { let m = 1e-6; for (const v of o) for (const x of v) m = Math.max(m, Math.abs(x)); for (const v of o) for (let i = 0; i < v.length; i++) v[i] *= crete / m; return o; }
+
+// ------------------------------------------------------------------ Armes
+export interface Tir {
+  /** Durée de la surpression, en ms : court = sec, long = canon. */
+  choc: number; crack: number; corps: number; hf: number; basse: number; f0: number; tau: number;
+  queue: number; traine: number; sature: number; mec: [number, number, number][];
+}
+export function coupDeFeu(p: Tir, graine: number): Onde {
+  const r = des(graine), b = () => r() * 2 - 1, n = Math.floor(SR * 0.4), sec = new Float32Array(n);
+  let l1 = 0, l2 = 0, hp = 0, ph = 0; const T = (p.choc / 1000) * (0.92 + r() * 0.16), f0 = p.f0 * (0.94 + r() * 0.12);
+  for (let i = 0; i < n; i++) {
+    const t = i / SR, u = t / T;
+    // onde de Friedlander : montée instantanée, puis dépression
+    const souffle = u < 6 ? (1 - u) * Math.exp(-1.15 * u) * 1.7 : 0;
+    const w = b(), fc = p.hf * Math.exp(-t / (p.tau * 1.3)) + 420, a = passeBas(fc); l1 += a * (w - l1); l2 += a * (l1 - l2); hp += 0.35 * (w - hp);
+    const env = Math.exp(-t / p.tau) + 0.3 * Math.exp(-t / (p.tau * 4.5)), claque = (w - hp) * Math.exp(-t / 0.0016) * p.crack + (r() < 0.05 * Math.exp(-t / 0.02) ? b() * 0.9 : 0);
+    ph += (2 * Math.PI * (f0 * (0.42 + 0.58 * Math.exp(-t / 0.035)))) / SR; const grave = Math.sin(ph) * Math.exp(-t / (p.tau * 3.2)) * p.basse;
+    sec[i] = Math.tanh((souffle + claque + l2 * env * p.corps * 3.4 + grave) * p.sature);
+  }
+  for (const [t0, f, g] of p.mec) metal(sec, t0, [f, f * 1.47, f * 2.09, f * 2.83], 0.016, g, r);
+  const N = Math.floor(SR * p.traine), G = new Float32Array(N), D = new Float32Array(N); for (let i = 0; i < n; i++) { G[i] += sec[i]; D[i] += sec[i]; }
+  // premières réflexions : le sol, puis les façades, chacune plus sourde que la précédente
+  for (let k = 0; k < 13; k++) { const tau = k === 0 ? 0.0045 : 0.02 * 1.42 ** k * (0.75 + r() * 0.5), d = Math.floor(tau * SR), g = (k === 0 ? 0.35 : 0.4 / (1 + tau * 9)) * p.queue, pan = r(), a = passeBas(5200 / (1 + tau * 9)); let y = 0, z = 0; for (let i = 0; i < n && i + d < N; i++) { y += a * (sec[i] - y); z += a * (y - z); G[i + d] += z * g * (1.3 - pan); D[i + d] += z * g * (0.3 + pan); } }
+  // grondement diffus qui roule au loin
+  for (const v of [G, D]) { let y = 0, z = 0, m = 0, mc = 0; for (let i = 0; i < N; i++) { const t = i / SR; if (i % 1800 === 0) mc = 0.55 + r() * 0.9; m += 0.0007 * (mc - m); const a = passeBas(2300 * Math.exp(-t * 2.4) + 150); y += a * (b() - y); z += a * (y - z); v[i] += z * 2.1 * p.queue * m * (1 - Math.exp(-t / 0.05)) * Math.exp(-t / (p.traine * 0.23)); } }
+  return normer([G, D]);
+}
+
+/** Choc métallique : modes inharmoniques amortis, ajoutés dans `o` à l'instant `t0`. */
+export function metal(o: Float32Array, t0: number, modes: number[], amorti: number, gain: number, r: () => number) {
+  const d = Math.floor(t0 * SR), n = Math.min(o.length - d, Math.floor(SR * amorti * 7)), ph = modes.map(() => r() * 6.28), k = modes.map((f) => (2 * Math.PI * f * (0.985 + r() * 0.03)) / SR);
+  for (let i = 0; i < n; i++) { const t = i / SR; let s = (r() * 2 - 1) * Math.exp(-t / 0.0012) * 0.9; for (let m = 0; m < modes.length; m++) s += Math.sin(k[m] * i + ph[m]) * Math.exp((-t * (1 + m * 0.55)) / amorti) / (1 + m * 0.6); if (d + i >= 0) o[d + i] += s * gain * 0.4; }
+}
+/** Frottement : bruit filtré, entre deux instants. */
+function frotte(o: Float32Array, t0: number, d: number, f: number, gain: number, r: () => number) { let a = 0, b = 0; const k = passeBas(f), h = passeBas(f * 0.35), i0 = Math.floor(t0 * SR), n = Math.floor(d * SR); for (let i = 0; i < n && i0 + i < o.length; i++) { const w = r() * 2 - 1; a += k * (w - a); b += h * (a - b); o[i0 + i] += (a - b) * Math.sin((Math.PI * i) / n) ** 0.7 * gain * (0.7 + 0.3 * Math.sin(i * 0.02 + r() * 0.4)); } }
+
+const ACIER = [1450, 2380, 3720, 5150], TOLE = [620, 1130, 1890, 3050, 4400], FIN = [3100, 4650, 6900, 9200];
+type Piece = (o: Float32Array, r: () => number) => void;
+/** Gestes mécaniques. Chacun a une durée et une suite de chocs. */
+export const GESTES: Record<string, [number, Piece]> = {
+  tissu: [0.35, (o, r) => { frotte(o, 0, 0.3, 2600, 0.35, r); frotte(o, 0.08, 0.2, 900, 0.3, r); }],
+  tire: [0.35, (o, r) => { frotte(o, 0, 0.09, 5200, 0.5, r); metal(o, 0.085, ACIER, 0.02, 1, r); metal(o, 0.1, TOLE, 0.03, 0.4, r); }],
+  lache: [0.4, (o, r) => { frotte(o, 0, 0.03, 6000, 0.6, r); metal(o, 0.03, ACIER, 0.022, 1.5, r); metal(o, 0.034, TOLE, 0.045, 0.9, r); metal(o, 0.06, FIN, 0.012, 0.3, r); }],
+  lame: [0.3, (o, r) => { metal(o, 0, FIN, 0.018, 0.7, r); metal(o, 0.045, ACIER, 0.012, 0.6, r); }],
+  pousse: [0.55, (o, r) => { for (let i = 0; i < 10; i++) { metal(o, 0.02 + i * 0.036 + r() * 0.008, [2100 + i * 60, 3300, 5200], 0.007, 0.55 + r() * 0.3, r); } frotte(o, 0, 0.42, 4200, 0.5, r); metal(o, 0.44, TOLE, 0.02, 0.8, r); }],
+  culasse: [0.4, (o, r) => { metal(o, 0, FIN, 0.01, 0.4, r); metal(o, 0.03, ACIER, 0.026, 1.6, r); metal(o, 0.036, TOLE, 0.04, 1, r); }],
+  // enrayage : la culasse bute, la cartouche se tord, tout résonne et s'arrête net
+  enraye: [1.1, (o, r) => { metal(o, 0, ACIER, 0.016, 1, r); metal(o, 0.028, [410, 687, 1213, 1960, 2875], 0.13, 2.4, r); metal(o, 0.052, [530, 905, 1530, 2210], 0.09, 1.7, r); frotte(o, 0.05, 0.16, 3600, 1.1, r); metal(o, 0.21, FIN, 0.05, 0.8, r); metal(o, 0.34, [2730, 4120, 5830], 0.16, 0.35, r); }],
+  sec: [0.25, (o, r) => { metal(o, 0, ACIER, 0.009, 0.8, r); metal(o, 0.012, FIN, 0.008, 0.6, r); }],
+  tape: [0.3, (o, r) => { frotte(o, 0, 0.05, 700, 1.6, r); metal(o, 0.004, TOLE, 0.02, 0.9, r); }],
+  chargeurOut: [0.4, (o, r) => { metal(o, 0, ACIER, 0.01, 0.8, r); frotte(o, 0.02, 0.17, 2600, 0.7, r); metal(o, 0.17, TOLE, 0.025, 0.5, r); }],
+  chargeurIn: [0.45, (o, r) => { frotte(o, 0, 0.13, 2400, 0.7, r); metal(o, 0.13, TOLE, 0.035, 1.5, r); metal(o, 0.145, ACIER, 0.015, 1.2, r); }],
+  chute: [0.8, (o, r) => { metal(o, 0.1, TOLE, 0.05, 1.3, r); metal(o, 0.29, TOLE, 0.04, 0.7, r); metal(o, 0.42, ACIER, 0.02, 0.4, r); }],
+  pompe1: [0.35, (o, r) => { frotte(o, 0, 0.1, 3000, 0.9, r); metal(o, 0.1, [780, 1390, 2250, 3600], 0.03, 1.9, r); }],
+  pompe2: [0.35, (o, r) => { frotte(o, 0, 0.08, 3600, 0.9, r); metal(o, 0.08, [980, 1720, 2800, 4300], 0.028, 2.1, r); }],
+  cartouche: [0.35, (o, r) => { frotte(o, 0, 0.09, 1500, 0.7, r); metal(o, 0.1, ACIER, 0.012, 0.9, r); metal(o, 0.125, [900, 1650], 0.02, 0.7, r); }],
+  verrou1: [0.5, (o, r) => { metal(o, 0, ACIER, 0.02, 1.2, r); frotte(o, 0.05, 0.17, 3300, 0.9, r); metal(o, 0.22, TOLE, 0.03, 1.2, r); }],
+  verrou2: [0.5, (o, r) => { frotte(o, 0, 0.15, 3600, 0.8, r); metal(o, 0.15, TOLE, 0.03, 1.4, r); metal(o, 0.25, ACIER, 0.024, 1.4, r); }],
+  capot: [0.5, (o, r) => { metal(o, 0, ACIER, 0.014, 0.9, r); metal(o, 0.05, [340, 610, 1040, 1720], 0.07, 2, r); }],
+  bande: [0.8, (o, r) => { for (let i = 0; i < 17; i++) metal(o, r() * 0.6, FIN, 0.012, 0.35 + r() * 0.35, r); frotte(o, 0, 0.6, 2800, 0.5, r); }],
+  gaz: [1.4, (o, r) => { frotte(o, 0, 1.3, 7800, 1.1, r); metal(o, 0, ACIER, 0.02, 1, r); }],
+  visse: [0.6, (o, r) => { for (let i = 0; i < 5; i++) { frotte(o, i * 0.1, 0.08, 4200, 0.6, r); metal(o, i * 0.1 + 0.07, ACIER, 0.006, 0.4, r); } }],
+  douille: [0.6, (o, r) => { const m = [4350, 6720, 8900, 11800]; metal(o, 0, m, 0.055, 1, r); metal(o, 0.13 + r() * 0.04, m, 0.045, 0.5, r); metal(o, 0.22 + r() * 0.04, m, 0.03, 0.25, r); }],
+  etui: [0.5, (o, r) => { frotte(o, 0, 0.04, 1300, 1, r); metal(o, 0, [1900, 2700], 0.012, 0.7, r); frotte(o, 0.15, 0.03, 1100, 0.5, r); }],
+  // corps à corps : air fendu, impact mou, os
+  fend: [0.4, (o, r) => { frotte(o, 0, 0.26, 1500, 1.5, r); frotte(o, 0.05, 0.16, 3800, 0.6, r); }],
+  choc: [0.7, (o, r) => { let p = 0; for (let i = 0; i < SR * 0.3; i++) { const t = i / SR; p += (6.283 * (46 + 95 * Math.exp(-t / 0.018))) / SR; o[i] += Math.sin(p) * Math.exp(-t / 0.06) * 2; } frotte(o, 0, 0.07, 1300, 3.2, r); for (let i = 0; i < 5; i++) frotte(o, 0.012 + r() * 0.07, 0.008, 5200, 2.4, r); frotte(o, 0.09, 0.3, 700, 0.8, r); }],
+};
+export function geste(nom: string, graine: number): Onde { const [d, f] = GESTES[nom], o = new Float32Array(Math.floor(SR * d)), r = des(graine); f(o, r); for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * 1.2) * Math.min(1, (o.length - i) / 400); return normer([o], 0.9); }
+
+/** Pas dans les gravats : une poignée de petits chocs, pas un seul bruit. */
+export function pas(graine: number, lourd: number): Onde {
+  const r = des(graine), o = new Float32Array(Math.floor(SR * 0.42)); let p = 0;
+  for (let i = 0; i < SR * 0.09; i++) { const t = i / SR; p += (6.283 * (52 + 60 * Math.exp(-t / 0.01))) / SR; o[i] += Math.sin(p) * Math.exp(-t / 0.022) * lourd; }
+  const grains = 26 + Math.floor(r() * 22); for (let k = 0; k < grains; k++) { const t0 = (k < grains * 0.6 ? r() * 0.055 : 0.1 + r() * 0.13), f = 900 + r() * 4200, g = (0.2 + r() * 0.8) * (t0 > 0.09 ? 0.4 : 1); frotte(o, t0, 0.003 + r() * 0.012, f, g, r); }
+  return normer([o], 0.85);
+}
+/** Vertèbres : claquements secs et humides. */
+export function os(graine: number): Onde { const r = des(graine), o = new Float32Array(Math.floor(SR * 0.9)), n = 3 + Math.floor(r() * 7); let t = 0; for (let i = 0; i < n; i++) { frotte(o, t, 0.004, 5200, 3.2, r); metal(o, t, [820 + r() * 500, 1530 + r() * 700], 0.006, 1.5, r); frotte(o, t + 0.003, 0.03, 480, 1.7, r); t += 0.02 + r() ** 2 * 0.16; } return normer([o], 0.92); }
+
+// ------------------------------------------------------------------ Voix
+export interface Voix {
+  d: number; f0: (t: number) => number; form: (t: number) => number[]; env: (t: number) => number;
+  /** Part d'air, 0 à 1. */ air: (t: number) => number; rugueux?: number; tremble?: number; graine: number; largeur?: number;
+}
+/** Conduit vocal : impulsions des cordes vocales, plus du souffle, dans quatre résonances mobiles. */
+export function voix(v: Voix): Onde {
+  const r = des(v.graine), N = Math.floor(SR * v.d), o = new Float32Array(N), y1 = [0, 0, 0, 0], y2 = [0, 0, 0, 0], a1 = [0, 0, 0, 0], a2 = [0, 0, 0, 0], b0 = [0, 0, 0, 0], G = [1, 0.75, 0.42, 0.26];
+  let ph = 0, gp = 0, jit = 0, sh = 1, f0 = 200, e = 0, air = 0, pr = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i / SR;
+    if (i % 48 === 0) { f0 = v.f0(t); e = v.env(t); air = v.air(t); v.form(t).forEach((f, k) => { const bw = (60 + f * 0.045) * (v.largeur ?? 1), R = Math.exp((-Math.PI * bw) / SR), w = (2 * Math.PI * f) / SR; a1[k] = 2 * R * Math.cos(w); a2[k] = -R * R; b0[k] = (1 - R * R) * Math.sin(w); }); }
+    ph += (f0 * (1 + jit)) / SR; if (ph >= 1) { ph -= 1; jit = (r() - 0.5) * 2 * (v.tremble ?? 0.02); sh = 1 - r() * (v.tremble ?? 0.02) * 3; }
+    const g = ph < 0.42 ? 0.5 * (1 - Math.cos((Math.PI * ph) / 0.42)) : ph < 0.58 ? Math.cos(((Math.PI / 2) * (ph - 0.42)) / 0.16) : 0, dg = (g - gp) * (SR / f0) * 0.09; gp = g;
+    pr += (6.283 * (68 + 22 * Math.sin(t * 9))) / SR; const ru = 1 - (v.rugueux ?? 0) * (0.5 + 0.5 * Math.sin(pr)) ** 1.6;
+    const s = (dg * sh * (1 - air) + (r() * 2 - 1) * air * (0.35 + g * 0.65) * 0.55) * ru * e; let q = 0;
+    for (let k = 0; k < 4; k++) { const y = b0[k] * s + a1[k] * y1[k] + a2[k] * y2[k]; y2[k] = y1[k]; y1[k] = y; q += y * G[k]; } o[i] = q;
+  }
+  return normer([o], 0.9);
+}
+const mel = (l: number[][], u: number) => { const x = Math.max(0, Math.min(l.length - 1.001, u * (l.length - 1))), i = Math.floor(x), f = x - i; return l[i].map((a, k) => a + (l[i + 1][k] - a) * f); };
+// voyelles d'un conduit vocal d'enfant
+const A = [1030, 1560, 3300, 4600], I = [400, 3250, 3850, 5200], OU = [450, 1050, 3150, 4500], E = [640, 2720, 3550, 4900], U = [420, 2350, 3200, 4700];
+
+export const CRIS: Record<string, (g: number) => Onde> = {
+  /** Rire d'enfant, trop régulier pour être joyeux. */
+  rire: (g) => { const r = des(g), n = 6 + Math.floor(r() * 4), p = 0.165 + r() * 0.03, h = 400 + r() * 90; return voix({ d: n * p + 0.35, graine: g, tremble: 0.018, f0: (t) => { const k = Math.floor(t / p), u = (t % p) / p; return h * (1.24 - k * 0.055) * (1.12 - u * 0.3); }, form: (t) => mel([I, E, A], ((t % p) / p) * 0.6 + (t / (n * p)) * 0.4), env: (t) => { const k = Math.floor(t / p), u = (t % p) / p; return k >= n ? 0 : Math.max(0, Math.sin(Math.PI * Math.min(1, u / 0.62))) * (1 - k / (n + 3)); }, air: (t) => (t % p) / p < 0.14 ? 0.9 : 0.16 }); },
+  /** Sanglots lointains. */
+  pleurs: (g) => { const r = des(g), h = 350 + r() * 60; return voix({ d: 3, graine: g, tremble: 0.035, f0: (t) => h * (1.18 - 0.09 * t) * (1 + 0.035 * Math.sin(t * 34)) * (t % 0.95 < 0.14 ? 1.25 : 1), form: (t) => mel([A, E, A, OU], t / 3), env: (t) => { const u = t % 0.95; return (u < 0.1 ? u * 6 : u < 0.62 ? 1 - (u - 0.1) * 0.6 : Math.max(0, 0.68 - (u - 0.62) * 3)) * (0.7 + 0.3 * Math.sin(t * 25)) * Math.min(1, (3 - t) * 2); }, air: (t) => (t % 0.95 < 0.1 ? 0.85 : 0.24) }); },
+  /** « Où es-tu ? », dit par une bouche qui apprend à parler. */
+  ouEsTu: (g) => { const r = des(g), h = 330 + r() * 60; return voix({ d: 1.5, graine: g, tremble: 0.02, f0: (t) => h * (t < 0.42 ? 1 : t < 0.78 ? 1.12 : 1.05 + (t - 0.86) * 0.75), form: (t) => t < 0.36 ? OU : t < 0.48 ? mel([OU, E], (t - 0.36) / 0.12) : t < 0.8 ? E : U, env: (t) => t < 0.05 ? t * 20 : t < 0.74 ? 1 : t < 0.83 ? 0 : t < 0.88 ? 1.5 : Math.max(0, 1 - (t - 0.95) * 2), air: (t) => t > 0.82 && t < 0.89 ? 1 : 0.2 }); },
+  souffleOuEsTu: (g) => voix({ d: 1.6, graine: g, f0: () => 200, form: (t) => t < 0.4 ? OU : t < 0.85 ? E : U, env: (t) => t < 0.08 ? t * 12 : t < 0.78 ? 1 : t < 0.87 ? 0 : t < 0.92 ? 1.6 : Math.max(0, 1 - (t - 1) * 1.8), air: () => 1, largeur: 1.5 }),
+  /** Chantonnement faux. */
+  chant: (g) => { const r = des(g), m = [76, 74, 71, 74, 76, 81, 79.3, 71.4].map((x) => 440 * 2 ** ((x - 74) / 12) * 0.9); return voix({ d: 5.2, graine: g, tremble: 0.012, f0: (t) => { const k = Math.min(7, Math.floor(t / 0.62)); return m[k] * (1 + 0.012 * Math.sin(t * 33)) * (1 - 0.05 * Math.exp(-(t % 0.62) * 22)) * (1 + r() * 0.002); }, form: (t) => mel([OU, A, A, OU], (t % 0.62) / 0.62), env: (t) => t > 4.96 ? 0 : Math.min(1, (t % 0.62) * 14) * Math.min(1, (0.62 - (t % 0.62)) * 9), air: () => 0.3 }); },
+  /** Cri suraigu et râpeux : la rugosité entre 60 et 100 Hz est ce que l'oreille supporte le moins. */
+  cri: (g) => { const r = des(g), h = 1050 + r() * 350, d = 1.15 + r() * 0.4; const a = voix({ d, graine: g, tremble: 0.06, rugueux: 0.85, f0: (t) => h * (0.55 + 1.1 * Math.min(1, t / 0.09)) * (1 - 0.32 * (t / d) ** 2) * (1 + 0.05 * Math.sin(t * 51)), form: () => [1450, 2900, 4100, 6200], env: (t) => Math.min(1, t * 45) * Math.max(0, 1 - (t / d) ** 3), air: () => 0.26, largeur: 2 })[0], b = voix({ d, graine: g + 9, tremble: 0.12, rugueux: 0.95, f0: (t) => h * 0.483 * (1.1 - 0.3 * (t / d)), form: () => [1050, 1900, 3300, 5000], env: (t) => Math.min(1, t * 30) * Math.max(0, 1 - (t / d) ** 2), air: () => 0.4, largeur: 2.4 })[0]; for (let i = 0; i < a.length; i++) a[i] = Math.tanh((a[i] + b[i] * 0.7) * 2.1); return normer([a]); },
+  /** Râle de gorge : les cordes vocales claquent une à une. */
+  gorge: (g) => { const r = des(g), h = 26 + r() * 12, d = 1.7 + r() * 0.9; return voix({ d, graine: g, tremble: 0.42, f0: (t) => h * (1.5 - 0.55 * (t / d)), form: (t) => mel([[620, 1150, 2500, 3500], [760, 1300, 2600, 3700], [500, 1000, 2400, 3400]], t / d), env: (t) => Math.min(1, t * 5) * Math.min(1, (d - t) * 2.4), air: () => 0.07, largeur: 0.8 }); },
+  /** Inspiration à l'envers, comme une bande rembobinée. */
+  aspire: (g) => { const o = CRIS.cri(g + 40)[0].slice().reverse(); let y = 0; for (let i = 0; i < o.length; i++) { y += 0.3 * (o[i] - y); o[i] = y * (i / o.length) ** 2.4; } return normer([o], 0.85); },
+  /** Métal frotté à l'archet : jamais juste, jamais stable. */
+  archet: (g) => { const r = des(g), N = SR * 4, o = new Float32Array(N), m = Array.from({ length: 9 }, () => ({ f: 640 + r() ** 1.4 * 3900, p: 0, v: 0.2 + r() * 0.9, d: r() * 6, a: 0.3 + r() * 0.7 })); let n1 = 0; for (let i = 0; i < N; i++) { const t = i / SR; let s = 0; for (const q of m) { q.p += (6.283 * q.f * (1 + 0.028 * Math.sin(t * q.v * 2 + q.d) + 0.05 * (t / 4) ** 2)) / SR; s += Math.sin(q.p) * q.a * Math.max(0, Math.sin(t * q.v * 1.6 + q.d)) ** 2; } n1 += 0.2 * (r() * 2 - 1 - n1); o[i] = s * (0.75 + n1 * 1.5) * Math.sin((Math.PI * t) / 4) ** 1.3; } return normer([o], 0.8); },
+  /** Dents qui claquent. */
+  dents: (g) => { const r = des(g), o = new Float32Array(SR * 1.3); let t = 0; while (t < 1.15) { metal(o, t, [2300 + r() * 600, 3900 + r() * 500], 0.0035, 0.5 + r() * 0.6, r); t += 0.035 + r() ** 3 * 0.25; } return normer([o], 0.8); },
+};
+
+/** Souffle de flammes, bouclé. */
+export function brasier(graine: number): Onde { const r = des(graine), N = SR * 2, v = [0, 1].map(() => { const o = new Float32Array(N + 4000); let a = 0, b = 0, m = 0, c = 0.5; for (let i = 0; i < o.length; i++) { if (i % 500 === 0) c = 0.35 + r() * 0.75; m += 0.004 * (c - m); a += 0.09 * (r() * 2 - 1 - a); b += 0.02 * (a - b); o[i] = (a * 0.7 + b * 2.6) * m + (r() < 0.0009 ? (r() - 0.5) * 1.3 : 0); } for (let i = 0; i < 4000; i++) o[i] = o[i] * (i / 4000) + o[N + i] * (1 - i / 4000); return o.slice(0, N); }); return normer(v, 0.8); }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hauteur } from './monde';
 import { Personnage } from './perso';
-import { construireC96 } from './arme';
+import { construire, type NomArme } from './arsenal';
 
 export interface Plan {
   duree: number;
@@ -17,16 +17,18 @@ export class Cinema {
   soeur = new Personnage('soeur');
   enCours = false;
   groupe = new THREE.Group();
-  private c96 = construireC96().groupe;
+  /** Arme tenue par le héros. */
+  arme = new THREE.Group(); private tenue?: NomArme;
   private plans: Plan[] = []; private i = 0; private s = 0; private fin: () => void = () => {};
   private phase = 0;
   private cible = new THREE.Vector3();
 
   constructor(private cam: THREE.PerspectiveCamera, private dire: (t: string, d: number) => void) {
-    const c96 = this.c96; c96.position.set(0, -0.075, 0.035); c96.rotation.set(Math.PI / 2 + 0.15, Math.PI, 0); c96.scale.setScalar(1.15); this.heros.mains[0].add(c96);
+    this.arme.position.set(0, -0.075, 0.035); this.arme.rotation.set(Math.PI / 2 + 0.15, Math.PI, 0); this.arme.scale.setScalar(1.15); this.heros.mains[0].add(this.arme); this.equiper('c96');
     this.groupe.add(this.heros.groupe, this.soeur.groupe); this.heros.groupe.visible = this.soeur.groupe.visible = false;
   }
 
+  equiper(n: NomArme) { if (n === this.tenue) return; this.tenue = n; this.arme.clear(); this.arme.add(construire(n)); }
   jouer(plans: Plan[], fin: () => void) { this.plans = plans; this.fin = fin; this.i = -1; this.enCours = true; this.suivant(); }
   private suivant() {
     this.i++; this.s = 0; const p = this.plans[this.i];
@@ -43,6 +45,6 @@ export class Cinema {
   }
 
   acteur(p: Personnage, x: number, z: number, angle: number, t: number, dt: number, v: number, pose?: 'marche' | 'vise' | 'genou' | 'arme', y?: number) {
-    this.phase += v * dt * 0.56; if (p === this.heros) this.c96.visible = pose === 'arme' || pose === 'vise'; p.groupe.visible = true; p.groupe.position.set(x, y ?? hauteur(x, z), z); p.groupe.rotation.y = angle; p.animer(t, { v, phase: this.phase, pose, vent: 1.5 });
+    this.phase += v * dt * 0.56; if (p === this.heros) this.arme.visible = pose === 'arme' || pose === 'vise'; p.groupe.visible = true; p.groupe.position.set(x, y ?? hauteur(x, z), z); p.groupe.rotation.y = angle; p.animer(t, { v, phase: this.phase, pose, vent: 1.5 });
   }
 }

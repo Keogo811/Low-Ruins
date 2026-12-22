@@ -28,6 +28,10 @@
   #menu { background: linear-gradient(90deg, rgba(6, 10, 16, .82), rgba(6, 10, 16, .35) 45%, transparent 70%); }
   h1 { margin: 0; font-weight: 400; font-size: clamp(32px, 4.6vw, 58px); line-height: 1.05; }
   button { font: inherit; font-size: 21px; color: #0c1218; background: #cfd8da; border: 0; padding: 13px 30px; cursor: pointer; }
+  #choix { display: flex; flex-wrap: wrap; gap: 14px; } #essai { background: transparent; color: #cfd8da; box-shadow: inset 0 0 0 1px #7d9094; } #essai:hover { color: #0c1218; background: #fff; }
+  #etat { position: fixed; left: 34px; bottom: 26px; font-size: 17px; opacity: 0; transition: opacity .5s; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #etat.visible { opacity: .75; }
+  #panneau { position: fixed; left: 22px; top: 20px; width: 292px; font-size: 14.5px; line-height: 1.5; background: rgba(6, 12, 14, .72); padding: 12px 16px; display: none; } body[data-mode=bac][data-etat=jeu] #panneau { display: block; } #panneau b { font-weight: 400; display: inline-block; min-width: 46px; color: #7fd6cf; } #panneau .actif { color: #fff; } #panneau hr { border: 0; border-top: 1px solid #3a4a4c; margin: 8px 0; }
+  #lunette { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 0 40.5vh, #000 42vh); } #lunette svg { position: absolute; left: 50%; top: 50%; width: 84vh; height: 84vh; transform: translate(-50%, -50%); }
   button:hover { background: #fff; } button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #c8323a; outline-offset: 3px; }
   dl { display: grid; grid-template-columns: auto auto; gap: 5px 20px; margin: 0; font-size: 16px; } dt { color: #a9b8bf; } dd { margin: 0; }
   label { display: grid; grid-template-columns: 100px 190px; align-items: center; font-size: 16px; color: #a9b8bf; margin-bottom: 6px; } input { accent-color: #cfd8da; justify-self: start; width: 100%; } input[type=checkbox] { width: 18px; height: 18px; } select { font: inherit; font-size: 15px; color: #d3dadc; background: #16202a; border: 1px solid #566872; padding: 4px 6px; }
@@ -40,19 +44,23 @@
 <canvas id="vue"></canvas>
 <canvas id="encre"></canvas>
 <div id="voile"></div>
+<div id="lunette"><svg viewBox="-100 -100 200 200"><path d="M-100 0H-14M14 0H100" stroke="#05080a" stroke-width="2.6"/><path d="M0 100V0" stroke="#05080a" stroke-width="2.6"/><path d="M-2.4 6L0 0L2.4 6Z" fill="#05080a"/><circle r="99" fill="none" stroke="#000" stroke-width="3"/></svg></div>
 <div id="viseur"></div>
+<div id="etat" role="status"></div>
+<div id="panneau"></div>
 <div id="munitions"></div>
 <div id="texte" role="status"></div>
 <div id="menu">
   <h1>Low Ruins</h1>
-  <button id="jouer">Commencer</button>
+  <div id="choix"><button id="jouer">Commencer</button><button id="essai">Bac à sable</button></div>
   <dl>
     <dt>Marcher</dt><dd>ZQSD ou flèches</dd>
     <dt>Courir, sauter</dt><dd>Maj, Espace</dd>
     <dt>Tirer, viser</dt><dd>Clic gauche, clic droit</dd>
     <dt>Recharger, désenrayer</dt><dd>R</dd>
     <dt>Regarder derrière soi</dt><dd>E (maintenir)</dd>
-    <dt>Retenir son souffle</dt><dd>F (maintenir)</dd>
+    <dt>S’accroupir, se cacher</dt><dd>C</dd>
+    <dt>Corps à corps</dt><dd>V</dd>
     <dt>Lampe, inspecter l’arme</dt><dd>L, T</dd>
     <dt>Passer une scène</dt><dd>Entrée</dd>
     <dt>Pause</dt><dd>Échap</dd>
