@@ -11,7 +11,6 @@ export interface Pose {
   hanches: [P, P]; genoux: [P, P]; pieds: [P, P]; pointes: [P, P];
   /** Point bas du drapé, et son rayon. Absent = corps nu. */
   drape?: { bas: P; rayon: number };
-  chignon?: boolean;
 }
 
 /** Union douce de deux volumes. */
@@ -35,15 +34,6 @@ const milieu = (a: P, b: P, t = 0.5): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[
 export function corps(p: Pose): Champ {
   const n = Math.hypot(...p.visage);
   const f: P = [p.visage[0] / n, p.visage[1] / n, p.visage[2] / n];
-  // « haut » du crâne : de la nuque vers la tête
-  const u0: P = [p.tete[0] - p.cou[0], p.tete[1] - p.cou[1], p.tete[2] - p.cou[2]];
-  const un = Math.hypot(...u0);
-  const u: P = [u0[0] / un, u0[1] / un, u0[2] / un];
-  const crane = vers(vers(p.tete, u, 0.035), f, -0.012);
-  const menton = vers(vers(p.tete, u, -0.07), f, 0.045);
-  const front = vers(vers(p.tete, u, 0.03), f, 0.08);
-  const nez = vers(vers(p.tete, u, -0.015), f, 0.112);
-  const nuque = vers(vers(p.tete, u, 0.03), f, -0.12);
   const bout = [0, 1].map((i) => {
     const c = p.coudes[i], m = p.mains[i];
     const l = Math.hypot(m[0] - c[0], m[1] - c[1], m[2] - c[2]);
@@ -52,11 +42,7 @@ export function corps(p: Pose): Champ {
   const ventre = milieu(p.torse, p.bassin, 0.6);
 
   return (x, y, z) => {
-    let d = os(x, y, z, p.tete, crane, 0.082, 0.092);
-    d = fondre(d, os(x, y, z, p.tete, menton, 0.07, 0.035), 0.04);
-    d = fondre(d, os(x, y, z, front, nez, 0.013, 0.017), 0.022);
-    if (p.chignon) d = fondre(d, os(x, y, z, nuque, nuque, 0.055, 0.055), 0.03);
-    d = fondre(d, os(x, y, z, p.cou, p.tete, 0.056, 0.05), 0.04);
+    let d = os(x, y, z, p.cou, p.tete, 0.05, 0.04);
     d = fondre(d, os(x, y, z, p.epaules[0], p.epaules[1], 0.066, 0.066), 0.06);
     d = fondre(d, os(x, y, z, p.torse, ventre, 0.128, 0.1), 0.09);
     d = fondre(d, os(x, y, z, ventre, p.bassin, 0.1, 0.118), 0.06);
@@ -138,7 +124,7 @@ const implorant: Pose = {
   epaules: [[-0.17, 1.42, 0], [0.17, 1.44, 0]], coudes: [[-0.31, 1.64, 0.1], [0.27, 1.71, 0.06]], mains: [[-0.27, 1.89, 0.2], [0.2, 1.98, 0.13]],
   hanches: [[-0.09, 0.9, 0], [0.1, 0.93, 0]], genoux: [[-0.13, 0.5, 0.12], [0.11, 0.49, 0.02]],
   pieds: [[-0.15, 0.07, 0], [0.12, 0.07, -0.04]], pointes: [[-0.19, 0.03, 0.15], [0.14, 0.03, 0.12]],
-  drape: { bas: [0, 0.02, 0.02], rayon: 0.27 }, chignon: true,
+  drape: { bas: [0, 0.02, 0.02], rayon: 0.27 },
 };
 /** À genoux, mains jointes. */
 const priant: Pose = {
@@ -175,7 +161,7 @@ const pietaMere: Pose = {
   epaules: [[-0.17, 1.07, 0.02], [0.17, 1.07, 0.02]], coudes: [[-0.36, 0.86, 0.12], [0.36, 0.84, 0.1]], mains: [[-0.32, 0.76, 0.34], [0.42, 0.86, 0.34]],
   hanches: [[-0.1, 0.52, -0.05], [0.1, 0.52, -0.05]], genoux: [[-0.2, 0.54, 0.38], [0.2, 0.5, 0.38]],
   pieds: [[-0.2, 0.07, 0.36], [0.2, 0.07, 0.34]], pointes: [[-0.22, 0.03, 0.5], [0.22, 0.03, 0.48]],
-  drape: { bas: [0, 0.02, 0.12], rayon: 0.42 }, chignon: true,
+  drape: { bas: [0, 0.02, 0.12], rayon: 0.42 },
 };
 const pietaFils: Pose = {
   tete: [-0.56, 0.86, 0.3], visage: [-0.3, 0.7, 0.6], cou: [-0.43, 0.82, 0.29], torse: [-0.24, 0.76, 0.3], bassin: [0.08, 0.68, 0.34],
@@ -184,9 +170,17 @@ const pietaFils: Pose = {
   pieds: [[0.63, 0.35, 0.32], [0.65, 0.27, 0.46]], pointes: [[0.73, 0.25, 0.36], [0.75, 0.17, 0.5]],
 };
 
+/** Où poser la tête d'une pose, et dans quelle direction. */
+function repereTete(p: Pose) {
+  const z = new THREE.Vector3(...p.visage).normalize(), u = new THREE.Vector3(...p.tete).sub(new THREE.Vector3(...p.cou)).normalize();
+  if (Math.abs(u.dot(z)) > 0.9) u.set(0, 1, 0);
+  const x = new THREE.Vector3().crossVectors(u, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+  return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p.tete[0] + y.x * 0.035, p.tete[1] + y.y * 0.035, p.tete[2] + y.z * 0.035);
+}
+
 /** `fin` : taille de maille en mètres. */
 export function sculpter(fin: number) {
-  const solo = (p: Pose, m: P, M: P, pas = fin) => mailler(corps(p), m, M, pas);
+  const solo = (p: Pose, m: P, M: P) => ({ geo: mailler(corps(p), m, M, fin), tetes: [repereTete(p)] });
   const siege: Champ = (x, y, z) => Math.max(Math.abs(x) - 0.26, Math.abs(y - 0.2) - 0.2, Math.abs(z + 0.1) - 0.2) - 0.015;
   const a = corps(accable), m = corps(pietaMere), f = corps(pietaFils);
   return {
@@ -194,8 +188,8 @@ export function sculpter(fin: number) {
     priant: solo(priant, [-0.5, -0.06, -0.62], [0.5, 1.4, 0.55]),
     protecteur: solo(protecteur, [-0.45, -0.06, -0.4], [0.78, 1.95, 0.5]),
     fuyard: solo(fuyard, [-0.38, -0.06, -0.72], [0.62, 1.7, 1]),
-    accable: mailler((x, y, z) => fondre(a(x, y, z), siege(x, y, z), 0.02), [-0.42, -0.06, -0.42], [0.42, 1.25, 0.6], fin),
-    pieta: mailler((x, y, z) => fondre(m(x, y, z), f(x, y, z), 0.012), [-0.8, -0.06, -0.55], [0.95, 1.5, 0.8], fin),
+    accable: { geo: mailler((x, y, z) => fondre(a(x, y, z), siege(x, y, z), 0.02), [-0.42, -0.06, -0.42], [0.42, 1.25, 0.6], fin), tetes: [repereTete(accable)] },
+    pieta: { geo: mailler((x, y, z) => fondre(m(x, y, z), f(x, y, z), 0.012), [-0.8, -0.06, -0.55], [0.95, 1.5, 0.8], fin), tetes: [repereTete(pietaMere), repereTete(pietaFils)] },
   };
 }
 export type NomPose = keyof ReturnType<typeof sculpter>;
@@ -213,5 +207,5 @@ export function sculpterMain() {
     r = fondre(r, os(x, y, z, [0.01, -0.04, 0.045], [0.02, -0.12, 0.3], 0.029, 0.045), 0.03);
     return r;
   };
-  return mailler(d, [-0.06, -0.2, -0.07], [0.09, 0.05, 0.36], 0.0055);
+  return mailler(d, [-0.06, -0.2, -0.07], [0.09, 0.05, 0.36], 0.0085);
 }

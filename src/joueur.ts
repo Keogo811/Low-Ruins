@@ -1,80 +1,72 @@
-// Déplacements à la première personne, collisions et arme.
+// Le corps du joueur : déplacements, collisions, regard, jambes visibles, souffle et peur.
 import * as THREE from 'three';
-import { hauteur, DEPART, type Obstacle } from './monde';
-import { sculpterMain } from './sculpture';
+import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
+import { Arme } from './arme';
+import { Personnage } from './perso';
 
 const YEUX = 1.62, RAYON = 0.32, MARCHE = 0.6;
+export const VIE_MAX = 20;
 
 export class Joueur {
   /** Position des pieds. */
   p = DEPART.clone();
   lacet = 0; tangage = 0.02;
   touches = new Set<string>();
-  arme = new THREE.Group();
-  balles = 6; recharge = 0;
+  vise = false;
+  arme = new Arme();
+  corps = new Personnage('heros').corpsSeul();
+  /** Peur, de 0 à 1 : elle monte vite et redescend lentement. */
+  stress = 0;
+  /** Secousse de caméra, à alimenter depuis l'extérieur. */
+  secousse = 0;
+  vitesse = 0;
+  surPas: (course: boolean, eau: boolean) => void = () => {};
+  surSouffle: (inspire: boolean, stress: number) => void = () => {};
+  surCoeur: (stress: number) => void = () => {};
+  surChute: (force: number) => void = () => {};
   private v = new THREE.Vector3();
   private auSol = true;
-  private pas = 0; private recul = 0; private cadence = 0; private baisse = 1;
-  private eclair: THREE.PointLight;
-  private barillet!: THREE.Object3D;
-  surPas: (course: boolean) => void = () => {};
+  private pas = 0; private cycle = 0; private coeur = 0; private battement = 0;
+  private flexion = 0; private vFlexion = 0; private roulis = 0; private lacetCorps = 0;
+  private dx = 0; private dy = 0; private tenue = 0; private essouffle = 0;
 
   constructor(private cam: THREE.PerspectiveCamera, private obstacles: Obstacle[]) {
-    const acier = new THREE.MeshLambertMaterial({ color: '#3d454d', flatShading: true });
-    const bois = new THREE.MeshLambertMaterial({ color: '#4a3a30', flatShading: true });
-    const peau = new THREE.MeshLambertMaterial({ color: '#8d7b70' });
-    const tissu = new THREE.MeshLambertMaterial({ color: '#3a3f45', flatShading: true });
-    const a = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.x = rx; this.arme.add(o); return o; };
-    a(new THREE.CylinderGeometry(0.0115, 0.013, 0.2, 8), acier, 0, 0.062, -0.17, Math.PI / 2);
-    a(new THREE.BoxGeometry(0.012, 0.014, 0.17), acier, 0, 0.041, -0.155);
-    a(new THREE.BoxGeometry(0.024, 0.052, 0.1), acier, 0, 0.05, -0.03);
-    this.barillet = a(new THREE.CylinderGeometry(0.024, 0.024, 0.052, 6), acier, 0, 0.049, -0.035, Math.PI / 2);
-    a(new THREE.BoxGeometry(0.005, 0.014, 0.012), acier, 0, 0.08, -0.262);
-    a(new THREE.BoxGeometry(0.008, 0.026, 0.012), acier, 0, 0.086, 0.022, -0.5);
-    a(new THREE.BoxGeometry(0.024, 0.105, 0.036), bois, 0, -0.022, 0.018, 0.28);
-    a(sculpterMain(), peau, 0, 0, 0);
-    // manche usée et bandage
-    a(new THREE.CylinderGeometry(0.056, 0.074, 0.34, 9), tissu, 0.02, -0.148, 0.37, Math.PI / 2 - 0.3);
-    a(new THREE.TorusGeometry(0.043, 0.008, 5, 10), new THREE.MeshLambertMaterial({ color: '#9b9a92', flatShading: true }), 0.014, -0.075, 0.15, 0.3);
-    this.eclair = new THREE.PointLight('#ffd9a0', 0, 16, 1.6); this.eclair.position.set(0, 0.06, -0.4); this.arme.add(this.eclair);
-    this.arme.traverse((o) => { o.frustumCulled = false; });
-    cam.add(this.arme);
-    cam.rotation.order = 'YXZ';
+    cam.add(this.arme.groupe); cam.rotation.order = 'YXZ';
   }
 
-  replacer(z: number) { this.p.set(0, hauteur(0, z), z); this.v.set(0, 0, 0); this.lacet = 0; this.tangage = 0.02; this.balles = 6; this.recharge = 0; }
+  replacer(z: number) { this.p.set(0, hauteur(0, z), z); this.v.set(0, 0, 0); this.lacet = this.lacetCorps = 0; this.tangage = 0.02; this.arme.remplir(); this.stress = 0; }
 
   tourner(dx: number, dy: number, s: number) {
-    this.lacet -= dx * s; this.tangage = Math.max(-1.5, Math.min(1.5, this.tangage - dy * s));
+    const k = s * (1 - this.arme.visee * 0.45);
+    this.lacet -= dx * k; this.tangage = Math.max(-1.32, Math.min(1.5, this.tangage - dy * k)); this.dx += dx; this.dy += dy;
   }
 
-  /** Renvoie vrai si le coup part. */
   tirer() {
-    if (this.recharge > 0 || this.cadence > 0) return false;
-    if (this.balles <= 0) { this.recharger(); return false; }
-    this.balles--; this.cadence = 0.3; this.recul = 1; this.eclair.intensity = 26;
+    if (!this.arme.tirer()) return false;
+    const k = 1 - this.arme.visee * 0.45; this.tangage = Math.min(1.5, this.tangage + 0.014 * k); this.lacet += (Math.random() - 0.5) * 0.012 * k; this.secousse = Math.max(this.secousse, 0.12);
     return true;
   }
-  recharger() { if (this.recharge > 0 || this.balles === 6) return false; this.recharge = 1.45; return true; }
 
-  avancer(dt: number, t: number, libre: boolean) {
+  /** `menace` : 0 à 1, calculée d'après les ombres proches et les blessures. */
+  avancer(dt: number, t: number, libre: boolean, menace: number) {
     const k = (c: string) => libre && this.touches.has(c) ? 1 : 0;
     const ax = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), az = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
-    const n = Math.hypot(ax, az) || 1, course = !!k('ShiftLeft') && az < 0, vit = course ? 6.3 : 3.5;
+    const vise = this.vise && libre, n = Math.hypot(ax, az) || 1, course = !!(k('ShiftLeft') || k('ShiftRight')) && az < 0 && !vise;
+    const eau = dansEau(this.p.z), vit = (course ? 6.4 : vise ? 2 : 3.6) * (eau ? 0.9 : 1);
     const s = Math.sin(this.lacet), c = Math.cos(this.lacet);
     const vx = ((ax * c + az * s) / n) * vit, vz = ((-ax * s + az * c) / n) * vit;
-    const acc = 1 - Math.exp(-dt * (this.auSol ? 11 : 2.2));
+    const acc = 1 - Math.exp(-dt * (this.auSol ? 8.5 : 1.8));
     this.v.x += (vx - this.v.x) * acc; this.v.z += (vz - this.v.z) * acc;
-    if (k('Space') && this.auSol) { this.v.y = 5; this.auSol = false; }
+    if (k('Space') && this.auSol) { this.v.y = 5.1; this.auSol = false; this.vFlexion = 0.6; }
     this.v.y -= 13.5 * dt;
     this.p.addScaledVector(this.v, dt);
 
-    // limites de la zone, puis obstacles
-    this.p.x = Math.max(-42, Math.min(42, this.p.x)); this.p.z = Math.max(-168, Math.min(122, this.p.z));
+    const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
+    this.p.x = Math.max(-lim, Math.min(lim, this.p.x)); this.p.z = Math.max(-314, Math.min(122, this.p.z));
     let sol = hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;
-      if (Math.abs(dx) > 12 || Math.abs(dz) > 12 || o.bas > this.p.y + 1.8) continue;
+      if (Math.abs(dx) > 14 || Math.abs(dz) > 14 || o.bas > this.p.y + 1.8) continue;
       const dessus = this.p.y > o.haut - MARCHE;
       if (o.r !== undefined) {
         const d = Math.hypot(dx, dz), R = o.r + RAYON;
@@ -91,24 +83,46 @@ export class Joueur {
         this.p.x = o.x + lx * cl + lz * sl; this.p.z = o.z - lx * sl + lz * cl;
       }
     }
+    const etaitEnLair = !this.auSol, chute = -this.v.y;
     if (this.p.y <= sol) { this.p.y = this.auSol ? Math.min(sol, this.p.y + dt * 5 + Math.max(0, sol - this.p.y - MARCHE)) : sol; this.v.y = 0; this.auSol = true; }
     else if (this.auSol && this.v.y <= 0 && this.p.y - sol < 0.35) { this.p.y = sol; this.v.y = 0; }
     else if (this.p.y - sol > 0.05) this.auSol = false;
+    if (etaitEnLair && this.auSol && chute > 2) { this.vFlexion -= Math.min(2.4, chute * 0.32); this.surChute(chute); }
 
-    // tête et arme
-    const vh = Math.hypot(this.v.x, this.v.z);
-    if (this.auSol && vh > 0.5) {
-      const av = Math.floor(this.pas); this.pas += vh * dt * (course ? 0.43 : 0.6);
-      if (Math.floor(this.pas) > av) this.surPas(course);
-    }
-    const f = Math.min(1, vh / 3.5), b = Math.sin(this.pas * Math.PI * 2), b2 = Math.sin(this.pas * Math.PI);
-    this.cam.position.set(this.p.x, this.p.y + YEUX + b * 0.028 * f + Math.sin(t * 1.3) * 0.006, this.p.z);
-    this.cam.rotation.set(this.tangage + this.recul * 0.02, this.lacet, b2 * 0.004 * f);
-    this.cadence -= dt; this.recul *= Math.exp(-dt * 9); this.eclair.intensity *= Math.exp(-dt * 34);
-    if (this.recharge > 0) { this.recharge -= dt; this.barillet.rotation.y += dt * 9; if (this.recharge <= 0) this.balles = 6; }
-    const cache = this.recharge > 0 ? Math.sin(Math.min(1, (1.45 - this.recharge) / 1.45) * Math.PI) : 0;
-    this.baisse += ((libre ? 0 : 1) - this.baisse) * Math.min(1, dt * 3);
-    this.arme.position.set(0.165 + b2 * 0.009 * f, -0.175 - cache * 0.13 - this.baisse * 0.35 + Math.abs(b2) * 0.008 * f, -0.43 + this.recul * 0.07);
-    this.arme.rotation.set(this.recul * 0.32 - cache * 0.75 - (course ? 0.22 : 0), 0.045 + cache * 0.3 + (course ? 0.25 : 0), 0);
+    // ---- la peur et le souffle
+    const mont = menace > this.stress; this.stress += (menace - this.stress) * (1 - Math.exp(-dt * (mont ? 2.4 : 0.28)));
+    this.essouffle = Math.max(0, Math.min(1, this.essouffle + dt * (course && this.vitesse > 4 ? 0.16 : -0.12)));
+    const effort = Math.min(1, Math.max(this.stress, this.essouffle * 0.8));
+    const av = Math.floor(this.cycle * 2); this.cycle += dt * (0.24 + effort * 0.62); if (Math.floor(this.cycle * 2) > av) this.surSouffle(av % 2 === 1, effort);
+    this.coeur -= dt * (0.95 + this.stress * 1.35); if (this.coeur < 0) { this.coeur = 1; this.battement = 1; if (this.stress > 0.18) this.surCoeur(this.stress); }
+    this.battement *= Math.exp(-dt * 7);
+    // viser, c'est tenir bon : la main se calme un moment, puis fatigue
+    this.tenue = vise ? this.tenue + dt : Math.max(0, this.tenue - dt * 2);
+    const calme = vise ? THREE.MathUtils.smoothstep(this.tenue, 0.2, 1.1) * (1 - THREE.MathUtils.smoothstep(this.tenue, 4, 7) * 0.7) : 0;
+    const tremble = (0.15 + this.stress * 2.6 + this.essouffle * 0.8) * (1 - calme * 0.82);
+
+    // ---- la tête
+    const vh = this.vitesse = Math.hypot(this.v.x, this.v.z);
+    if (this.auSol && vh > 0.4) { const a = Math.floor(this.pas); this.pas += vh * dt * (course ? 0.42 : 0.56); if (Math.floor(this.pas) > a) { this.surPas(course, eau); this.vFlexion -= course ? 0.16 : 0.07; } }
+    const f = Math.min(1.5, vh / 3.6) * (1 - this.arme.visee * 0.7), b = Math.sin(this.pas * Math.PI * 2), b2 = Math.sin(this.pas * Math.PI);
+    this.vFlexion += (-this.flexion * 130 - this.vFlexion * 15) * dt; this.flexion += this.vFlexion * dt;
+    const lat = this.v.x * c - this.v.z * s; this.roulis += (-lat * 0.0075 - this.roulis) * (1 - Math.exp(-dt * 7));
+    const souffle = Math.sin(this.cycle * Math.PI * 2), q = this.secousse * this.secousse; this.secousse = Math.max(0, this.secousse - dt * 1.3);
+    const al = (a: number) => (Math.sin(t * a) + Math.sin(t * a * 1.73 + 1)) * 0.5;
+    this.cam.position.set(this.p.x + c * b2 * 0.022 * f + al(41) * q * 0.09, this.p.y + YEUX + b * 0.026 * f + souffle * (0.006 + effort * 0.014) + this.flexion + al(47) * q * 0.12, this.p.z - s * b2 * 0.022 * f);
+    const tr = tremble * 0.0011;
+    this.cam.rotation.set(this.tangage + souffle * (0.0015 + effort * 0.006) + al(23) * tr + al(53) * q * 0.03 + this.flexion * 0.12, this.lacet + al(19) * tr + al(37) * q * 0.02, this.roulis + b2 * 0.005 * f + al(29) * q * 0.03);
+    const fov = 70 - this.arme.visee * 25 + (course ? 5 : 0) - this.battement * this.stress * 1.3 - this.stress * 3; this.cam.fov += (fov - this.cam.fov) * (1 - Math.exp(-dt * 10)); this.cam.updateProjectionMatrix();
+
+    const idx = this.dx, idy = this.dy; this.dx = this.dy = 0;
+    this.arme.avancer(dt, t, { vise, vitesse: this.auSol ? vh : 0, course: course && vh > 4, pas: this.pas, stress: effort, dx: idx, dy: idy, libre, vy: this.v.y, tremble });
+
+    // ---- le corps suit la tête avec un temps de retard
+    let dif = Math.atan2(Math.sin(this.lacet - this.lacetCorps), Math.cos(this.lacet - this.lacetCorps));
+    if (vh > 0.5 || Math.abs(dif) > 0.7) this.lacetCorps += dif * (1 - Math.exp(-dt * 8)); dif = 0;
+    const bas = THREE.MathUtils.smoothstep(-this.tangage, 0.3, 1.1), rec = 0.2 + bas * 0.03;
+    this.corps.groupe.position.set(this.p.x + Math.sin(this.lacetCorps) * rec, this.p.y + this.flexion * 0.5, this.p.z + Math.cos(this.lacetCorps) * rec); this.corps.groupe.rotation.y = this.lacetCorps + Math.PI;
+    this.corps.animer(t, { v: this.auSol ? vh * (az > 0 ? 0.8 : 1) : 1.5, phase: this.auSol ? this.pas : 0.28, vent: 0.6 }); this.corps.groupe.visible = libre;
+    this.arme.groupe.visible = libre || this.cam.userData.main === true;
   }
 }

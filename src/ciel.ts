@@ -1,5 +1,6 @@
 // Le ciel : un miroir brisé autour d'un point d'impact, d'où sort un œil.
 import * as THREE from 'three';
+import { SORTIE } from './retro';
 
 /** Couleur de la brume : le sol, les ruines et l'horizon s'y rejoignent. */
 export const BRUME = new THREE.Color('#33475a');
@@ -21,15 +22,13 @@ export class Ciel {
     uO: { value: DIR_OEIL }, uD: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3() },
   };
   private uOeil = {
-    uT: { value: 0 }, uRegard: { value: new THREE.Vector2() }, uOuvert: { value: 1 }, uPupille: { value: 0.17 },
+    uT: { value: 0 }, uRegard: { value: new THREE.Vector2() }, uPupille: { value: 0.17 },
     uBrume: this.uCiel.uBrume,
   };
   private eclats: THREE.InstancedMesh;
   private donnees: { p: THREE.Vector3; axe: THREE.Vector3; s: number; v: number; w: number }[] = [];
   private regardCible = new THREE.Vector2();
   private prochainRegard = 4;
-  private prochainClin = 9;
-  private clin = 1;
 
   constructor(alea: () => number) {
     const c = BRUME.clone().convertLinearToSRGB();
@@ -110,6 +109,7 @@ export class Ciel {
           c=mix(c,uBrume,hz);
           c+=(h21(gl_FragCoord.xy+fract(uT))-.5)/200.;
           gl_FragColor=vec4(c,1.);
+          ${SORTIE}
         }`,
     }));
     dome.renderOrder = -10; dome.frustumCulled = false;
@@ -119,7 +119,7 @@ export class Ciel {
       uniforms: this.uOeil,
       vertexShader: `varying vec3 vN; void main(){ vN=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vN; uniform float uT,uOuvert,uPupille; uniform vec2 uRegard; uniform vec3 uBrume;
+        varying vec3 vN; uniform float uT,uPupille; uniform vec2 uRegard; uniform vec3 uBrume;
         ${bruit}
         void main(){
           vec3 n=normalize(vN);
@@ -127,37 +127,29 @@ export class Ciel {
           vec3 gx=normalize(cross(vec3(0,1,0),g)), gy=cross(g,gx);
           float a=acos(clamp(dot(n,g),-1.,1.));
           vec2 q=vec2(dot(n,gx),dot(n,gy)); float t=atan(q.y,q.x);
-          // blanc de l'œil, veiné
-          float ve=abs(fbm(vec2(t*3.2,a*3.))-.5);
-          float ve2=abs(fbm(vec2(t*8.+3.,a*5.))-.5);
-          vec3 c=mix(vec3(.55,.58,.57),vec3(.30,.34,.38),smoothstep(.4,1.2,a));
-          c=mix(c,vec3(.42,.19,.18),(smoothstep(.035,.0,ve)*.75+smoothstep(.03,0.,ve2)*.4)*smoothstep(.45,.95,a));
+          // le blanc : nacre sale, veines qui viennent de l'arrière
+          float ve=abs(fbm(vec2(t*3.2,a*2.6))-.5), ve2=abs(fbm(vec2(t*8.+3.,a*4.))-.5);
+          vec3 c=mix(vec3(.63,.65,.62),vec3(.40,.38,.40),smoothstep(.5,1.4,a));
+          c*=.86+.2*fbm(n.xy*5.);
+          float fo=smoothstep(.5,1.35,a);
+          c=mix(c,vec3(.46,.12,.12),fo*(smoothstep(.045,0.,ve)*.9+smoothstep(.035,0.,ve2)*.55));
+          c=mix(c,vec3(.33,.10,.12),smoothstep(1.,1.6,a)*.55);
           // iris : or terni, fibres
-          float R=.47, fib=fbm(vec2(t*13.,a*5.))*.6+vn(vec2(t*34.,a*9.))*.4;
-          vec3 ir=mix(vec3(.70,.55,.30),vec3(.25,.31,.33),smoothstep(uPupille,R*.96,a+.09*(fib-.5)));
-          ir*=.45+fib*1.05;
-          ir*=1.-.75*smoothstep(R*.8,R,a);
-          c=mix(ir,c,smoothstep(R-.015,R+.02,a));
+          float R=.5, fib=fbm(vec2(t*13.,a*5.))*.6+vn(vec2(t*34.,a*9.))*.4;
+          vec3 ir=mix(vec3(.74,.57,.29),vec3(.20,.27,.31),smoothstep(uPupille,R*.96,a+.09*(fib-.5)));
+          ir*=.42+fib*1.1; ir*=1.-.8*smoothstep(R*.78,R,a);
+          c=mix(ir,c,smoothstep(R-.015,R+.03,a));
           c=mix(vec3(.004,.006,.012),c,smoothstep(uPupille-.012,uPupille+.02,a+.02*(fib-.5)));
-          c+=vec3(.75,.85,.9)*smoothstep(.10,.03,length(n.xy-vec2(-.17,.22)))*.8;
-          c*=.5+.6*smoothstep(-.7,.6,n.y+.3);
-          c*=smoothstep(1.25,.35,acos(clamp(n.z,-1.,1.)));
-          // paupières de pierre
-          float x=n.x/.93;
-          float am=max(0.,1.-x*x);
-          float haut=.50*pow(am,.9)*uOuvert-.03, bas=-.40*pow(am,1.)*mix(.55,1.,uOuvert);
-          float lim=min(haut-n.y,n.y-bas);
-          float pl=fbm(n.xy*vec2(5.,11.)+3.);
-          float rid=abs(fract((n.y>0.?haut-n.y:n.y-bas)*-5.5+pl*.35)-.5);
-          vec3 li=mix(vec3(.10,.135,.17),vec3(.25,.31,.35),pl)*(.65+.7*rid);
-          li*=1.-.55*smoothstep(.0,-.05,lim)*smoothstep(-.12,-.05,lim);
-          li=mix(li,vec3(.02,.03,.045),smoothstep(.012,.0,abs(lim+.004)));
-          c*=smoothstep(0.,.16,lim);
-          c=mix(li,c,smoothstep(-.004,.004,lim));
-          float bd=smoothstep(.12,.72,n.z);
-          c=mix(vec3(.012,.018,.03),c,bd);
-          c=mix(c,uBrume,.13);
+          // volume : éclairé d'en haut, mouillé, dévoré par le noir sur les bords
+          float l=dot(n,normalize(vec3(-.35,.75,.65)));
+          c*=.34+.42*smoothstep(-.35,.0,l)+.38*smoothstep(.3,.62,l);
+          c+=vec3(.75,.85,.9)*smoothstep(.13,.05,length(n.xy-vec2(-.24,.30)))*.85;
+          c+=vec3(.5,.6,.66)*smoothstep(.05,.02,length(n.xy-vec2(.22,-.26)))*.4;
+          c+=vec3(.16,.22,.27)*pow(1.-n.z,3.)*step(.0,n.y+.4);
+          c=mix(vec3(.012,.018,.03),c,smoothstep(.0,.42,n.z));
+          c=mix(c,uBrume,.08);
           gl_FragColor=vec4(c,1.);
+          ${SORTIE}
         }`,
     }));
     oeil.position.copy(DIR_OEIL).multiplyScalar(1000);
@@ -171,7 +163,7 @@ export class Ciel {
     this.eclats = new THREE.InstancedMesh(forme, new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       vertexShader: `varying vec3 vN; void main(){ vN=normalize(mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec3 vN; void main(){ float k=abs(normalize(vN).y); float s=pow(abs(normalize(vN).z),18.); gl_FragColor=vec4(mix(vec3(.05,.08,.12),vec3(.27,.36,.42),k)+s*vec3(.5,.6,.62),1.); }`,
+      fragmentShader: `varying vec3 vN; void main(){ float k=abs(normalize(vN).y); float s=pow(abs(normalize(vN).z),18.); gl_FragColor=vec4(mix(vec3(.05,.08,.12),vec3(.27,.36,.42),k)+s*vec3(.5,.6,.62),1.);\n${SORTIE}\n}`,
     }), 90);
     this.eclats.frustumCulled = false; this.eclats.renderOrder = -8;
     for (let i = 0; i < 90; i++) {
@@ -190,14 +182,12 @@ export class Ciel {
     this.prochainRegard -= dt;
     if (this.prochainRegard < 0) {
       if (alerte || this.regardCible.lengthSq() > 0) { this.regardCible.set(0, 0); this.prochainRegard = 4 + Math.random() * 6; }
-      else { this.regardCible.set((Math.random() - 0.5) * 1.1, -Math.random() * 0.4); this.prochainRegard = 0.6 + Math.random() * 1.2; }
+      else { this.regardCible.set((Math.random() - 0.5) * 1.8, -Math.random() * 0.7 + 0.1); this.prochainRegard = 0.6 + Math.random() * 1.2; }
     }
     this.uOeil.uRegard.value.lerp(this.regardCible, 1 - Math.exp(-dt * 14));
     this.uOeil.uPupille.value += ((alerte ? 0.085 : 0.17 + Math.sin(t * 0.7) * 0.012) - this.uOeil.uPupille.value) * Math.min(1, dt * 3);
-    this.prochainClin -= dt;
-    if (this.prochainClin < 0) { this.clin = 0; this.prochainClin = 11 + Math.random() * 14; }
-    this.clin = Math.min(1, this.clin + dt * 1.1);
-    this.uOeil.uOuvert.value = Math.abs(this.clin * 2 - 1) ** 0.6;
+    // tremblement minuscule, comme un œil vivant
+    this.uOeil.uRegard.value.x += (Math.random() - 0.5) * 0.006; this.uOeil.uRegard.value.y += (Math.random() - 0.5) * 0.006;
 
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
     this.donnees.forEach((e, i) => {
