@@ -85,6 +85,8 @@ export class Penchee {
   ev: EvPenchee = { craque() {}, glisse() {}, saisie() {}, fin() {}, touchee() {} };
   /** Flammes au sol, et trêve pendant un corps à corps. */
   feux: Foyer[] = []; treve = false;
+  /** Un décor coupe la vue : le regard du joueur ne la fige plus. */
+  masquee = false;
   /** Vrai quand elle est en plein dans le regard. */ vue = false; brule = 0;
   private cou = new THREE.Group(); private crin = new THREE.Group(); private torse = new THREE.Group(); private bras: THREE.Group[] = []; private avant: THREE.Group[] = []; private jambes: THREE.Group[] = []; private yeux: THREE.Mesh[] = [];
   private visages: THREE.Group[] = []; private s = 0; private incl = 1.45; private phase = 0; private regardee = 0; private recul = 0; private su = new THREE.Vector3(); private perte = 0; private dir = new THREE.Vector3();
@@ -126,7 +128,7 @@ export class Penchee {
     const t = r.distanceSqToSegment(c, c.clone().add(new THREE.Vector3(0, 0.01, 0)), a, q) < 0.19 ** 2; if (!t && r.distanceSqToSegment(b, col, a, q) > 0.3 ** 2) return null; const l = a.distanceTo(o); return l < max ? { dist: l, tete: t } : null;
   }
   toucher(tete: boolean, n = 1) {
-    if (this.etat === 'meurt' || this.etat === 'absente') return; const av = Math.floor(this.pv / 5); this.pv -= n * (tete ? 2 : 1); this.recul = 0.4; this.incl += (Math.random() - 0.3) * 0.8; if (n > 0.3) this.ev.touchee(this.oeil());
+    if (this.etat === 'meurt' || this.etat === 'absente') return; const av = Math.floor(this.pv / 5); this.pv -= n * (tete ? 2 : 1); this.regardee = Math.min(this.regardee, 4); this.recul = 0.4; this.incl += (Math.random() - 0.3) * 0.8; if (n > 0.3) this.ev.touchee(this.oeil());
     if (this.pv <= 0) { this.etat = 'meurt'; this.s = 0; this.ev.fin(this.p.clone()); } else if (Math.floor(this.pv / 5) < av) { this.etat = 'fuit'; this.s = 0; }
   }
   /** Repoussée à bout de bras : elle recule, sans jamais te quitter des yeux. */
@@ -136,13 +138,13 @@ export class Penchee {
   avancer(dt: number, t: number, j: THREE.Vector3, regard: THREE.Vector3, invisible: boolean, peur: number): number {
     if (this.etat === 'absente') return 0;
     this.s += dt; this.recul -= dt; this.perte = invisible ? this.perte + dt : 0; if (!invisible) this.su.copy(j); if (this.brule > 0) { this.brule -= dt; this.toucher(false, dt * 1.6); if (this.etat === 'guette' && dt > 0) { this.etat = 'recule'; this.s = 0; const q = Math.hypot(this.p.x - j.x, this.p.z - j.z) || 1; this.dir.set((this.p.x - j.x) / q, 0, (this.p.z - j.z) / q); } }
-    const dx = j.x - this.p.x, dz = j.z - this.p.z, d = Math.hypot(dx, dz), face = -(dx * regard.x + dz * regard.z) / Math.max(d, 0.1); this.vue = face > 0.62 && d < 70;
+    const dx = j.x - this.p.x, dz = j.z - this.p.z, d = Math.hypot(dx, dz), face = -(dx * regard.x + dz * regard.z) / Math.max(d, 0.1); this.vue = face > 0.62 && d < 70 && !this.masquee;
     let v = 0; const perdue = this.perte > 1.5, sx = this.su.x - this.p.x, sz = this.su.z - this.p.z, ds = Math.hypot(sx, sz), cap = perdue && ds < 2.5 ? this.groupe.rotation.y + dt * 0.7 : Math.atan2(sx, sz);
     switch (this.etat) {
       case 'guette':
         if (this.vue && !perdue) { this.regardee += dt; if (this.regardee > 0.2 && Math.random() < dt * (0.3 + 1.2 / Math.max(3, d))) { this.incl = Math.min(2.7, this.incl + 0.14 + Math.random() * 0.2); this.ev.craque(this.oeil()); } if (d < 6 && peur > 0.85 && this.regardee > 2.2) v = 1.8; }
         else { this.regardee = 0; v = this.recul > 0 ? 0 : perdue ? (ds < 2.5 ? 0 : 1.5) : d > 9 ? 5 : 3.2; if (Math.random() < dt * 0.6) this.ev.glisse(this.p); }
-        if (this.perte > 11) { this.etat = 'fuit'; this.s = 0; }
+        if (this.perte > 11 || this.regardee > 14) { this.etat = 'fuit'; this.s = 0; this.regardee = 0; } // perdue de vue, ou fixée trop longtemps : elle revient d'ailleurs
         if (d < 1.7 && !perdue && dt > 0 && !this.treve) { this.etat = 'saisit'; this.s = 0; this.incl = 2.1; this.dir.set(-dx / d, 0, -dz / d); this.ev.saisie(); }
         break;
       case 'saisit': { this.groupe.rotation.y = Math.atan2(dx, dz);  this.incl = 1.5 + Math.sin(t * 40) * 0.12; if (this.s > 1.35) { this.etat = 'fuit'; this.s = 0; } break; }

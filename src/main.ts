@@ -364,7 +364,7 @@ let ticFeu = 0, souffleFeu = 0;
     combat += ((n ? 1 : 0) - combat) * (1 - Math.exp(-dt * (n ? 3 : 0.6))); joueur.combat = combat;
     const libre = etat === 'jeu', e1 = V(0, 0, 0), yeux = V(joueur.p.x, joueur.p.y + joueur.yeux, joueur.p.z); if (penchee.active) penchee.oeil(e1);
     // caché : le décor coupe la vue, ou l'on est accroupi, lampe éteinte, à distance
-    const pasVue = penchee.active && joueur.bruit <= 0 && penchee.etat === 'guette' && (monde.couvert(e1, yeux) || (joueur.accroupi && !lampeOn && e1.distanceTo(yeux) > 10)); effroiElle = penchee.avancer(execution ? 0 : mt, t, joueur.p, regard, pasVue, peur.niveau); if (penchee.active && penchee.vue && penchee.p.distanceTo(joueur.p) < 16) brave = true;
+    penchee.masquee = penchee.active && monde.couvert(e1, yeux); const pasVue = penchee.active && joueur.bruit <= 0 && penchee.etat === 'guette' && (penchee.masquee || (joueur.accroupi && !lampeOn && e1.distanceTo(yeux) > 10)); effroiElle = penchee.avancer(execution ? 0 : mt, t, joueur.p, regard, pasVue, peur.niveau); if (penchee.active && penchee.vue && penchee.p.distanceTo(joueur.p) < 16) brave = true;
     ombres.cible = { yeux: joueur.yeux, discret: joueur.accroupi && !lampeOn, bruit: joueur.bruit };
     const menace = libre ? Math.min(1, 0.05 + Math.max(0, 1 - proche / 22) * 0.5 + (1 - vie / VIE_MAX) * 0.3 + geant + effroiElle + (traversee >= 0 ? 0.4 : 0) + (lampeOn && panne <= 0 ? 0 : 0.12) + (rythme.calme > 8 ? 0.08 : 0)) : 0;
     peur.avancer(dt, { menace, brave: brave && joueur.arme.visee > 0.7, fuit: dos && joueur.vitesse > 4.5, combat }); if (!libre) peur.niveau *= Math.exp(-dt * 1.5);
