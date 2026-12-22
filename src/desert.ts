@@ -118,7 +118,7 @@ export class Desert {
   private boite(p: THREE.Vector3, dx: number, dz: number, ry: number, h: number) { this.obstacles.push({ x: p.x, z: p.z, dx, dz, lacet: ry, bas: p.y - 6, haut: p.y + h }); }
 
   private sable = maison(new THREE.MeshLambertMaterial({ color: '#b3a68e' }), 'float g1=bb(vec3(vMonde.xz*.05,3.)),g2=bb(vec3(vMonde.xz*.6,1.)); diffuseColor.rgb*=.80+.26*g1+.10*g2; { float ph=dot(vMonde.xz,vec2(.35,.94))*13.+bb(vec3(vMonde.xz*.13,7.))*11.2+sin(vMonde.x*.7)*1.1; diffuseColor.rgb*=1.+.075*sin(ph)*smoothstep(40.,8.,length(vMonde-cameraPosition)); } float di=length(vMonde-cameraPosition); diffuseColor.rgb+=step(.99,hh(floor(vMonde*70.)))*.2*smoothstep(11.,2.,di);',
-    'float df_=length(vMonde-cameraPosition); float on=bb(vec3(vMonde.xz*.13,7.))*7.; vec2 dv=vec2(.35,.94); float ph=dot(vMonde.xz,dv)*13.+on*1.6+sin(vMonde.x*.7)*1.1, ou=smoothstep(.42,.72,bb(vec3(vMonde.xz*.09,11.))); normal=normalize(normal+(viewMatrix*vec4(vec3(dv.x,0.,dv.y)*cos(ph)*(.05+.13*ou)*smoothstep(34.,5.,df_),0.)).xyz);');
+    'float df_=length(vMonde-cameraPosition); float on=bb(vec3(vMonde.xz*.13,7.))*7.; vec2 dv=vec2(.35,.94); float ph=dot(vMonde.xz,dv)*13.+on*1.6+sin(vMonde.x*.7)*1.1, ou=smoothstep(.42,.72,bb(vec3(vMonde.xz*.09,11.))); normal=normalize(normal+(viewMatrix*vec4(vec3(dv.x,0.,dv.y)*cos(ph)*(.03+.065*ou)*smoothstep(34.,5.,df_),0.)).xyz);');
 
   private sol() {
     const g = relief(), n = COLS + 1, pos = new Float32Array((RANGS + 1) * n * 3), ix: number[] = [];
