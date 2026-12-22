@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const r = await build({ entryPoints: ['src/main.ts'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'inline' });
+const r = await build({ entryPoints: ['src/main.ts'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022', charset: 'utf8', loader: { '.ogg': 'binary' }, legalComments: 'inline' });
 const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
 const page = await readFile('src/page.html', 'utf8');
 if (!page.includes('/*JEU*/')) throw new Error('Repère /*JEU*/ absent de src/page.html');

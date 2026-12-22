@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hauteur } from './monde';
+import { contourner, type Foyer } from './feu';
 import { fondre, mailler, os } from './sculpture';
 import { lame, type P } from './perso';
 
@@ -82,6 +83,8 @@ export interface EvPenchee { craque(p: THREE.Vector3): void; glisse(p: THREE.Vec
 export class Penchee {
   groupe = new THREE.Group(); etat: Etat = 'absente'; pv = 14; p = this.groupe.position; tete = new THREE.Group();
   ev: EvPenchee = { craque() {}, glisse() {}, saisie() {}, fin() {}, touchee() {} };
+  /** Flammes au sol, et trêve pendant un corps à corps. */
+  feux: Foyer[] = []; treve = false;
   /** Vrai quand elle est en plein dans le regard. */ vue = false; brule = 0;
   private cou = new THREE.Group(); private crin = new THREE.Group(); private torse = new THREE.Group(); private bras: THREE.Group[] = []; private avant: THREE.Group[] = []; private jambes: THREE.Group[] = []; private yeux: THREE.Mesh[] = [];
   private visages: THREE.Group[] = []; private s = 0; private incl = 1.45; private phase = 0; private regardee = 0; private recul = 0; private su = new THREE.Vector3(); private perte = 0; private dir = new THREE.Vector3();
@@ -132,7 +135,7 @@ export class Penchee {
   /** Renvoie la peur qu'elle inspire. `invisible` : le décor cache le joueur. */
   avancer(dt: number, t: number, j: THREE.Vector3, regard: THREE.Vector3, invisible: boolean, peur: number): number {
     if (this.etat === 'absente') return 0;
-    this.s += dt; this.recul -= dt; this.perte = invisible ? this.perte + dt : 0; if (!invisible) this.su.copy(j); if (this.brule > 0) { this.brule -= dt; this.toucher(false, dt * 1.6); }
+    this.s += dt; this.recul -= dt; this.perte = invisible ? this.perte + dt : 0; if (!invisible) this.su.copy(j); if (this.brule > 0) { this.brule -= dt; this.toucher(false, dt * 1.6); if (this.etat === 'guette' && dt > 0) { this.etat = 'recule'; this.s = 0; const q = Math.hypot(this.p.x - j.x, this.p.z - j.z) || 1; this.dir.set((this.p.x - j.x) / q, 0, (this.p.z - j.z) / q); } }
     const dx = j.x - this.p.x, dz = j.z - this.p.z, d = Math.hypot(dx, dz), face = -(dx * regard.x + dz * regard.z) / Math.max(d, 0.1); this.vue = face > 0.62 && d < 70;
     let v = 0; const perdue = this.perte > 1.5, sx = this.su.x - this.p.x, sz = this.su.z - this.p.z, ds = Math.hypot(sx, sz), cap = perdue && ds < 2.5 ? this.groupe.rotation.y + dt * 0.7 : Math.atan2(sx, sz);
     switch (this.etat) {
@@ -140,14 +143,14 @@ export class Penchee {
         if (this.vue && !perdue) { this.regardee += dt; if (this.regardee > 0.2 && Math.random() < dt * (0.3 + 1.2 / Math.max(3, d))) { this.incl = Math.min(2.7, this.incl + 0.14 + Math.random() * 0.2); this.ev.craque(this.oeil()); } if (d < 6 && peur > 0.85 && this.regardee > 2.2) v = 1.8; }
         else { this.regardee = 0; v = this.recul > 0 ? 0 : perdue ? (ds < 2.5 ? 0 : 1.5) : d > 9 ? 5 : 3.2; if (Math.random() < dt * 0.6) this.ev.glisse(this.p); }
         if (this.perte > 11) { this.etat = 'fuit'; this.s = 0; }
-        if (d < 1.7 && !perdue) { this.etat = 'saisit'; this.s = 0; this.incl = 2.1; this.dir.set(-dx / d, 0, -dz / d); this.ev.saisie(); }
+        if (d < 1.7 && !perdue && dt > 0 && !this.treve) { this.etat = 'saisit'; this.s = 0; this.incl = 2.1; this.dir.set(-dx / d, 0, -dz / d); this.ev.saisie(); }
         break;
       case 'saisit': { this.groupe.rotation.y = Math.atan2(dx, dz);  this.incl = 1.5 + Math.sin(t * 40) * 0.12; if (this.s > 1.35) { this.etat = 'fuit'; this.s = 0; } break; }
       case 'recule': { const f = Math.max(0, 1 - this.s / 0.7) * 9 * dt; this.p.x += this.dir.x * f; this.p.z += this.dir.z * f; this.p.y = hauteur(this.p.x, this.p.z); if (this.s > 1.4) this.etat = 'guette'; break; }
       case 'fuit': if (this.s > 0.28) { const a = Math.atan2(regard.x, regard.z) + Math.PI + (Math.random() - 0.5) * 1.6, r = 21 + Math.random() * 8; this.p.set(j.x + Math.sin(a) * r, 0, j.z + Math.cos(a) * r); this.etat = 'guette'; this.perte = 0; this.incl = 1.2; this.recul = 4; } break;
       case 'meurt': this.groupe.scale.set(1.2 * (1 + this.s), 1.2 * Math.max(0.02, 1 - this.s * 1.1), 1.2); if (this.s > 0.9) { this.disparaitre(); return 0; } break;
     }
-    if (this.etat !== 'saisit' && this.etat !== 'recule') { const pas = v * dt; this.p.x += Math.sin(cap) * pas; this.p.z += Math.cos(cap) * pas; if (this.etat !== 'meurt') this.p.y = hauteur(this.p.x, this.p.z); this.groupe.rotation.y = cap; this.phase += pas * 2; }
+    if (this.etat !== 'saisit' && this.etat !== 'recule') { let c: number | null = cap; if (v > 0 && this.feux.length) { const b = this.feux.find((f) => Math.hypot(f.x - this.p.x, f.z - this.p.z) < f.r + 0.3); c = b ? Math.atan2(this.p.x - b.x, this.p.z - b.z) : contourner(this.feux, this.p.x, this.p.z, cap, Math.sin(this.s) > 0 ? 1 : -1, 0.6); if (c === null) v = 0; } const pas = v * dt; this.p.x += Math.sin(c ?? cap) * pas; this.p.z += Math.cos(c ?? cap) * pas; if (this.etat !== 'meurt') this.p.y = hauteur(this.p.x, this.p.z); this.groupe.rotation.y = cap; this.phase += pas * 2; }
     // posture : raide sous le regard, désarticulée quand elle avance
     const im = Math.floor(t * 11), h = (k: number) => { const s = Math.sin(im * 12.9 + k * 78.2) * 43758.5; return s - Math.floor(s) - 0.5; }, bo = v > 0.1 ? 1 : 0, sa = this.etat === 'saisit', re = this.etat === 'recule' ? 1 : 0, pas = Math.sin(this.phase), so = Math.sin(t * 1.1) * 0.015;
     this.cou.rotation.set(sa ? 0.55 : 0.1 + h(1) * 0.04 * bo - re * 0.5, 0, -this.incl * 0.56); this.tete.rotation.set(sa ? 0.2 : 0, 0, -this.incl * 0.48 + h(2) * 0.05 * bo * 3); this.crin.rotation.set(0, 0, this.incl * 1.04); this.torse.rotation.set((sa ? 0.3 : bo * 0.2 + 0.05 + so) - re * 0.6, h(3) * 0.08 * bo, 0.06 + pas * 0.08 * bo);

@@ -1,7 +1,7 @@
 # Low Ruins
 
 FPS d'horreur immersif, solo. Un soldat cherche sa petite sœur dans un monde en ruine, sous un ciel brisé d'où un œil observe tout.
-Fait avec TypeScript et Three.js, budget 0 €. Modèles, textures et sons sont tous générés par le code.
+Fait avec TypeScript et Three.js, budget 0 €. Modèles et textures sont générés par le code. Les bruitages d'armes viennent de vrais enregistrements libres (CC0, voir `sons/SOURCES.md`), les voix et ambiances sont calculées.
 
 ## Jouer
 
@@ -14,8 +14,10 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Tirer, viser | Clic gauche, clic droit |
 | Recharger, désenrayer | R |
 | Regarder derrière soi (éclat de miroir) | E, maintenir |
-| S'accroupir, se cacher | C |
-| Corps à corps | V |
+| S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
+| Esquiver | Deux appuis rapides sur une direction |
+| Corps à corps | F |
+| Interagir, ramasser une arme | A |
 | Lampe, inspecter l'arme | L, T |
 | Passer une scène | Entrée |
 | Pause | Échap |
@@ -35,6 +37,14 @@ Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et 
 - Peu d'ombres attaquent en même temps (`ombres.jetons`) ; les autres rôdent ou se cachent.
 - **L'éclat de miroir** montre ce qui te suit.
 - **La Penchée** n'avance que si on ne la regarde pas.
+
+## Se défendre
+
+- **Corps à corps** : neuf coups différents, plus un écrasement au sol. Aucun dégât reçu pendant l'action. Sans ennemi, le coup part dans le vide.
+- **Esquive** : courte, intouchable pendant l'élan, disponible toutes les 0,8 s.
+- **Après une blessure** : 1,25 s sans pouvoir être touché.
+- **Feu** : il brûle 12 à 19 s sur le décor. Les monstres reculent, puis cherchent à le contourner.
+- **Poste de radio** : allumé, il attire les ombres quinze secondes.
 
 ## La traversée
 
@@ -63,6 +73,9 @@ npm run construire   # recrée dist/jeu.html
 | `src/arsenal.ts` | Les six armes : modèles, réglages, animations de recharge et d'enrayage |
 | `src/arme.ts` | L'arme en main : tir, recul, visée, miroir |
 | `src/bac.ts` | Le bac à sable |
+| `src/feu.ts` | Flammes au sol, traces, contournement |
+| `src/sang.ts` | Sang et voile sombre après un coup |
+| `src/objets.ts` | Objets utilisables, poste de radio |
 | `src/peur.ts` | Règles de la peur, du courage, et rythme des sursauts |
 | `src/penchee.ts` | La Penchée |
 | `src/ombres.ts` | Comportements et dérèglements des ombres |
@@ -72,7 +85,8 @@ npm run construire   # recrée dist/jeu.html
 | `src/lointain.ts` | Roues ailées, géant voilé, nuées |
 | `src/particules.ts` | Poussière, encre, étincelles, eau, buée |
 | `src/synthese.ts` | Fabrication des sons : tirs, mécanismes, voix |
-| `src/son.ts` | Lecture des sons dans l'espace |
+| `src/son.ts` | Lecture des sons dans l'espace, voix des ombres, ambiances par zone |
+| `sons/banque.ogg` | Bruitages réels montés par `outils/montage.py` |
 
 Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, positions des événements dans `moments` et composition des embuscades dans `scenario`, surprises dans `EFFROIS` (`src/main.ts`), dégâts et recul des armes dans `ARSENAL` (`src/arsenal.ts`). Les néons sont gardés pour une autre zone : `ZONE_NEON` dans `src/monde.ts`.
 

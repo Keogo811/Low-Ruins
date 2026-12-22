@@ -2,12 +2,15 @@
 import * as THREE from 'three';
 import { matiere } from './retro';
 import type { Obstacle, Perchoir } from './monde';
+import { construire, NOMS, type NomArme } from './arsenal';
 
 export const Z_BAC = 640;
 export const LIMITES_BAC = { x0: -27, x1: 27, z0: Z_BAC - 62, z1: Z_BAC + 14 };
 
 export class Bac {
   groupe = new THREE.Group(); obstacles: Obstacle[] = []; perchoirs: Perchoir[] = []; solides: THREE.Mesh[] = [];
+  /** Armes posées sur la table. */
+  etal: { nom: NomArme; g: THREE.Group; p: THREE.Vector3 }[] = [];
   private mannequins: { g: THREE.Group; a: number; v: number }[] = [];
 
   constructor() {
@@ -29,6 +32,9 @@ export class Bac {
       for (const [geo, mat, y, z] of [[new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6), sombre, 0.45, 0], [new THREE.BoxGeometry(0.46, 0.7, 0.1), m, 1.22, 0], [new THREE.SphereGeometry(0.13, 8, 7), m, 1.72, 0], [new THREE.CylinderGeometry(0.11, 0.11, 0.02, 14).rotateX(Math.PI / 2), r, 1.28, 0.055]] as const) { const o = new THREE.Mesh(geo, mat); o.position.set(0, y, z); o.castShadow = true; o.userData.mannequin = i; g.add(o); this.solides.push(o); }
       this.groupe.add(g); this.mannequins.push({ g, a: 0, v: 0 });
     }
+    // table aux armes, à droite du départ
+    const X = 5.2, Z = Z_BAC - 1.2; bloc(0.9, 0.06, 7.4, X, Z, bois, 0, 0.9, false); this.obstacles.push({ x: X, z: Z, dx: 0.45, dz: 3.7, lacet: 0, bas: -1, haut: 0.96 }); for (const z of [-3.4, 0, 3.4]) bloc(0.8, 0.9, 0.08, X, Z + z, sombre, 0, 0, false);
+    NOMS.forEach((nom, i) => { const g = new THREE.Group(), a = construire(nom), z = Z + 3 - i * 1.2; a.rotation.set(0, Math.PI / 2, 0); a.position.set(-0.15, 0.03, 0); const c = new THREE.Group(); c.add(a); c.rotation.x = 1.25; g.add(c); g.position.set(X, 1.02, z); this.groupe.add(g); this.etal.push({ nom, g, p: new THREE.Vector3(X, 1, z) }); });
     this.groupe.visible = false;
   }
   /** Un mannequin encaisse et bascule. */

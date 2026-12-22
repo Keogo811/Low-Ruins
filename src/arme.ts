@@ -14,7 +14,7 @@ function lire(l: Cle[] | undefined, k: number, o: number[]) {
   for (let j = 0; j < 6; j++) { const x = a[j + 1] ?? 0, y = b[j + 1] ?? 0; o[j] = x + (y - x) * e; } return true;
 }
 interface Instance { f: Fiche; m: Modele; repos: Record<string, [THREE.Vector3, THREE.Euler, boolean]>; droite: THREE.Group; balles: number; enraye: boolean; chaleur: number }
-type Genre = 'sortie' | 'recharge' | 'enraye' | 'apres' | 'inspecte' | 'manie';
+type Genre = 'sortie' | 'recharge' | 'enraye' | 'apres' | 'inspecte' | 'manie' | 'coup';
 export type Resultat = 'feu' | 'vide' | 'enraye' | null;
 
 export class Arme {
@@ -73,6 +73,16 @@ export class Arme {
   forcer(n: NomArme) { this.suite = null; this.rangement = 0; this.prendre(n); }
   /** Un coup au corps à corps interrompt tout. */
   jouerCoup() { this.jeu = undefined; }
+  /** Frappe dans le vide, sans quitter la vue : revers de l'arme, ou direct du gauche. */
+  fouetter(n: 'revers' | 'direct' | 'pied') {
+    const r = this.i.f.repos.slice(1) as number[], g = (k: number, ...v: number[]) => [k, ...v] as unknown as Cle, l = this.nom === 'c96' ? 1 : 0.8;
+    const p: Partition = n === 'revers' ? { duree: 0.56, arme: [[0, 0, 0, 0], [0.24, 0.1 * l, 0.13, 0.06, 0.55, -0.35, -0.75], [0.44, -0.3 * l, -0.02, -0.17 * l, -0.15, 0.75, 0.95], [0.6, -0.33 * l, -0.06, -0.12, -0.1, 0.8, 1.05], [1, 0, 0, 0]], coups: [[0.44, 1.2]] }
+      : n === 'direct' ? { duree: 0.54, arme: [[0, 0, 0, 0], [0.22, 0.02, -0.01, -0.02, 0, -0.15, 0], [0.44, 0.09, -0.05, 0.1, 0.05, 0.35, 0.1], [1, 0, 0, 0]], gauche: [g(0, ...r), g(0.2, -0.24, -0.03, 0.14, 0.25, 0.15, 0.1), g(0.42, -0.12, 0.1, -0.36, 0.12, 0.05, 1.2), g(0.54, -0.12, 0.09, -0.32, 0.12, 0.05, 1.2), g(1, ...r)] }
+      : { duree: 0.62, arme: [[0, 0, 0, 0], [0.3, 0.05, 0.03, 0.05, 0.12, 0.1, -0.25], [0.5, 0.06, 0.05, 0.07, 0.16, 0.12, -0.3], [1, 0, 0, 0]] };
+    this.lancer('coup', p);
+  }
+  /** L'arme accuse le coup reçu. */
+  secouer(cote: number, f: number) { this.vz += 1.1 * f; this.vrx += 4 * f; this.vrz += cote * 9 * f; this.vy -= 0.5 * f; if (this.jeu?.g === 'inspecte' || this.jeu?.g === 'manie') this.jeu = undefined; }
   private lancer(g: Genre, p: Partition) { this.jeu = { g, p, t: 0, s: 0, c: 0, e: 0, fait: false }; this.repos = 0; }
   /** Choisit une partition, différente de la précédente si possible. */
   private choisir(cle: string, l: Partition[]) { const d = this.dernier.get(this.nom + cle), r = l.length > 1 ? l.filter((p) => p !== d) : l, p = r[Math.floor(Math.random() * r.length)]; this.dernier.set(this.nom + cle, p); return p; }
@@ -82,7 +92,7 @@ export class Arme {
 
   tirer(peur: number): Resultat {
     const i = this.i, f = i.f; if (this.cadence > 0 || this.suite) return null;
-    if (this.jeu) { if (this.jeu.g === 'recharge' && f.recharges.some((r) => r.parUnite && r.p === this.jeu!.p) && i.balles > 0) this.jeu = undefined; else if (this.jeu.g !== 'inspecte' && this.jeu.g !== 'manie') return null; }
+    if (this.jeu) { if (this.jeu.g === 'recharge' && f.recharges.some((r) => r.parUnite && r.p === this.jeu!.p) && i.balles > 0) this.jeu = undefined; else if (this.jeu.g === 'coup') return null; else if (this.jeu.g !== 'inspecte' && this.jeu.g !== 'manie') return null; }
     this.jeu = undefined; this.repos = 0;
     if (i.enraye) return 'enraye'; if (i.balles <= 0) return 'vide';
     // des mains paniquées chambrent mal : le coup ne part pas
@@ -94,7 +104,7 @@ export class Arme {
     return 'feu';
   }
   recharger(peur = 0) {
-    if (this.occupee) return; const i = this.i; if (i.enraye) { this.lancer('enraye', this.choisir('e', i.f.enraye)); return; } if (i.balles >= i.f.chargeur || this.jeu?.g === 'apres') return;
+    if (this.occupee || this.jeu?.g === 'coup') return; const i = this.i; if (i.enraye) { this.lancer('enraye', this.choisir('e', i.f.enraye)); return; } if (i.balles >= i.f.chargeur || this.jeu?.g === 'apres') return;
     if (i.f.nom === 'MG 42' && i.chaleur > 0.85) { this.lancer('enraye', i.f.enraye[0]); return; }
     const l = i.f.recharges, vide = i.balles === 0, q = peur > 0.6 && l.some((r) => r.quand === 'peur') && Math.random() < 0.7 ? 'peur' : vide ? 'vide' : 'reste', c = l.filter((r) => !r.quand || r.quand === q); this.lancer('recharge', this.choisir('r' + q, (c.length ? c : l).map((r) => r.p)));
   }

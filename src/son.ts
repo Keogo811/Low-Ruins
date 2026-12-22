@@ -1,5 +1,29 @@
-// Tous les sons sont fabriqués par le code : aucun fichier audio à charger.
-import { SR, coupDeFeu, geste, pas as synthPas, os, brasier, CRIS, GESTES, type Onde, type Tir } from './synthese';
+// Bruitages : de vraies prises pour les mécanismes, les pas et les coups (sons/SOURCES.md) ; voix, tirs et ambiances sont calculés.
+import { SR, coupDeFeu, geste, haleine, pas as synthPas, brasier, CRIS, GESTES, type Onde, type Souffle, type Tir } from './synthese';
+import BANQUE from '../sons/banque.ogg';
+import TABLE from './banque.json';
+
+/** Un morceau de son prêt à jouer. */
+interface Extrait { b: AudioBuffer; de?: number; d?: number }
+const PRISES = TABLE as unknown as Record<string, [number, number][]>;
+/** Chaque ombre garde sa voix : on apprend à la reconnaître. [nom, volume, vitesse] */
+export type Moment = 'rode' | 'vu' | 'bond' | 'blesse' | 'mort' | 'mur';
+type Voix = Record<Moment, [string, number, number][]>;
+const VOIX: Voix[] = [
+  { rode: [['gargouille', 0.6, 1], ['gorge', 0.7, 1], ['avale', 0.5, 1]], vu: [['grogne', 0.9, 1]], bond: [['hurle', 0.75, 0.85]], blesse: [['gargouille', 0.8, 1.5]], mort: [['gorge', 0.9, 0.7], ['gargouille', 0.9, 0.7]], mur: [['gorge', 0.6, 1.3]] },
+  { rode: [['fredon', 0.42, 1.2], ['hoquet', 0.5, 1], ['rire', 0.4, 0.62]], vu: [['hoquet', 0.8, 1.25], ['ouEsTu', 0.6, 0.7]], bond: [['cri', 0.45, 1.3]], blesse: [['pleurs', 0.6, 1.7]], mort: [['pleurs', 0.7, 1.15], ['chant', 0.5, 0.5]], mur: [['rire', 0.45, 1.25]] },
+  { rode: [['insecte', 0.6, 1], ['machoire', 0.6, 1], ['dents', 0.5, 1]], vu: [['insecte', 0.9, 1.7], ['dents', 0.8, 0.7]], bond: [['insecte', 0.9, 2.2], ['cri', 0.32, 1.7]], blesse: [['machoire', 0.9, 1.5]], mort: [['insecte', 0.9, 0.5], ['machoire', 0.9, 0.7]], mur: [['ongles', 0.6, 1]] },
+  { rode: [['murmure', 0.7, 1], ['sifflement', 0.4, 0.9], ['souffleOuEsTu', 0.6, 0.8]], vu: [['aspire', 0.6, 1.2]], bond: [['sifflement', 0.6, 1.9], ['murmure', 0.9, 1.7]], blesse: [['aspire', 0.7, 1.7]], mort: [['sifflement', 0.6, 0.6], ['murmure', 0.9, 0.6]], mur: [['murmure', 0.6, 1.3], ['ongles', 0.45, 1.4]] },
+  { rode: [['grogne', 0.6, 0.9], ['machoire', 0.5, 0.7], ['ongles', 0.4, 0.7]], vu: [['hurle', 0.8, 1.1]], bond: [['grogne', 1, 1.5]], blesse: [['hurle', 0.6, 1.6]], mort: [['grogne', 1, 0.55]], mur: [['grogne', 0.5, 1.2], ['ongles', 0.5, 0.9]] },
+];
+/** Ce qu'on entend au loin, selon l'endroit. [nom, volume, vitesse min, vitesse max] */
+export type Zone = 'ville' | 'vallee' | 'mer' | 'nef';
+const LOINTAINS: Record<Zone, [string, number, number, number][]> = {
+  ville: [['ferraille', 0.6, 0.6, 1], ['grince', 0.55, 0.5, 0.9], ['eboulis', 0.7, 0.6, 1], ['porte', 0.6, 0.6, 0.9], ['sifflement', 0.2, 0.3, 0.5], ['murmure', 0.22, 0.5, 0.8], ['cloche', 0.3, 0.7, 0.9]],
+  vallee: [['eboulis', 0.7, 0.5, 0.9], ['grince', 0.6, 0.35, 0.6], ['colosse', 0.7, 0.6, 0.9], ['sifflement', 0.28, 0.25, 0.4], ['os', 0.6, 0.4, 0.7], ['avale', 0.4, 0.35, 0.5]],
+  mer: [['ferraille', 0.55, 0.35, 0.6], ['grince', 0.6, 0.3, 0.5], ['colosse', 0.5, 0.45, 0.7], ['fredon', 0.2, 0.5, 0.7], ['cloche', 0.35, 0.5, 0.7], ['chant', 0.16, 0.45, 0.6]],
+  nef: [['murmure', 0.4, 0.5, 0.9], ['cloche', 0.45, 0.5, 0.8], ['porte', 0.5, 0.5, 0.7], ['fredon', 0.25, 0.6, 0.8], ['grince', 0.4, 0.4, 0.7]],
+};
 
 export class Son {
   private c?: AudioContext;
@@ -11,7 +35,9 @@ export class Son {
   /** Position de la source, dans le repère de la tête : droite, haut, arrière. */
   private rel: [number, number, number] | null = null; private att = 1; private sourd = 0;
   private lit = new Map<string, AudioBuffer[]>(); private dernier = new Map<string, number>(); private ambiance!: GainNode; private flamme?: { g: GainNode };
-  private grattage = 0;
+  private grattage = 0; private prises?: AudioBuffer; private loin = 4; private nappe?: { g: GainNode; f: BiquadFilterNode }; private rafale = 9;
+  /** Où l'on est, et la tension de l'instant (0 à 1) : l'ambiance suit. */
+  zone: Zone = 'ville'; tension = 0;
   volume = 0.7;
 
   demarrer() {
@@ -69,18 +95,26 @@ export class Son {
     if (l.length < n && !this.commandes.has(cle)) { this.commandes.add(cle); this.travaux.push(() => { this.commandes.delete(cle); this.fabriquer(cle, f); }); this.travailler(); } // une variante de plus, mais plus tard
     let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.dernier.get(cle)) i = (i + 1) % l.length; this.dernier.set(cle, i); return l[i];
   }
-  private jouer(b: AudioBuffer, gain: number, o: { vitesse?: number; echo?: number; vers?: AudioNode } = {}) {
-    const c = this.c!, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = o.vitesse ?? 0.97 + Math.random() * 0.06; g.gain.value = gain * this.att; s.connect(g).connect(this.entree(o.vers)); if (o.echo) { const e = c.createGain(); e.gain.value = o.echo; g.connect(e).connect(this.echo); } s.start(); return s;
+  /** Une prise réelle si la banque l'a, sinon la version calculée. */
+  private prise(nom: string): Extrait | null {
+    const l = PRISES[nom]; if (l && this.prises) { let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.dernier.get(nom)) i = (i + 1) % l.length; this.dernier.set(nom, i); return { b: this.prises, de: l[i][0], d: l[i][1] }; }
+    if (CRIS[nom]) return { b: this.tampon('v:' + nom, 3, CRIS[nom]) }; if (GESTES[nom]) return { b: this.tampon('g:' + nom, 3, (g) => geste(nom, g)) }; return null;
+  }
+  private jouer(x: AudioBuffer | Extrait, gain: number, o: { vitesse?: number; echo?: number; vers?: AudioNode } = {}) {
+    const e: Extrait = 'b' in x ? x : { b: x }, c = this.c!, s = c.createBufferSource(), g = c.createGain(); s.buffer = e.b; s.playbackRate.value = o.vitesse ?? 0.97 + Math.random() * 0.06; g.gain.value = gain * this.att; s.connect(g).connect(this.entree(o.vers)); if (o.echo) { const e = c.createGain(); e.gain.value = o.echo; g.connect(e).connect(this.echo); } if (e.de === undefined) s.start(); else s.start(0, e.de, e.d); return s;
   }
   private get pret() { return !!this.c && this.c.state === 'running'; }
   /** Prépare les sons dès le menu, par petits morceaux, pour ne jamais figer l'image en jeu. */
   preparer(arme: string, p: Tir) {
     const w = (cle: string, n: number, f: (g: number) => Onde) => { for (let i = 0; i < n; i++) this.travaux.push(() => this.fabriquer(cle, f)); };
-    w('t:' + arme, 3, (g) => coupDeFeu(p, g)); w('pas', 7, (g) => synthPas(g, 0.7)); for (const k of Object.keys(CRIS)) w('v:' + k, k === 'archet' ? 1 : 2, CRIS[k]); for (const k of Object.keys(GESTES)) w('g:' + k, 2, (g) => geste(k, g)); w('os', 3, os); this.travailler();
+    new OfflineAudioContext(1, 1, SR).decodeAudioData(BANQUE.slice().buffer).then((b) => { this.prises = b; }, (e) => console.warn('Prises illisibles, sons calculés à la place :', e));
+    w('t:' + arme, 3, (g) => coupDeFeu(p, g)); for (const k of ['marche', 'course', 'peur', 'calme'] as Souffle[]) for (const i of [true, false]) w('h:' + k + i, 3, (g) => haleine(k, i, g)); w('pas', 4, (g) => synthPas(g, 0.7)); for (const k of Object.keys(CRIS)) w('v:' + k, ['archet', 'murmure', 'cloche', 'colosse'].includes(k) ? 1 : 2, CRIS[k]); w('g:gaz', 1, (g) => geste('gaz', g)); this.travailler();
   }
   /** Une voix des ombres. */
-  cri_(nom: string, gain = 0.5, vitesse = 1, echo = 0.5) { if (this.pret) this.jouer(this.tampon('v:' + nom, 3, CRIS[nom]), gain, { vitesse: vitesse * (0.95 + Math.random() * 0.1), echo }); }
-  geste(nom: string, gain = 0.6, vers?: AudioNode) { if (this.pret && GESTES[nom]) this.jouer(this.tampon('g:' + nom, 3, (g) => geste(nom, g)), gain, { vers }); }
+  cri_(nom: string, gain = 0.5, vitesse = 1, echo = 0.5) { const e = this.pret && this.prise(nom); if (e) this.jouer(e, gain, { vitesse: vitesse * (0.95 + Math.random() * 0.1), echo }); }
+  geste(nom: string, gain = 0.6, vers?: AudioNode) { const e = this.pret && this.prise(nom); if (e) this.jouer(e, gain, { vers }); }
+  /** Voix d'une ombre : `qui` choisit sa famille, `grand` la fait descendre dans les graves. */
+  ombre(qui: number, m: Moment, f = 1, grand = 1) { const l = VOIX[Math.floor(Math.abs(qui)) % VOIX.length][m], [n, g, v] = l[Math.floor(Math.random() * l.length)]; this.cri_(n, g * f, (v * (0.93 + (Math.abs(qui * 7.3) % 1) * 0.16)) / grand ** 0.45, 0.45); }
   /** Le monde retient son souffle : l'ambiance s'éteint, puis revient. */
   silence(d: number) { if (!this.c) return; const g = this.ambiance.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.02, t, 0.5); g.setTargetAtTime(1, t + d, 1.6); }
   pause() { void this.c?.suspend(); }
@@ -97,7 +131,7 @@ export class Son {
     s.start(t, Math.random() * 2, duree + 0.05);
   }
 
-  pas(course: boolean, gain = 1) { if (this.pret) this.jouer(this.tampon('pas', 7, (g) => synthPas(g, 0.7)), (course ? 0.42 : 0.24) * gain, { vitesse: 0.9 + Math.random() * 0.2, echo: 0.08 }); }
+  pas(course: boolean, gain = 1) { if (this.pret) { const v = 0.88 + Math.random() * 0.2; if (this.prises) this.jouer(this.prise('pas')!, (course ? 0.5 : 0.27) * gain, { vitesse: v, echo: 0.09 }); this.jouer(this.tampon('pas', 7, (g) => synthPas(g, 0.7)), (course ? 0.2 : 0.12) * gain, { vitesse: v, echo: 0.05 }); } }
 
   eau(course: boolean) { this.souffle(900 + Math.random() * 500, 0.9, course ? 0.3 : 0.17, 0.22, 'bandpass', 0.25, 0.8); this.souffle(2600, 0.8, 0.04, 0.3, 'highpass', 0.15); }
 
@@ -112,28 +146,23 @@ export class Son {
   }
   prechauffer(arme: string, p: Tir) { if (this.lit.has('t:' + arme) || this.commandes.has('p' + arme)) return; this.commandes.add('p' + arme); for (let i = 0; i < 3; i++) this.travaux.unshift(() => this.fabriquer('t:' + arme, (g) => coupDeFeu(p, g))); this.travailler(); }
   /** L'enrayage passe par-dessus la surdité : on doit le reconnaître les yeux fermés. */
-  mecanique(n: string) { this.geste(n, n === 'enraye' ? 0.85 : 0.62, n === 'enraye' ? this.maitre : undefined); }
-  douille(f: number, etui = false) { if (this.pret) this.jouer(this.tampon(etui ? 'g:etui' : 'g:douille', 3, (g) => geste(etui ? 'etui' : 'douille', g)), 0.3 * f, { vitesse: 0.88 + Math.random() * 0.25, echo: 0.25 }); }
+  mecanique(n: string, arme = '') { const k = PRISES[arme + ':' + n] ? arme + ':' + n : n, g: Record<string, number> = { tissu: 0.4, enraye: 1.1, lame: 0.6, pousse: 0.7, douille: 0.4, gaz: 0.5, chute: 0.6, bande: 0.7 }; this.geste(k, g[n] ?? 0.85, n === 'enraye' ? this.maitre : undefined); }
+  douille(f: number, etui = false) { const e = this.pret && this.prise(etui ? 'etui' : 'douille'); if (e) this.jouer(e, 0.3 * f, { vitesse: 0.88 + Math.random() * 0.25, echo: 0.25 }); }
   /** Lance-flammes : intensité 0 à 1. */
   feu(k: number) {
     if (!this.pret) return; const c = this.c!; if (!this.flamme) { if (k <= 0) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.tampon('brasier', 1, brasier); s.loop = true; g.gain.value = 0; s.connect(g).connect(this.maitre); s.start(); this.flamme = { g }; }
     this.flamme.g.gain.setTargetAtTime(k * 0.95, c.currentTime, k > 0 ? 0.05 : 0.18);
   }
-  fend() { this.geste('fend', 0.8); } heurte() { this.geste('choc', 1.3, this.maitre); }
+  /** Poste de radio : souffle, sifflement d'accord, une voix qui passe. */
+  poste() { this.souffle(1900 + Math.random() * 1500, 1.2, 0.22, 1.2); if (Math.random() < 0.45) this.cri_(Math.random() < 0.5 ? 'chant' : 'ouEsTu', 0.42, 0.85, 0.2); else this.bug(0.6); }
+  fend() { this.geste('fend', 0.9); } heurte() { this.geste('choc', 1.2, this.maitre); this.grave(95, 34, 0.7, 0.22); }
+  /** Esquive : semelles qui dérapent, tissu, un souffle bref. */
+  esquive() { this.geste('dash', 0.85); if (this.pret) this.jouer(this.tampon('h:coursefalse', 4, (g) => haleine('course', false, g)), 0.3); }
+  /** Le joueur encaisse. */
+  blesse(f: number) { this.geste('choc', 0.8); this.geste('blesse', 0.55 + f * 0.12); this.grave(80, 30, 0.6, 0.3); this.apres(90, () => this.geste('tissu', 0.4)); }
 
-  /** Respiration du personnage : longue et basse au calme, courte et rauque dans la peur. */
-  respirer(inspire: boolean, s: number) {
-    if (!this.c || this.c.state !== 'running') return;
-    const c = this.c, t = c.currentTime, d = 1.7 - s * 1.15, src = this.source(true), g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((0.018 + s * 0.13) * (inspire ? 0.75 : 1), t + d * (inspire ? 0.55 : 0.18)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    for (const [f, q, a] of inspire ? [[1250, 2.2, 1], [2700, 3, 0.45]] : [[620, 1.7, 1], [1500, 2.6, 0.4]]) {
-      const fi = c.createBiquadFilter(), ga = c.createGain(); fi.type = 'bandpass'; fi.Q.value = q; ga.gain.value = a; fi.frequency.setValueAtTime(f, t); fi.frequency.linearRampToValueAtTime(f * (inspire ? 1.35 : 0.72), t + d); src.connect(fi).connect(ga).connect(g);
-    }
-    if (s > 0.45 && !inspire) { // un filet de voix tremble dans l'expiration
-      const o = c.createOscillator(), v = c.createOscillator(), vg = c.createGain(), og = c.createGain(), fi = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(172, t); o.frequency.linearRampToValueAtTime(138, t + d); v.frequency.value = 11; vg.gain.value = 9; v.connect(vg).connect(o.frequency); og.gain.value = 0.07 * (s - 0.4); fi.type = 'bandpass'; fi.frequency.value = 760; fi.Q.value = 2; o.connect(fi).connect(og).connect(g); for (const x of [o, v]) { x.start(t); x.stop(t + d); }
-    }
-    g.connect(this.sortie); src.start(t, Math.random() * 2); src.stop(t + d + 0.05);
-  }
+  /** Respiration du soldat. `f` : à quel point on l'entend. */
+  respirer(inspire: boolean, genre: Souffle, f: number) { if (this.pret) this.jouer(this.tampon('h:' + genre + inspire, 4, (g) => haleine(genre, inspire, g)), f * (inspire ? 0.8 : 1), { vitesse: 0.96 + Math.random() * 0.08 }); }
   private grave(f0: number, f1: number, gain: number, d: number, echo = 0, retard = 0) {
     if (!this.c || this.c.state !== 'running') return;
     const c = this.c, t = c.currentTime + retard, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
@@ -160,11 +189,11 @@ export class Son {
   /** Hurlement : une aspiration à l'envers, un trou, puis le cri. */
   cri(aspire = true) { if (!this.pret) return; if (aspire) this.cri_('aspire', 0.5, 1.5, 0.2); this.apres(aspire ? 620 : 0, () => { this.cri_('cri', 0.95, 0.9 + Math.random() * 0.3, 0.9); this.grave(120, 26, 0.8, 0.9, 0.6); }); }
   /** Bruits d'une ombre proche : jamais deux fois la même chose. */
-  rale(f: number) { const h = Math.random(); if (h < 0.4) this.cri_('gorge', 0.75 * f, 0.9 + Math.random() * 0.5); else if (h < 0.62) this.cri_('dents', 0.6 * f); else if (h < 0.82) this.cri_('rire', 0.4 * f, 0.55 + Math.random() * 0.2); else this.cri_('pleurs', 0.4 * f, 1.35); }
+  rale(f: number) { const h = Math.random(); if (h < 0.3) this.cri_('gorge', 0.75 * f, 0.9 + Math.random() * 0.5); else if (h < 0.5) this.cri_('dents', 0.6 * f); else if (h < 0.7) this.cri_('avale', 0.6 * f, 0.9); else if (h < 0.85) this.cri_('fredon', 0.4 * f, 1.1); else this.cri_('hoquet', 0.5 * f, 0.9); }
   chuchoter(f = 1) { this.cri_('souffleOuEsTu', 0.6 * f, 0.85 + Math.random() * 0.4, 0.3); }
   /** Quelqu'un est juste derrière l'oreille. */
   nuque() { const s = Math.random() < 0.5 ? -1 : 1; this.depuis([s, 0, 0.35], 1, () => { this.cri_('gorge', 0.55, 1.1, 0); this.apres(1300, () => this.cri_('souffleOuEsTu', 0.9, 0.95, 0)); }); }
-  craque() { if (this.pret) this.jouer(this.tampon('os', 5, os), 0.95, { vitesse: 0.85 + Math.random() * 0.3, echo: 0.3 }); }
+  craque() { if (this.pret) this.jouer(this.prise('os')!, 0.95, { vitesse: 0.75 + Math.random() * 0.3, echo: 0.3 }); }
   /** Bloc de pierre qui pivote. */
   pierre(f: number) { this.souffle(190, 1.2, 0.5 * f, 0.7, 'lowpass', 0.5, 0.35); this.souffle(620, 2.5, 0.16 * f, 0.5, 'bandpass', 0.4, 0.3); }
   rire(f: number) { this.cri_('rire', 0.55 * f, 1, 0.7); }
@@ -173,7 +202,7 @@ export class Son {
   parasite(d = 0.4) { this.souffle(4200, 0.4, 0.3, d, 'highpass'); this.souffle(1200, 0.5, 0.2, d); this.bug(1.5); }
   berceuse() { this.cri_('chant', 0.42, 1, 0.8); }
   clic() { this.geste('sec', 0.6); }
-  impact() { this.souffle(900, 1, 0.12, 0.14, 'bandpass', 0.25); }
+  impact() { this.geste('impact', 0.5); }
 
   /** Crayon qu'on frotte : la voix des ombres. */
   crayon(force: number) { this.souffle(1900 + Math.random() * 2300, 2.6, 0.11 * force, 0.05 + Math.random() * 0.09, 'bandpass', 0.12, 0.7 + Math.random() * 0.8); }
@@ -194,11 +223,24 @@ export class Son {
     });
   }
 
+  /** Le décor vit loin de toi : tôle, éboulis, cloches. Plus la tension monte, plus c'est près et dans ton dos. */
+  private lointain() {
+    const l = LOINTAINS[this.zone], d = l.filter((x) => x[0] !== this.derniereRumeur), [n, g, a, b] = d[Math.floor(Math.random() * d.length)], t = this.tension, an = Math.random() < 0.35 + t * 0.4 ? (Math.random() - 0.5) * 2 : Math.random() * 6.283; this.derniereRumeur = n;
+    this.depuis([Math.sin(an) * 10, 1 + Math.random() * 3, Math.cos(an) * 10], 0.28 + Math.random() * 0.25 + t * 0.2, () => this.cri_(n, g * 1.5, a + Math.random() * (b - a), 1.3));
+  }
+  private derniereRumeur = '';
+  /** Bourrasque : le vent monte, passe, retombe. */
+  private souffleLong() { const c = this.c!, t = c.currentTime, s = this.source(true), f = c.createBiquadFilter(), g = c.createGain(), d = 4 + Math.random() * 3; f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.setValueAtTime(180, t); f.frequency.linearRampToValueAtTime(520, t + d * 0.45); f.frequency.linearRampToValueAtTime(160, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + d * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + d); s.connect(f).connect(g).connect(this.ambiance); s.start(t); s.stop(t + d); }
   /** Appelé à chaque image avec la distance de l'ombre la plus proche. */
   avancer(dt: number, proche: number, nombre: number) {
     if (!this.c || this.c.state !== 'running') return;
     const f = nombre ? Math.max(0, 1 - proche / 45) : 0;
     this.menace.gain.setTargetAtTime(0.018 + f * 0.1, this.c.currentTime, 0.6);
+    // nappe : un accord faux qu'on ne remarque que lorsqu'il s'arrête
+    if (!this.nappe) { const c = this.c, g = c.createGain(), fi = c.createBiquadFilter(); g.gain.value = 0; fi.type = 'lowpass'; fi.frequency.value = 400; for (const [h, a] of [[73.4, 0.5], [77.9, 0.4], [146.2, 0.25], [311.7, 0.12], [329.9, 0.1], [1108, 0.035], [1174, 0.03], [1661, 0.018]]) { const o = c.createOscillator(), og = c.createGain(), v = c.createOscillator(), vg = c.createGain(); o.type = h < 400 ? 'triangle' : 'sine'; o.frequency.value = h; og.gain.value = a; v.frequency.value = 0.05 + Math.random() * 0.13; vg.gain.value = a * 0.7; v.connect(vg).connect(og.gain); o.connect(og).connect(fi); o.start(); v.start(); } fi.connect(g).connect(this.ambiance); g.connect(this.echo); this.nappe = { g, f: fi }; }
+    const z = this.tension; this.nappe.g.gain.setTargetAtTime(0.012 + z * z * 0.085, this.c.currentTime, 1.8); this.nappe.f.frequency.setTargetAtTime(260 + z * 2300, this.c.currentTime, 2.2);
+    this.loin -= dt; if (this.loin < 0) { this.loin = 5.5 + Math.random() * 8 - z * 3; this.lointain(); }
+    this.rafale -= dt; if (this.rafale < 0) { this.rafale = 11 + Math.random() * 16; const s = Math.random() < 0.5 ? -1 : 1; this.depuis([s, 0.4, 0.3], 0.5, () => this.cri_('sifflement', 0.16, 0.22 + Math.random() * 0.12, 0.9)); this.souffleLong(); }
     this.grattage -= dt; this.sourd = Math.max(0, this.sourd - dt * 0.12);
     if (f > 0.3 && this.grattage < 0) { this.crayon(f * f * 0.9); this.grattage = 0.05 + Math.random() * 0.4; } // par à-coups, avec des trous
   }
