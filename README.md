@@ -68,14 +68,14 @@ npm run construire   # recrée dist/jeu.html
 | `src/main.ts` | Menu, textes, scènes, embuscades, boucle de jeu |
 | `src/retro.ts` | Style : basse définition, lumière en paliers, trait d'encre |
 | `src/perso.ts` | Squelette des personnages, marche, poses de combat |
-| `src/costumes.ts` | Le soldat au masque à gaz et la petite soeur, sculptés |
+| `src/costumes.ts` | Le soldat au masque à gaz (sculpté) et la petite soeur (low poly anime, textures peintes) |
 | `src/cine.ts` | Moteur des scènes : plans et acteurs |
 | `src/joueur.ts` | Déplacements, collisions, corps visible, souffle et peur |
 | `src/arsenal.ts` | Les six armes : modèles, réglages, animations de recharge et d'enrayage |
 | `src/arme.ts` | L'arme en main : tir, recul, visée, miroir |
 | `src/bac.ts` | Le bac à sable |
 | `src/feu.ts` | Flammes au sol, traces, contournement |
-| `src/sang.ts` | Sang et voile sombre après un coup |
+| `src/sang.ts` | Sang qui grimpe depuis le bas de l'écran et voile sombre après un coup |
 | `src/objets.ts` | Objets utilisables, poste de radio |
 | `src/peur.ts` | Règles de la peur, du courage, et rythme des sursauts |
 | `src/penchee.ts` | La Penchée |

@@ -216,7 +216,7 @@ export class Personnage {
   epaules: THREE.Group[] = []; coudes: THREE.Group[] = []; mains: THREE.Group[] = [];
   hanches: THREE.Group[] = []; genoux: THREE.Group[] = []; pieds: THREE.Group[] = [];
 private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
-  private k: number;
+  private k: number; private suivre: (() => void)[] = [];
 
   /** Lueur des lunettes, pour l'éteindre ou la faire battre. */
   lunettes?: THREE.MeshLambertMaterial;
@@ -231,7 +231,7 @@ private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
       const e = noeud(this.torse, s * (H ? 0.182 : 0.142), 0.37, -0.005), c = noeud(e, 0, -0.27, 0), m = noeud(c, 0, -0.245, 0); this.epaules.push(e); this.coudes.push(c); this.mains.push(m);
       const h = noeud(this.bassin, s * (H ? 0.085 : 0.06), -0.04, 0), g = noeud(h, 0, -0.43, 0), p = noeud(g, 0, -0.42, 0); this.hanches.push(h); this.genoux.push(g); this.pieds.push(p);
     }
-    const os = { bassin: this.bassin, torse: this.torse, cou, tete: this.tete, epaules: this.epaules, coudes: this.coudes, mains: this.mains, hanches: this.hanches, genoux: this.genoux, pieds: this.pieds, pans: this.pans };
+    const os = { bassin: this.bassin, torse: this.torse, cou, tete: this.tete, epaules: this.epaules, coudes: this.coudes, mains: this.mains, hanches: this.hanches, genoux: this.genoux, pieds: this.pieds, pans: this.pans, suivre: this.suivre };
     if (H) this.lunettes = habillerSoldat(os); else habillerSoeur(os);
   }
 
@@ -254,6 +254,7 @@ private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
       this.hanches[0].rotation.set(-1.5, 0, 0); this.genoux[0].rotation.x = 1.5; this.hanches[1].rotation.set(-0.1, 0, 0); this.genoux[1].rotation.x = 1.62; this.pieds[1].rotation.x = 0.9; this.pieds[0].rotation.x = 0;
       for (const [i, d] of [[0, 1], [1, -1]]) { this.epaules[i].rotation.set(-0.85, 0, d * 0.12); this.coudes[i].rotation.set(-1.05, 0, d * 0.3); }
     }
+    this.tendre();
     for (const [i, q] of this.pans.entries()) {
       const av = Math.cos(q.a), jambe = Math.max(0, (Math.sin(q.a) < 0 ? -s : s) * av) * 0.6 * v;
       const base = pose === 'genou' ? 0.5 : 0.16 + (av < 0 ? 0.2 * v : 0);
@@ -261,11 +262,14 @@ private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
     }
   }
 
+  /** Ce qui relie deux parties du corps, comme le tuyau du masque. */
+  tendre() { for (const f of this.suivre) f(); }
+
   /** Coup porté au corps à corps, `k` de 0 à 1 ; l'impact tombe à 0,42. */
   frapper(type: Coup, k: number) {
     const l = COUPS[type]; let i = 0; while (i < l.length - 2 && l[i + 1][0] <= k) i++; const [a, A] = l[i], [b, B] = l[i + 1], u = Math.min(1, Math.max(0, (k - a) / (b - a))), e = i === 1 ? u * u * u : u * u * (3 - 2 * u); // le coup part lentement, arrive d'un bloc
     const v = (n: string) => { const p = A[n] ?? [0, 0, 0], q = B[n] ?? [0, 0, 0]; return p.map((x, j) => x + (q[j] - x) * e) as P; }, r = (g: THREE.Group, n: string) => g.rotation.set(...v(n));
-    r(this.bassin, 'b'); r(this.torse, 't'); r(this.tete, 'h'); r(this.epaules[0], 'e0'); r(this.epaules[1], 'e1'); r(this.coudes[0], 'c0'); r(this.coudes[1], 'c1'); r(this.hanches[0], 'j0'); r(this.hanches[1], 'j1'); r(this.genoux[0], 'g0'); r(this.genoux[1], 'g1'); r(this.pieds[0], 'p0'); r(this.pieds[1], 'p1'); const o = v('o'); this.bassin.position.set(o[0], 0.95 + o[1], o[2]);
+    r(this.bassin, 'b'); r(this.torse, 't'); r(this.tete, 'h'); r(this.epaules[0], 'e0'); r(this.epaules[1], 'e1'); r(this.coudes[0], 'c0'); r(this.coudes[1], 'c1'); r(this.hanches[0], 'j0'); r(this.hanches[1], 'j1'); r(this.genoux[0], 'g0'); r(this.genoux[1], 'g1'); r(this.pieds[0], 'p0'); r(this.pieds[1], 'p1'); const o = v('o'); this.bassin.position.set(o[0], 0.95 + o[1], o[2]); this.tendre();
   }
 
   /** Vue à la première personne : on ne garde que ce qu'on voit de soi. */

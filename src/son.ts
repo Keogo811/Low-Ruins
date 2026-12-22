@@ -131,7 +131,7 @@ export class Son {
     s.start(t, Math.random() * 2, duree + 0.05);
   }
 
-  pas(course: boolean, gain = 1) { if (this.pret) { const v = 0.88 + Math.random() * 0.2; if (this.prises) this.jouer(this.prise('pas')!, (course ? 0.5 : 0.27) * gain, { vitesse: v, echo: 0.09 }); this.jouer(this.tampon('pas', 7, (g) => synthPas(g, 0.7)), (course ? 0.2 : 0.12) * gain, { vitesse: v, echo: 0.05 }); } }
+  pas(course: boolean, gain = 1) { if (this.pret) { const v = 0.88 + Math.random() * 0.2; if (this.prises) this.jouer(this.prise('pas')!, (course ? 0.5 : 0.27) * gain, { vitesse: v, echo: 0.09 }); this.jouer(this.tampon('pas', 7, (g) => synthPas(g, 0.7)), (course ? 0.2 : 0.12) * gain, { vitesse: v, echo: 0.05 }); if (gain <= 1 && Math.random() < (course ? 0.7 : 0.25)) this.geste('barda', course ? 0.13 : 0.06); } }
 
   eau(course: boolean) { this.souffle(900 + Math.random() * 500, 0.9, course ? 0.3 : 0.17, 0.22, 'bandpass', 0.25, 0.8); this.souffle(2600, 0.8, 0.04, 0.3, 'highpass', 0.15); }
 
@@ -155,14 +155,21 @@ export class Son {
   }
   /** Poste de radio : souffle, sifflement d'accord, une voix qui passe. */
   poste() { this.souffle(1900 + Math.random() * 1500, 1.2, 0.22, 1.2); if (Math.random() < 0.45) this.cri_(Math.random() < 0.5 ? 'chant' : 'ouEsTu', 0.42, 0.85, 0.2); else this.bug(0.6); }
-  fend() { this.geste('fend', 0.9); } heurte() { this.geste('choc', 1.2, this.maitre); this.grave(95, 34, 0.7, 0.22); }
+  fend() { this.geste('fend', 0.55); }
+  /** Impact au corps à corps : poing, botte ou métal. */
+  heurte(n: 'choc' | 'botte' | 'crosse' = 'choc') { this.geste(n, 1.05, this.maitre); this.grave(78, 38, 0.45, 0.14); }
+  /** Un corps retombe. */
+  tombe() { this.geste('tombe', 0.8); }
+  /** Tout ce que le joueur émet de la gorge passe par le masque : sourd, creux, tout près. */
+  private masque?: BiquadFilterNode;
+  private gorge() { if (this.masque) return this.masque; const c = this.c!, l = c.createBiquadFilter(), p = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 850; l.Q.value = 1.2; p.type = 'peaking'; p.frequency.value = 380; p.Q.value = 2.4; p.gain.value = 9; l.connect(p).connect(this.sortie); return this.masque = l; }
   /** Esquive : semelles qui dérapent, tissu, un souffle bref. */
   esquive() { this.geste('dash', 0.85); if (this.pret) this.jouer(this.tampon('h:coursefalse', 4, (g) => haleine('course', false, g)), 0.3); }
   /** Le joueur encaisse. */
-  blesse(f: number) { this.geste('choc', 0.8); this.geste('blesse', 0.55 + f * 0.12); this.grave(80, 30, 0.6, 0.3); this.apres(90, () => this.geste('tissu', 0.4)); }
+  blesse(f: number) { this.geste('choc', 0.7); if (this.c) this.geste('blesse', 0.95 + f * 0.15, this.gorge()); this.grave(80, 30, 0.6, 0.3); this.apres(90, () => this.geste('barda', 0.4)); this.apres(420, () => this.respirer(true, 'peur', 0.36)); }
 
   /** Respiration du soldat. `f` : à quel point on l'entend. */
-  respirer(inspire: boolean, genre: Souffle, f: number) { if (this.pret) this.jouer(this.tampon('h:' + genre + inspire, 4, (g) => haleine(genre, inspire, g)), f * (inspire ? 0.8 : 1), { vitesse: 0.96 + Math.random() * 0.08 }); }
+  respirer(inspire: boolean, genre: Souffle, f: number) { if (this.pret) this.jouer(this.tampon('h:' + genre + inspire, 4, (g) => haleine(genre, inspire, g)), f * 1.35 * (inspire ? 0.8 : 1), { vitesse: 0.96 + Math.random() * 0.08 }); }
   private grave(f0: number, f1: number, gain: number, d: number, echo = 0, retard = 0) {
     if (!this.c || this.c.state !== 'running') return;
     const c = this.c, t = c.currentTime + retard, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);

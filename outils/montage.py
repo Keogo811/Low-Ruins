@@ -63,8 +63,13 @@ for a in (1, 2, 3): met('douille', pose((0, c(f'clink{a}', v=1.65)), (.14 + u(0,
 met('etui', *[pose((0, c(f'impactGeneric_light_00{a}', v=1.25)), (.15, c(f'impactGeneric_light_00{a + 1}', g=.35, v=1.4))) for a in (0, 2)])
 met('impact', *[f(pose((0, c(f'impactMining_00{a}', v=1.3)), (0, c('impactPlate_light_00' + str(a), g=.3))), haut=120) for a in range(3)])
 # ---------------------------------------------------------------- corps
-met('fend', pose((0, c('knifeSlice', .1, .4, v=.6)), (.05, f(c('cloth1', g=.7), haut=200))), pose((0, c('knifeSlice2', .15, .36, v=.62)), (.03, f(c('cloth2', g=.7), haut=200))), pose((0, c('drawKnife3', v=.7)), (.0, c('cloth3', g=.8))))
-met('choc', *[pose((0, c(f'impactPunch_heavy_00{a}')), (.003, c(f'impactSoft_heavy_00{a}', g=.7)), (.012, c('fresh_meat_008_clean', .4 + a * .1, .3, g=.4, v=1.15)), (.01, c(f'impactGeneric_light_00{a}', g=.3))) for a in range(4)])
+# un geste : l'air et la manche ; l'impact vient d'un seul bloc, sourd et sec, sans rien de mouillé
+met('fend', *[f(pose((0, c(n, t, .24, g=.8)), (.02, c(k, g=.9)), crete=.75), bas=3400, haut=140) for n, t, k in [('knifeSlice', .15, 'cloth1'), ('knifeSlice2', .2, 'cloth2'), ('knifeSlice', .17, 'cloth3')]])
+met('choc', *[pose((0, c(f'impactPunch_heavy_00{a}')), (0, f(c(f'impactSoft_heavy_00{a}', g=.55), bas=240))) for a in range(5)])
+met('botte', *[pose((0, c(f'impactPunch_heavy_00{a}', v=.88)), (0, c('dropLeather', .09, .25, g=.6)), (.002, c(f'footstep0{b}', g=.4))) for a, b in [(0, 1), (2, 3), (4, 8)]])
+met('crosse', *[pose((0, c(f'impactPunch_heavy_00{a}')), (0, c(f'impactMetal_medium_00{b}', g=.42))) for a, b in [(1, 0), (3, 3), (0, 1)]])
+met('tombe', *[f(pose((0, c(f'impactSoft_heavy_00{a}', g=.9)), (.01, c('dropLeather', .08, .3, g=.8)), (.13, c(f'impactSoft_medium_00{a}', g=.35))), bas=1800) for a in (1, 2, 3)])
+met('barda', *[pose((0, c(n, g=.8)), (.05, c(m, g=.5)), crete=.6) for n, m in [('beltHandle1', 'cloth4'), ('beltHandle2', 'cloth2'), ('clothBelt2', 'cloth4')]])
 met('os', *[pose((0, c('C_7', .32, .06, g=.35, v=.7)), (0, c(f'impactGeneric_light_00{a}', v=1.5)), (.018, c('impactPlate_light_00' + str(a), 0, .05, g=.6, v=1.3)), (.045, c('fresh_meat_002', .25, .2, g=.4))) for a in range(3)])
 met('dash', pose((0, c('cloth1', g=.9)), (.02, c('footstep05', g=.9)), (.06, c('knifeSlice', .1, .35, g=.35, v=.5)), (.2, c('footstep09', g=.7))), pose((0, c('dropLeather', g=.9)), (.01, c('footstep02', g=.9)), (.05, c('knifeSlice2', .15, .3, g=.35, v=.5)), (.19, c('footstep04', g=.7))))
 met('pas', *[pose((0, c(f'footstep0{a}')), (.03 + u(0, .03), f(c('cloth4', g=.12), haut=900)), crete=.85) for a in range(10)])

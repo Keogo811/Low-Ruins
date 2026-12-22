@@ -145,7 +145,19 @@ const meler = (...l: [number, number, Onde][]): Onde => { const n = Math.max(...
 
 /** Respiration du soldat. Chaque allure a son conduit : le nez au calme, la bouche ouverte en course, la gorge serrée dans la peur. */
 export type Souffle = 'calme' | 'marche' | 'course' | 'peur' | 'retenu';
-export function haleine(genre: Souffle, inspire: boolean, g: number): Onde {
+export function haleine(genre: Souffle, inspire: boolean, g: number): Onde { return masquer(poumons(genre, inspire, g)[0], inspire, genre === 'course' || genre === 'peur', g); }
+/** Le masque à gaz : l'air est tiré à travers la cartouche, puis chassé par une soupape qui claque et grésille. */
+function masquer(o: Float32Array, inspire: boolean, fort: boolean, g: number): Onde {
+  const r = des(g + 77), N = o.length + Math.floor(SR * 0.12), s = new Float32Array(N), D = Math.floor(SR * (inspire ? 0.00235 : 0.0036)), bp = passeBas(inspire ? 3100 : 1250), bh = passeBas(inspire ? 420 : 110); let a = 0, b = 0, c = 0, e = 0;
+  for (let i = 0; i < N; i++) {
+    const x = i < o.length ? o[i] : 0, t = i / SR; a += bp * (x - a); b += bp * (a - b); c += bh * (b - c); e += 0.004 * (Math.abs(x) - e);
+    const grille = inspire ? (r() * 2 - 1) * e * 0.3 : 0, soupape = inspire ? 1 : 0.72 + 0.28 * Math.sin(t * 6.283 * (fort ? 46 : 31) + Math.sin(t * 21) * 2); // la membrane vibre
+    s[i] = (b - c) * 1.6 * soupape + grille * 0.5 + (i >= D ? s[i - D] * (inspire ? 0.52 : 0.6) : 0); // cavité devant la bouche
+  }
+  normer([s], 0.86); const clic = (t: number, f: number, k: number) => { const d = Math.floor(t * SR); for (let i = 0; i < SR * 0.02 && d + i < N; i++) { const u = i / SR; s[d + i] += (Math.sin(6.283 * f * u) * Math.exp(-u / 0.0035) + (r() * 2 - 1) * 0.5 * Math.exp(-u / 0.0012)) * k; } };
+  clic(0.012, inspire ? 820 : 610, fort ? 0.3 : 0.2); clic(o.length / SR - 0.05, inspire ? 640 : 900, fort ? 0.22 : 0.14); return normer([s], 0.9);
+}
+function poumons(genre: Souffle, inspire: boolean, g: number): Onde {
   const r = des(g), k = 0.95 + r() * 0.1, bosse = (t: number, d: number, m: number) => { const u = t / d; return u < m ? Math.sin((Math.PI / 2) * (u / m)) : Math.cos((Math.PI / 2) * ((u - m) / (1 - m))) ** 1.4; };
   switch (genre) {
     case 'calme': return inspire ? air(g, 1.5 * k, (t) => [850 + t * 130, 1850, 2900, 4300], (t) => bosse(t, 1.5 * k, 0.6), 0.9) : air(g, 1.7 * k, (t) => [430 - t * 50, 1150, 2300, 3300], (t) => bosse(t, 1.7 * k, 0.16));
