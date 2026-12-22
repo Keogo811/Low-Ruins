@@ -262,6 +262,9 @@ private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
     }
   }
 
+  /** Le bras droit se tend, main ouverte : il montre, ou il demande. */
+  tendreMain(k: number) { this.epaules[0].rotation.set(-1.35 * k, 0.1, 0.12 * k); this.coudes[0].rotation.set(-0.12, 0, 0); }
+
   /** Ce qui relie deux parties du corps, comme le tuyau du masque. */
   tendre() { for (const f of this.suivre) f(); }
 

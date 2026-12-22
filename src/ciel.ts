@@ -19,11 +19,11 @@ export class Ciel {
   groupe = new THREE.Group();
   private uCiel = {
     uT: { value: 0 }, uBrume: { value: new THREE.Vector3() },
-    uO: { value: DIR_OEIL }, uD: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3() },
+    uEtoile: { value: 0 }, uVoile: { value: 0 }, uO: { value: DIR_OEIL }, uD: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3() },
   };
   private uOeil = {
     uT: { value: 0 }, uRegard: { value: new THREE.Vector2() }, uPupille: { value: 0.17 },
-    uBrume: this.uCiel.uBrume,
+    uBrume: this.uCiel.uBrume, uVoile: this.uCiel.uVoile,
   };
   private eclats: THREE.InstancedMesh;
   private donnees: { p: THREE.Vector3; axe: THREE.Vector3; s: number; v: number; w: number }[] = [];
@@ -41,7 +41,7 @@ export class Ciel {
       side: THREE.BackSide, depthWrite: false, uniforms: this.uCiel,
       vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vP; uniform float uT; uniform vec3 uBrume,uO,uD,uH;
+        varying vec3 vP; uniform float uT,uEtoile,uVoile; uniform vec3 uBrume,uO,uD,uH;
         ${bruit}
         const float N=17.;
         float h1(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
@@ -49,7 +49,17 @@ export class Ciel {
         // bruit linéaire : donne des lignes brisées, pas des courbes
         float casse(float x,float g){ float i=floor(x); return mix(h1(i*7.+g),h1(i*7.+7.+g),fract(x)); }
         vec2 dir(float a){ return vec2(cos(a),sin(a)); }
+        float astres(vec3 d,float K,float seuil){ vec3 p=d*K,i=floor(p),f=fract(p)-.5; float h=h21(i.xy+i.z*17.31); vec3 o=(vec3(h21(i.yz+3.1),h21(i.zx+7.7),h21(i.xy+1.3))-.5)*.62; return smoothstep(.2,.02,length(f-o))*step(seuil,h)*(.35+.65*fract(h*57.))*(.75+.25*sin(uT*(1.+3.*fract(h*31.))+h*90.)); }
+        // la nuit du désert : profonde, pleine d'étoiles, et cassée elle aussi
+        vec3 nuit(vec3 d){
+          float y=max(d.y,0.), b=dot(d,normalize(vec3(.62,-.28,.55))), n=fbm(d.xz*3.3+d.y*2.1), voie=exp(-b*b*11.)*smoothstep(.22,.75,n+.12);
+          vec3 c=mix(vec3(.17,.20,.37),vec3(.020,.030,.085),smoothstep(0.,.62,y));
+          c+=vec3(.25,.22,.36)*voie+vec3(.20,.12,.12)*voie*voie*smoothstep(.4,.7,fbm(d.zx*7.));
+          c+=vec3(.86,.90,1.)*(astres(d,74.,.80-voie*.35)*.85+astres(d.zxy,33.,.90)*1.15+astres(d.yzx,120.,.72-voie*.3)*.42);
+          return c;
+        }
         vec3 fond(vec3 d){
+          if(uEtoile>.5) return nuit(d);
           float y=max(d.y,0.);
           vec2 q=d.xz/(y+.32);
           float n=fbm(q*1.1+vec2(uT*.006,0.));
@@ -105,9 +115,9 @@ export class Ciel {
             float v=fbm(p*1.5+uT*.03);
             c=vec3(.008,.011,.02)+vec3(.05,.035,.05)*v*smoothstep(.36,.1,th);
           }
-          c*=vec3(.60,.86,.82);
+          c*=mix(vec3(.60,.86,.82),vec3(.92,.94,1.08),uEtoile);
           float hz=smoothstep(.27,-.01,d.y+.03*(fbm(d.xz*5.)-.5));
-          c=mix(c,uBrume,hz);
+          c=mix(c,uBrume,max(hz,uVoile));
           c+=(h21(gl_FragCoord.xy+fract(uT))-.5)/200.;
           gl_FragColor=vec4(c,1.);
           ${SORTIE}
@@ -120,7 +130,7 @@ export class Ciel {
       uniforms: this.uOeil,
       vertexShader: `varying vec3 vN; void main(){ vN=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vN; uniform float uT,uPupille; uniform vec2 uRegard; uniform vec3 uBrume;
+        varying vec3 vN; uniform float uT,uPupille,uVoile; uniform vec2 uRegard; uniform vec3 uBrume;
         ${bruit}
         void main(){
           vec3 n=normalize(vN);
@@ -148,7 +158,7 @@ export class Ciel {
           c+=vec3(.5,.6,.66)*smoothstep(.05,.02,length(n.xy-vec2(.22,-.26)))*.4;
           c+=vec3(.16,.22,.27)*pow(1.-n.z,3.)*step(.0,n.y+.4);
           c=mix(vec3(.012,.018,.03),c,smoothstep(.0,.42,n.z));
-          c*=.86; c=mix(c,uBrume,.10);
+          c*=.86; c=mix(c,uBrume,max(.10,uVoile*.97));
           gl_FragColor=vec4(c,1.);
           ${SORTIE}
         }`,
@@ -174,6 +184,9 @@ export class Ciel {
     }
     this.groupe.add(dome, oeil, this.eclats);
   }
+
+  /** Couleur d'horizon, étoiles, et voile de poussière (0 à 1). */
+  teinter(c: THREE.Color, etoiles: boolean, voile = 0) { const k = c.clone().convertLinearToSRGB(); this.uCiel.uBrume.value.set(k.r, k.g, k.b); this.uCiel.uEtoile.value = etoiles ? 1 : 0; this.uCiel.uVoile.value = voile; this.eclats.visible = voile < 0.4; }
 
   /** `alerte` : l'œil fixe le joueur et sa pupille se resserre. */
   avancer(dt: number, t: number, camera: THREE.Vector3, alerte: boolean) {

@@ -23,6 +23,7 @@ export class Arme {
   bouche = new THREE.Object3D(); ejection = new THREE.Object3D();
   surBruit: (n: string) => void = () => {}; surEjection: () => void = () => {};
   /** 0 à 1 : l'arme s'écarte pour laisser place à un coup. */ ecart = 0;
+  /** Mains vides : rien à tirer, rien à montrer. */ desarmee = false;
   readonly glace: THREE.Mesh;
   private stock = new Map<NomArme, Instance>(); private i!: Instance;
   private porte = new THREE.Group(); private gauche: THREE.Mesh; private mainMiroir = new THREE.Group(); private main = sculpterMain();
@@ -91,6 +92,7 @@ export class Arme {
   montrer(g: 'recharge' | 'enraye', n: number) { const l = g === 'enraye' ? this.i.f.enraye : this.i.f.recharges.map((r) => r.p), p = l[n % l.length]; if (g === 'enraye') this.i.enraye = true; else this.i.balles = 0; this.lancer(g, p); }
 
   tirer(peur: number): Resultat {
+    if (this.desarmee) return null;
     const i = this.i, f = i.f; if (this.cadence > 0 || this.suite) return null;
     if (this.jeu) { if (this.jeu.g === 'recharge' && f.recharges.some((r) => r.parUnite && r.p === this.jeu!.p) && i.balles > 0) this.jeu = undefined; else if (this.jeu.g === 'coup') return null; else if (this.jeu.g !== 'inspecte' && this.jeu.g !== 'manie') return null; }
     this.jeu = undefined; this.repos = 0;
@@ -104,11 +106,12 @@ export class Arme {
     return 'feu';
   }
   recharger(peur = 0) {
+    if (this.desarmee) return;
     if (this.occupee || this.jeu?.g === 'coup') return; const i = this.i; if (i.enraye) { this.lancer('enraye', this.choisir('e', i.f.enraye)); return; } if (i.balles >= i.f.chargeur || this.jeu?.g === 'apres') return;
     if (i.f.nom === 'MG 42' && i.chaleur > 0.85) { this.lancer('enraye', i.f.enraye[0]); return; }
     const l = i.f.recharges, vide = i.balles === 0, q = peur > 0.6 && l.some((r) => r.quand === 'peur') && Math.random() < 0.7 ? 'peur' : vide ? 'vide' : 'reste', c = l.filter((r) => !r.quand || r.quand === q); this.lancer('recharge', this.choisir('r' + q, (c.length ? c : l).map((r) => r.p)));
   }
-  jouer(n: 'sortie' | 'inspecte') { if (this.occupee) return; if (n === 'sortie') this.lancer('sortie', this.i.f.sortie); else this.lancer('inspecte', this.inspection()); this.surBruit('tissu'); }
+  jouer(n: 'sortie' | 'inspecte') { if (this.occupee || this.desarmee) return; if (n === 'sortie') this.lancer('sortie', this.i.f.sortie); else this.lancer('inspecte', this.inspection()); this.surBruit('tissu'); }
   private inspection(): Partition { const r = this.i.f.repos, long = this.nom !== 'c96', k = long ? 0.62 : 1; return { duree: 4.2, arme: [[0, 0, 0, 0], [0.18, -0.09 * k, 0.07, long ? 0.06 : 0, 0.24, 1.15 * k, 0.35], [0.38, -0.09 * k, 0.075, long ? 0.06 : 0, 0.2, 1.05 * k, 0.4], [0.56, -0.06, 0.07, long ? 0.08 : 0, 0.24, -0.9 * k, -0.45], [0.82, -0.06, 0.072, long ? 0.08 : 0, 0.2, -0.8 * k, -0.5], [1, 0, 0, 0]], gauche: long ? undefined : [r, [0.5, ...r.slice(1)] as Cle, [0.6, -0.012, 0.108, 0.088, 1.05, -0.35, 0.1], [0.68, -0.012, 0.108, 0.112, 1.05, -0.35, 0.1], [0.76, -0.012, 0.108, 0.088, 1.05, -0.35, 0.1], [1, ...r.slice(1)] as Cle], pieces: long ? {} : { culasse: [[0, 0, 0, 0], [0.6, 0, 0, 0], [0.68, 0, 0, 0.024], [0.76, 0, 0, 0]] }, sons: long ? [[0.45, 'tissu']] : [[0.62, 'sec'], [0.75, 'sec']] }; }
   remplir() { for (const i of this.stock.values()) { i.balles = i.f.chargeur; i.enraye = false; i.chaleur = 0; } this.jeu = undefined; this.suite = null; }
 
@@ -165,6 +168,7 @@ export class Arme {
     this.mainMiroir.visible = mi > 0.02; this.mainMiroir.position.set(-0.13 + n(29, 43) * 2 + b * 0.006 * mv, -0.035 - (1 - mi) * 0.42 + r + n(33, 51) * 2, -0.36); this.mainMiroir.rotation.set(-0.1 + (1 - mi) * 0.9, 0.2, 0.05 + n(27, 39) * 5 + e.roulis);
     this.porte.visible = !(f.lunette && vi > 0.86);
     if (f.lunette && vi > 0.86) this.gauche.visible = false;
+    if (this.desarmee) this.porte.visible = this.gauche.visible = false;
   }
   private libreG = [0, 0, 0, 0, 0, 0]; private libreP = [0, 0, 0, 0, 0, 0];
 }

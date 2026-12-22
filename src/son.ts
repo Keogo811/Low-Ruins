@@ -17,11 +17,13 @@ const VOIX: Voix[] = [
   { rode: [['grogne', 0.6, 0.9], ['machoire', 0.5, 0.7], ['ongles', 0.4, 0.7]], vu: [['hurle', 0.8, 1.1]], bond: [['grogne', 1, 1.5]], blesse: [['hurle', 0.6, 1.6]], mort: [['grogne', 1, 0.55]], mur: [['grogne', 0.5, 1.2], ['ongles', 0.5, 0.9]] },
 ];
 /** Ce qu'on entend au loin, selon l'endroit. [nom, volume, vitesse min, vitesse max] */
-export type Zone = 'ville' | 'vallee' | 'mer' | 'nef';
+export type Zone = 'ville' | 'vallee' | 'mer' | 'nef' | 'desert' | 'oasis';
 const LOINTAINS: Record<Zone, [string, number, number, number][]> = {
   ville: [['ferraille', 0.6, 0.6, 1], ['grince', 0.55, 0.5, 0.9], ['eboulis', 0.7, 0.6, 1], ['porte', 0.6, 0.6, 0.9], ['sifflement', 0.2, 0.3, 0.5], ['murmure', 0.22, 0.5, 0.8], ['cloche', 0.3, 0.7, 0.9]],
   vallee: [['eboulis', 0.7, 0.5, 0.9], ['grince', 0.6, 0.35, 0.6], ['colosse', 0.7, 0.6, 0.9], ['sifflement', 0.28, 0.25, 0.4], ['os', 0.6, 0.4, 0.7], ['avale', 0.4, 0.35, 0.5]],
   mer: [['ferraille', 0.55, 0.35, 0.6], ['grince', 0.6, 0.3, 0.5], ['colosse', 0.5, 0.45, 0.7], ['fredon', 0.2, 0.5, 0.7], ['cloche', 0.35, 0.5, 0.7], ['chant', 0.16, 0.45, 0.6]],
+  desert: [['sifflement', 0.24, 0.2, 0.34], ['colosse', 0.5, 0.32, 0.55], ['murmure', 0.22, 0.35, 0.6], ['eboulis', 0.5, 0.35, 0.6], ['fredon', 0.15, 0.45, 0.65], ['ferraille', 0.3, 0.35, 0.55]],
+  oasis: [['fredon', 0.2, 0.7, 0.9], ['chant', 0.16, 0.6, 0.8], ['sifflement', 0.12, 0.3, 0.4]],
   nef: [['murmure', 0.4, 0.5, 0.9], ['cloche', 0.45, 0.5, 0.8], ['porte', 0.5, 0.5, 0.7], ['fredon', 0.25, 0.6, 0.8], ['grince', 0.4, 0.4, 0.7]],
 };
 
@@ -38,6 +40,7 @@ export class Son {
   private grattage = 0; private prises?: AudioBuffer; private loin = 4; private nappe?: { g: GainNode; f: BiquadFilterNode }; private rafale = 9;
   /** Où l'on est, et la tension de l'instant (0 à 1) : l'ambiance suit. */
   zone: Zone = 'ville'; tension = 0;
+  /** On marche dans le sable. */ sable = false;
   volume = 0.7;
 
   demarrer() {
@@ -131,7 +134,29 @@ export class Son {
     s.start(t, Math.random() * 2, duree + 0.05);
   }
 
-  pas(course: boolean, gain = 1) { if (this.pret) { const v = 0.88 + Math.random() * 0.2; if (this.prises) this.jouer(this.prise('pas')!, (course ? 0.5 : 0.27) * gain, { vitesse: v, echo: 0.09 }); this.jouer(this.tampon('pas', 7, (g) => synthPas(g, 0.7)), (course ? 0.2 : 0.12) * gain, { vitesse: v, echo: 0.05 }); if (gain <= 1 && Math.random() < (course ? 0.7 : 0.25)) this.geste('barda', course ? 0.13 : 0.06); } }
+  pas(course: boolean, gain = 1) { if (this.sable) { this.pasSable(course, gain); return; } if (this.pret) { const v = 0.88 + Math.random() * 0.2; if (this.prises) this.jouer(this.prise('pas')!, (course ? 0.5 : 0.27) * gain, { vitesse: v, echo: 0.09 }); this.jouer(this.tampon('pas', 7, (g) => synthPas(g, 0.7)), (course ? 0.2 : 0.12) * gain, { vitesse: v, echo: 0.05 }); if (gain <= 1 && Math.random() < (course ? 0.7 : 0.25)) this.geste('barda', course ? 0.13 : 0.06); } }
+
+  /** Le sable s'enfonce, crisse, puis coule. */
+  private pasSable(course: boolean, gain: number) {
+    if (!this.pret) return; const k = (course ? 1.5 : 1) * gain, v = 0.85 + Math.random() * 0.3; this.souffle(420 * v, 0.7, 0.2 * k, 0.17, 'bandpass', 0.03, 0.7); this.souffle(2300 * v, 0.8, 0.055 * k, 0.12, 'bandpass', 0.02); this.apres(course ? 70 : 120, () => this.souffle(1500 * v, 0.6, 0.045 * k, 0.26, 'bandpass', 0.03, 0.8)); this.grave(74 * v, 42, 0.1 * k, 0.09);
+    if (gain <= 1 && Math.random() < (course ? 0.7 : 0.25)) this.geste('barda', course ? 0.13 : 0.06);
+  }
+  /** Nappes continues, montées et baissées en douceur : pyramides, tempête, ver sous le sable, oasis. */
+  private couches = new Map<string, GainNode>();
+  couche(nom: 'pyramide' | 'tempete' | 'ver' | 'oasis', k: number) {
+    if (!this.pret) return; const c = this.c!; let g = this.couches.get(nom);
+    if (!g) {
+      if (k <= 0.001) return; g = c.createGain(); g.gain.value = 0; g.connect(this.sortie); this.couches.set(nom, g); const G = g;
+      const osc = (f: number, a: number, type: OscillatorType = 'sine', lfo = 0.1) => { const o = c.createOscillator(), q = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = type; o.frequency.value = f; q.gain.value = a; l.frequency.value = lfo; lg.gain.value = a * 0.6; l.connect(lg).connect(q.gain); o.connect(q).connect(G); o.start(); l.start(); }, vent = (f: number, q: number, a: number, type: BiquadFilterType, lfo: number) => { const s = this.source(true), b = c.createBiquadFilter(), v = c.createGain(), l = c.createOscillator(), lg = c.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; v.gain.value = a; l.frequency.value = lfo; lg.gain.value = f * 0.4; l.connect(lg).connect(b.frequency); l.start(); s.connect(b).connect(v).connect(G); s.start(); };
+      if (nom === 'pyramide') { osc(36.7, 0.5, 'sine', 0.07); osc(55.2, 0.3, 'triangle', 0.11); osc(73.9, 0.14, 'triangle', 0.19); osc(441, 0.012, 'sine', 0.23); osc(587, 0.009, 'sine', 0.31); }
+      if (nom === 'tempete') { vent(420, 0.8, 0.8, 'bandpass', 0.21); vent(1300, 2.2, 0.28, 'bandpass', 0.33); vent(3800, 0.5, 0.09, 'highpass', 0.13); vent(110, 0.7, 0.9, 'lowpass', 0.09); }
+      if (nom === 'ver') { vent(95, 0.8, 1.5, 'lowpass', 2.3); osc(31, 0.7, 'sine', 3.1); osc(46.5, 0.35, 'triangle', 4.7); vent(700, 0.7, 0.12, 'bandpass', 1.7); }
+      if (nom === 'oasis') { for (const [f, a, l] of [[220, 0.3, 0.07], [277.2, 0.22, 0.11], [329.6, 0.2, 0.05], [493.9, 0.09, 0.13], [830.6, 0.03, 0.17]]) osc(f, a, 'sine', l); g.connect(this.echo); }
+    }
+    const max = { pyramide: 0.3, tempete: 0.55, ver: 0.8, oasis: 0.09 }[nom]; g.gain.setTargetAtTime(Math.max(0, Math.min(1, k)) * max, c.currentTime, 0.5);
+  }
+  /** Le cri d'un ver : plus un effondrement qu'une voix. */
+  ver(f: number) { this.cri_('colosse', 1.1 * f, 0.42, 1); this.cri_('grogne', 0.5 * f, 0.3, 1); this.grave(52, 19, 0.9 * f, 2.2, 0.7); this.souffle(240, 0.6, 0.8 * f, 2.4, 'lowpass', 0.7); }
 
   eau(course: boolean) { this.souffle(900 + Math.random() * 500, 0.9, course ? 0.3 : 0.17, 0.22, 'bandpass', 0.25, 0.8); this.souffle(2600, 0.8, 0.04, 0.3, 'highpass', 0.15); }
 

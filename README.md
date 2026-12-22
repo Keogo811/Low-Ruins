@@ -24,7 +24,7 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 
 Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
 
-**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. Seul le C96 est dans l'histoire pour l'instant.
+**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
 
 **Avertissement :** sursauts, sons forts et flashs.
 
@@ -46,7 +46,16 @@ Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et 
 - **Feu** : il brûle 12 à 19 s sur le décor. Les monstres reculent, puis cherchent à le contourner.
 - **Poste de radio** : allumé, il attire les ombres quinze secondes.
 
-## La traversée
+## Arc I : le sable
+
+Un désert d'un kilomètre, sous un ciel étoilé mais brisé. On suit une hallucination, d'un champ de bataille jusqu'à un puits de mine. L'histoire n'est pas racontée : elle est posée dans le décor (plaques, carnet, radios, gravures ; touche A).
+
+- **Champ de bataille**, **collines**, **pyramides à l'envers**, **oasis**, **mer rouge**, **sables du ver**, **camp**, **tempête**, **montagne**.
+- On commence sans arme. Le C96 vient au premier tiers, le StG 44 au dernier, et il ne reste pas.
+- **Le ver écoute** : courir l'attire, marcher accroupi ou passer par les dalles de pierre le trompe.
+- Relief : `src/dunes.ts`. Décor : `src/desert.ts`. Déroulé et scènes : `src/arc1.ts` (tables `MOMENTS` et `STATIONS`, en mètres depuis le réveil).
+
+## L'ancienne zone (troisième bouton du menu)
 
 1. **La ville** : colonnes, immeubles éventrés, voie rapide rompue.
 2. **La vallée des ossements** : on traverse la cage thoracique puis le crâne d'une bête.

@@ -38,6 +38,8 @@ export class Retro {
   coeur = 0;
   /** Éclair du coup de feu, 0 à 1. */
   eclair = 0;
+  /** Couleur vers laquelle tout verse, et à quel point. */
+  teinte = new THREE.Vector3(0.6, 1.05, 1); verse = 0.46;
   /** Monde ralenti et net du sang-froid, 0 à 1. */
   calme = 0;
   // accidents brefs, en secondes restantes
@@ -48,7 +50,7 @@ export class Retro {
   private um = { tI: { value: null as THREE.Texture | null }, tC: { value: null as THREE.Texture | null }, uK: { value: 0 }, uT: { value: 0 } };
   private u = {
     tI: { value: null as THREE.Texture | null }, tP: { value: null as THREE.Texture | null }, uTaille: { value: new THREE.Vector2() }, uPN: { value: new THREE.Vector2() },
-    uBug: { value: 0 }, uPeur: { value: 0 }, uCoeur: { value: 0 }, uT: { value: 0 }, uFlash: { value: 0 }, uCalme: { value: 0 }, uNeg: { value: 0 }, uPara: { value: 0 }, uRoule: { value: 0 },
+    uBug: { value: 0 }, uPeur: { value: 0 }, uCoeur: { value: 0 }, uT: { value: 0 }, uFlash: { value: 0 }, uCalme: { value: 0 }, uNeg: { value: 0 }, uPara: { value: 0 }, uRoule: { value: 0 }, uTe: { value: this.teinte }, uVe: { value: 0.46 },
   };
 
   constructor(private rendu: THREE.WebGLRenderer) {
@@ -66,7 +68,7 @@ export class Retro {
     this.quad = new FullScreenQuad(new THREE.ShaderMaterial({
       uniforms: this.u, depthTest: false, depthWrite: false, vertexShader: PLEIN,
       fragmentShader: /* glsl */ `
-        varying vec2 vUv; uniform sampler2D tI,tP; uniform vec2 uTaille,uPN; uniform float uBug,uPeur,uCoeur,uT,uFlash,uCalme,uNeg,uPara,uRoule;
+        varying vec2 vUv; uniform sampler2D tI,tP; uniform vec2 uTaille,uPN; uniform float uBug,uPeur,uCoeur,uT,uFlash,uCalme,uNeg,uPara,uRoule,uVe; uniform vec3 uTe;
         ${BRUIT}
         float prof(vec2 u){ float d=texture2D(tP,u).x; return uPN.x*uPN.y/(uPN.y-d*(uPN.y-uPN.x)); }
         float trame(vec2 p){ vec2 a=mod(p,2.),b=mod(floor(p*.5),2.); return (4.*mod(a.x*2.+a.y*3.,4.)+mod(b.x*2.+b.y*3.,4.)+.5)/16.; }
@@ -91,7 +93,7 @@ export class Retro {
           c=sRGBTransferOETF(vec4(max(c,0.),1.)).rgb;
           // étalonnage : tout verse dans le cyan malade, sauf le rouge
           float g=dot(c,vec3(.3,.59,.11)), ro=clamp((c.r-max(c.g,c.b))*4.5,0.,1.);
-          c=mix(c,g*vec3(.60,1.05,1.),(.46+.2*uPeur)*(1.-ro)*(1.-.5*uCalme));
+          c=mix(c,g*uTe,(uVe+.2*uPeur)*(1.-ro)*(1.-.5*uCalme));
           c+=vec3(-.004,.010,.012)*smoothstep(.4,0.,g);
           c=(c-.5)*(1.10+.06*uPeur)+.485;
           c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.05,1.,.93),.75*uCalme*(1.-ro));
@@ -121,7 +123,7 @@ export class Retro {
 
   dessiner(scene: THREE.Scene, cam: THREE.PerspectiveCamera, t: number) {
     const k = this.doux ? 0.25 : 1, u = this.u;
-    u.uBug.value = this.bug * k; u.uPeur.value = this.peur; u.uCoeur.value = this.coeur; u.uT.value = t; u.uPN.value.set(cam.near, cam.far);
+    u.uBug.value = this.bug * k; u.uVe.value = this.verse; u.uPeur.value = this.peur; u.uCoeur.value = this.coeur; u.uT.value = t; u.uPN.value.set(cam.near, cam.far);
     u.uFlash.value = this.eclair * k; u.uCalme.value = this.calme; u.uNeg.value = this.negatif > 0 && !this.doux ? 1 : 0; u.uPara.value = Math.min(1, this.parasites * 5) * (this.doux ? 0.35 : 0.9); u.uRoule.value = this.roulis > 0 && !this.doux ? this.roulis * 2.3 : 0;
     // image gelée : on garde la dernière, le monde continue sans toi
     if (this.gel <= 0) {

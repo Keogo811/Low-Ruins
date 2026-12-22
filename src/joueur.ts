@@ -1,6 +1,7 @@
 // Le corps du joueur : déplacements, collisions, regard, jambes visibles, souffle et peur.
 import * as THREE from 'three';
 import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
+import { axe, enSable, FIN, largeur, Z0 } from './dunes';
 import { Arme } from './arme';
 import { Personnage } from './perso';
 import type { Souffle } from './synthese';
@@ -55,7 +56,7 @@ export class Joueur {
     cam.add(this.arme.groupe); cam.rotation.order = 'YXZ';
   }
 
-  replacer(z: number) { this.p.set(0, hauteur(0, z), z); this.v.set(0, 0, 0); this.lacet = this.lacetCorps = 0; this.tangage = 0.02; this.arme.remplir(); this.stress = 0; this.accroupi = false; }
+  replacer(z: number, x = 0) { this.p.set(x, hauteur(x, z), z); this.v.set(0, 0, 0); this.lacet = this.lacetCorps = 0; this.tangage = 0.02; this.arme.remplir(); this.stress = 0; this.accroupi = false; }
 
   tourner(dx: number, dy: number, s: number) {
     const k = s * (1 - this.arme.visee * (this.arme.fiche.lunette ? 0.8 : 0.45));
@@ -81,7 +82,7 @@ export class Joueur {
     const k = (c: string) => libre && !this.pris && this.touches.has(c) ? 1 : 0;
     const ax = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), az = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
     const vise = this.vise && libre && !this.miroir, n = Math.hypot(ax, az) || 1, course = !!(k('ShiftLeft') || k('ShiftRight')) && az < 0 && !vise; if (course) this.accroupi = false;
-    const eau = dansEau(this.p.z), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1); this.sonne -= dt; this.reposElan -= dt;
+    const eau = dansEau(this.p.z, this.p.x), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1); this.sonne -= dt; this.reposElan -= dt;
     const s = Math.sin(this.lacet), c = Math.cos(this.lacet);
     const vx = ((ax * c + az * s) / n) * vit, vz = ((-ax * s + az * c) / n) * vit;
     const acc = 1 - Math.exp(-dt * (this.auSol ? 8.5 : 1.8));
@@ -92,7 +93,10 @@ export class Joueur {
     this.p.addScaledVector(this.v, dt);
 
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
-    const L = this.limites ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    const L = this.limites ?? (enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
+      this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); const c = axe(Z0 - this.p.z), l = largeur(Z0 - this.p.z) + 26, u = this.p.x - c; if (Math.abs(u) > l - 9) this.p.x -= Math.sign(u) * Math.min(1, (Math.abs(u) - l + 9) / 9) * dt * 7; if (Math.abs(this.p.x - c) > l) this.p.x = c + Math.sign(u) * l;
+    }
     let sol = hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;

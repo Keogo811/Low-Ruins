@@ -5,6 +5,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { sculpter, mailler, type NomPose } from './sculpture';
 import { BRUME } from './ciel';
 import { paliers, SORTIE } from './retro';
+import { dansOasis, dune, enSable } from './dunes';
 import { geoCrane, geoCheveux, teteCauchemar, type Coiffure } from './perso';
 
 export function creerAlea(g: number) {
@@ -14,10 +15,11 @@ export function creerAlea(g: number) {
 const fenetre = (z: number, a: number, b: number, c: number, d: number) => { const m = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }; return m((a - z) / (a - b)) * m((z - d) / (c - d)); };
 /** Niveau de l'eau dans la mer de verre. */
 export const EAU = -0.02;
-export const dansEau = (z: number) => z < -134 && z > -238;
+export const dansEau = (z: number, x = 1e9) => (z < -134 && z > -238) || (enSable(z) && dansOasis(x, z));
 
 /** Relief : la plaine, puis un ravin, puis une mer sans fond apparent. */
 export function hauteur(x: number, z: number) {
+  if (enSable(z)) return dune(x, z);
   if (z > 400) return 0; // salle d'essai
   const ax = Math.abs(x), loin = Math.min(1, Math.max(0, (ax - 14) / 60)), mer = fenetre(z, -120, -134, -238, -250), ravin = fenetre(z, -12, -34, -96, -114);
   const pente = Math.min(1, Math.max(0, (ax - 15) / 24));
@@ -75,6 +77,8 @@ export class Monde {
   groupe = new THREE.Group();
   obstacles: Obstacle[] = [];
   perchoirs: Perchoir[] = [];
+  /** Corps sculptés, réutilisés pour les soldats du désert. */
+  moules!: { pres: Record<NomPose, THREE.BufferGeometry>; loin: Record<NomPose, THREE.BufferGeometry>; tetes: Record<NomPose, THREE.Matrix4[]> };
   /** Ce que les balles peuvent toucher. */
   solides: THREE.Mesh[] = [];
   ruban = new THREE.Group();
@@ -421,6 +425,7 @@ export class Monde {
     const coiffes: Record<NomPose, Coiffure> = { implorant: 'longs', priant: 'soeur', protecteur: 'courts', fuyard: 'longs', accable: 'courts', pieta: 'longs' };
     const fins = sculpter(0.036), gros = sculpter(0.075), nu = (g: THREE.BufferGeometry) => { const n = g.toNonIndexed(); n.deleteAttribute('normal'); n.computeVertexNormals(); return n; };
     const poses = {} as Record<NomPose, THREE.BufferGeometry>, loin = {} as Record<NomPose, THREE.BufferGeometry>; for (const n of Object.keys(fins) as NomPose[]) { poses[n] = nu(fins[n].geo); loin[n] = nu(gros[n].geo); }
+    this.moules = { pres: poses, loin, tetes: Object.fromEntries((Object.keys(fins) as NomPose[]).map((n) => [n, fins[n].tetes])) as Record<NomPose, THREE.Matrix4[]> };
     // têtes lisses, sans visage : elles se tournent dès qu'on ne les regarde plus
     const tetes = {} as Record<Coiffure, THREE.BufferGeometry>; for (const c of ['longs', 'courts', 'soeur'] as Coiffure[]) { const l = [geoCrane(), geoCheveux(c)].map((g) => { const p = new THREE.BufferGeometry(); p.setAttribute('position', g.attributes.position); return p; }); tetes[c] = mergeGeometries(l); tetes[c].computeVertexNormals(); }
     const colosses: { n: NomPose; m: THREE.Matrix4 }[] = [];
