@@ -40,8 +40,8 @@ Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et 
 
 ## Se défendre
 
-- **Corps à corps** : neuf coups différents, plus un écrasement au sol. Aucun dégât reçu pendant l'action. Sans ennemi, le coup part dans le vide.
-- **Esquive** : courte, intouchable pendant l'élan, disponible toutes les 0,8 s.
+- **Corps à corps** : neuf coups différents, plus un écrasement au sol, possibles sur tous les ennemis (un géant vacille au lieu de voler). Aucun dégât reçu pendant l'action, et la peur chute nettement. Sans ennemi, le coup part dans le vide.
+- **Esquive** : environ 4 m, intouchable pendant l'élan, disponible toutes les 0,8 s.
 - **Après une blessure** : 1,25 s sans pouvoir être touché.
 - **Feu** : il brûle 12 à 19 s sur le décor. Les monstres reculent, puis cherchent à le contourner.
 - **Poste de radio** : allumé, il attire les ombres quinze secondes.
@@ -67,7 +67,8 @@ npm run construire   # recrée dist/jeu.html
 |---|---|
 | `src/main.ts` | Menu, textes, scènes, embuscades, boucle de jeu |
 | `src/retro.ts` | Style : basse définition, lumière en paliers, trait d'encre |
-| `src/perso.ts` | Personnages articulés, visages, cheveux, vêtements |
+| `src/perso.ts` | Squelette des personnages, marche, poses de combat |
+| `src/costumes.ts` | Le soldat au masque à gaz et la petite soeur, sculptés |
 | `src/cine.ts` | Moteur des scènes : plans et acteurs |
 | `src/joueur.ts` | Déplacements, collisions, corps visible, souffle et peur |
 | `src/arsenal.ts` | Les six armes : modèles, réglages, animations de recharge et d'enrayage |

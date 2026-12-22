@@ -33,7 +33,7 @@ type P3 = [number, number, number];
 // ------------------------------------------------------------------ Matières
 /** Acier, bois, laiton : usure des arêtes, rayures, veines et reflet du ciel sont calculés au pixel. */
 type Genre = 'acier' | 'bois' | 'laiton' | 'mat';
-function surface(couleur: string, genre: Genre, brillant: number, o: THREE.MeshPhongMaterialParameters = {}) {
+export function surface(couleur: string, genre: Genre, brillant: number, o: THREE.MeshPhongMaterialParameters = {}) {
   const m = new THREE.MeshPhongMaterial({ color: couleur, specular: genre === 'bois' ? '#5a4634' : genre === 'laiton' ? '#ffe0a0' : '#b9ccd6', shininess: brillant, ...o }), G = { acier: 0, bois: 1, laiton: 2, mat: 3 }[genre];
   m.onBeforeCompile = (c) => {
     c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute float usure; varying float vUs; varying vec3 vOb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUs=usure; vOb=position;');
@@ -59,9 +59,9 @@ type Mat = THREE.Material;
 
 // ------------------------------------------------------------------ Atelier
 /** Toute pièce sort en triangles séparés, avec une « usure » par sommet : 1 sur les arêtes. */
-function fini(g: THREE.BufferGeometry, usure?: (i: number) => number, pli = 0.62) { let s = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(s.attributes)) if (k !== 'position' && k !== 'usure') s.deleteAttribute(k); s = toCreasedNormals(s, pli); const n = s.attributes.position.count; if (!s.attributes.usure) { const u = new Float32Array(n); if (usure) for (let i = 0; i < n; i++) u[i] = usure(i); s.setAttribute('usure', new THREE.BufferAttribute(u, 1)); } return s; }
+export function fini(g: THREE.BufferGeometry, usure?: (i: number) => number, pli = 0.62) { let s = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(s.attributes)) if (k !== 'position' && k !== 'usure') s.deleteAttribute(k); s = toCreasedNormals(s, pli); const n = s.attributes.position.count; if (!s.attributes.usure) { const u = new Float32Array(n); if (usure) for (let i = 0; i < n; i++) u[i] = usure(i); s.setAttribute('usure', new THREE.BufferAttribute(u, 1)); } return s; }
 /** Bloc usiné : douze arêtes cassées, qui accrochent la lumière. */
-function bloc(l: number, h: number, p: number, c = Math.min(0.0016, Math.min(l, h, p) * 0.2)) {
+export function bloc(l: number, h: number, p: number, c = Math.min(0.0016, Math.min(l, h, p) * 0.2)) {
   const pos: number[] = [], us: number[] = [], X = l / 2, Y = h / 2, Z = p / 2, t = (u: number, ...v: number[][]) => { const [a, b, d] = v, n = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), n1 = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), n2 = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]), dehors = n * (a[0] + b[0] + d[0]) + n1 * (a[1] + b[1] + d[1]) + n2 * (a[2] + b[2] + d[2]) > 0; pos.push(...a, ...(dehors ? b : d), ...(dehors ? d : b)); us.push(u, u, u); }, q = (u: number, a: number[], b: number[], d: number[], e: number[]) => { t(u, a, b, d); t(u, a, d, e); };
   const S = [-1, 1]; for (const s of S) { q(0, [s * X, -Y + c, -Z + c], [s * X, Y - c, -Z + c], [s * X, Y - c, Z - c], [s * X, -Y + c, Z - c]); q(0, [-X + c, s * Y, -Z + c], [X - c, s * Y, -Z + c], [X - c, s * Y, Z - c], [-X + c, s * Y, Z - c]); q(0, [-X + c, -Y + c, s * Z], [X - c, -Y + c, s * Z], [X - c, Y - c, s * Z], [-X + c, Y - c, s * Z]); }
   for (const a of S) for (const b of S) { q(1, [a * X, b * (Y - c), -Z + c], [a * (X - c), b * Y, -Z + c], [a * (X - c), b * Y, Z - c], [a * X, b * (Y - c), Z - c]); q(1, [a * X, -Y + c, b * (Z - c)], [a * (X - c), -Y + c, b * Z], [a * (X - c), Y - c, b * Z], [a * X, Y - c, b * (Z - c)]); q(1, [-X + c, a * Y, b * (Z - c)], [-X + c, a * (Y - c), b * Z], [X - c, a * (Y - c), b * Z], [X - c, a * Y, b * (Z - c)]); for (const d of S) t(1, [a * X, b * (Y - c), d * (Z - c)], [a * (X - c), b * Y, d * (Z - c)], [a * (X - c), b * (Y - c), d * Z]); }
@@ -78,7 +78,7 @@ function profil(c: [number, number, number, number][], carre = 2.3, n = 22, pas 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('usure', new THREE.Float32BufferAttribute(us, 1)); return fini(g);
 }
 /** Cylindre aux bouts chanfreinés, éventuellement creux. */
-function rond(r0: number, r1: number, l: number, n = 20, creux = 0) {
+export function rond(r0: number, r1: number, l: number, n = 20, creux = 0) {
   const c = Math.min(0.0012, l * 0.2, r1 * 0.25), pts = [[creux, -l / 2], [r0 - c, -l / 2], [r0, -l / 2 + c], [r1, l / 2 - c], [r1 - c, l / 2], [creux, l / 2]]; if (creux) pts.push([creux, -l / 2]);
   const g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(Math.max(0.00001, x), y)), n).toNonIndexed(), p = g.attributes.position, us = new Float32Array(p.count); for (let i = 0; i < p.count; i += 3) { const y = [0, 1, 2].map((k) => p.getY(i + k)), b = Math.max(...y) - Math.min(...y); if (b > 1e-6 && b < c * 1.5) us[i] = us[i + 1] = us[i + 2] = 1; } g.setAttribute('usure', new THREE.BufferAttribute(us, 1)); return fini(g);
 }
@@ -155,17 +155,18 @@ function c96(): Modele {
 /** StG 44 : tôle emboutie, nervures, chargeur courbe, tube de gaz au-dessus du canon. */
 function stg44() {
   const a = new Atelier(), { acier, sombre, noir, bois, tole, laiton, cuivre } = a.m;
-  a.tube(0.0092, 0.0085, -0.2, -0.47, acier, 0.062).tube(0.0118, 0.0114, -0.47, -0.503, sombre, 0.062, 0, 20, 0.0055).tube(0.0046, 0.0046, -0.499, -0.5, noir, 0.062); for (let i = 0; i < 7; i++) a.tube(0.0121, 0.0121, -0.474 - i * 0.0036, -0.4757 - i * 0.0036, noir, 0.062);
-  a.tube(0.0105, 0.0105, -0.16, -0.36, tole, 0.093).tube(0.0128, 0.012, -0.36, -0.388, sombre, 0.093).tube(0.0045, 0.0045, -0.385, -0.398, acier, 0.093).boite(0.0145, 0.036, 0.022, sombre, 0, 0.078, -0.372); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) a.tube(0.0022, 0.0022, -0.3 - i * 0.013, -0.3035 - i * 0.013, noir, 0.0985, s * 0.0093, 10);
+  a.tube(0.0094, 0.0088, -0.2, -0.46, acier, 0.062, 0, 24).tube(0.0112, 0.0112, -0.452, -0.482, sombre, 0.062, 0, 24, 0.0052).tube(0.0054, 0.0054, -0.478, -0.479, noir, 0.062); for (const z of [-0.459, -0.473]) a.tube(0.0115, 0.0115, z, z - 0.0014, noir, 0.062, 0, 24); // écrou de bouche
+  // tube de gaz, bouchon vissé, et le bloc qui le lie au canon
+  a.tube(0.0108, 0.0108, -0.16, -0.352, tole, 0.093, 0, 24).tube(0.0122, 0.0118, -0.35, -0.374, sombre, 0.093, 0, 24).tube(0.0052, 0.0046, -0.372, -0.388, acier, 0.093, 0, 16).long([[-0.336, 0.0098, 0.094, 0.053], [-0.342, 0.0112, 0.096, 0.051], [-0.364, 0.0112, 0.096, 0.051], [-0.37, 0.0098, 0.094, 0.053]], sombre, 3.2); for (const s of [-1, 1]) a.rivet(s * 0.0112, 0.0765, -0.353, 0.0026);
   // boîtier supérieur embouti, bourrelets, fenêtre d'éjection
   a.long([[-0.05, 0.0212, 0.1075, 0.035], [-0.17, 0.0212, 0.1075, 0.035]], tole, 3.6).long([[0.092, 0.02, 0.105, 0.032], [0.02, 0.0218, 0.108, 0.03], [-0.05, 0.022, 0.108, 0.03]], tole, 3.6).long([[-0.046, 0.0229, 0.109, 0.033], [-0.056, 0.0229, 0.109, 0.033]], sombre, 3.6).long([[0.078, 0.0212, 0.107, 0.034], [0.068, 0.0219, 0.1085, 0.032]], sombre, 3.6);
   for (const s of [-1, 1]) { a.long([[0.06, 0.0232, 0.0765, 0.0675], [-0.155, 0.0232, 0.0765, 0.0675]], tole, 3).boite(0.0024, 0.0045, 0.19, acier, s * 0.0222, 0.0835, -0.05).boite(0.0022, 0.0245, 0.055, sombre, s * 0.0214, 0.048, 0.02).boite(0.0022, 0.004, 0.05, acier, s * 0.0222, 0.0545, -0.135); for (const [y, z] of [[0.098, 0.05], [0.045, 0.052], [0.045, -0.018], [0.098, -0.15], [0.045, -0.15]]) a.rivet(s * 0.0218, y, z, 0.0028); }
   a.boite(0.0016, 0.021, 0.056, noir, 0.0222, 0.0785, -0.075).boite(0.003, 0.0235, 0.0028, acier, 0.0232, 0.0785, -0.105).tube(0.0035, 0.0035, 0.03, 0.024, acier, 0.05, 0.0235, 14).vis(-0.0225, 0.05, 0.027, 0.0055).grave('MP44  fxo 45', 0.052, -0.0222, 0.0655, -0.09, -Math.PI / 2);
   a.boite(0.004, 0.006, 0.016, acier, -0.0235, 0.048, 0.012, 0.5); // sélecteur
-  // garde-main ajouré
-  a.long([[-0.17, 0.0225, 0.082, 0.036], [-0.26, 0.0235, 0.08, 0.036], [-0.33, 0.0212, 0.078, 0.041], [-0.338, 0.0185, 0.075, 0.045]], tole, 3.2); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) a.boite(0.0022, 0.0062, 0.0165, noir, s * 0.0229, 0.0665, -0.187 - i * 0.0245).boite(0.0016, 0.0016, 0.0185, acier, s * 0.0234, 0.0706, -0.187 - i * 0.0245); for (let i = 0; i < 14; i++) a.long([[-0.18 - i * 0.0105, 0.0236, 0.05, 0.0345], [-0.1835 - i * 0.0105, 0.0236, 0.05, 0.0345]], sombre, 3.2);
-  // organes de visée
-  a.boite(0.0055, 0.052, 0.011, sombre, 0, 0.1, -0.4435).boite(0.018, 0.018, 0.012, sombre, 0, 0.072, -0.44).pose(new THREE.TorusGeometry(0.0115, 0.0016, 8, 24), sombre, 0, 0.138, -0.447).boite(0.0014, 0.014, 0.003, noir, 0, 0.133, -0.447).vis(0.0092, 0.072, -0.44, 0.003);
+  // garde-main : une seule tôle pliée, lisse, bordée à l'avant
+  a.long([[-0.17, 0.0222, 0.083, 0.035], [-0.182, 0.0234, 0.084, 0.034], [-0.3, 0.0226, 0.082, 0.036], [-0.322, 0.0212, 0.08, 0.039], [-0.33, 0.0192, 0.078, 0.042]], tole, 3.2).long([[-0.316, 0.0222, 0.0815, 0.0378], [-0.3225, 0.0218, 0.081, 0.0385]], sombre, 3.2); for (const s of [-1, 1]) { a.boite(0.0022, 0.0045, 0.118, acier, s * 0.0229, 0.0545, -0.246); for (let i = 0; i < 4; i++) a.boite(0.002, 0.0052, 0.02, noir, s * 0.0226, 0.0715, -0.2 - i * 0.03); a.rivet(s * 0.0232, 0.043, -0.186, 0.0024); }
+  // guidon : embase serrée sur le canon, pied en triangle, tunnel
+  a.tube(0.0132, 0.0132, -0.408, -0.436, sombre, 0.062, 0, 24); { const f = new THREE.Shape([[-0.409, 0.07], [-0.4355, 0.07], [-0.434, 0.127], [-0.4225, 0.127]].map(([z, y]) => new THREE.Vector2(-z, y))); a.pose(fini(new THREE.ExtrudeGeometry(f, { depth: 0.006, bevelEnabled: true, bevelSize: 0.0009, bevelThickness: 0.0009, bevelSegments: 1 }).rotateY(Math.PI / 2).translate(-0.003, 0, 0), undefined, 0.4), sombre, 0, 0, 0); } a.tube(0.0118, 0.0118, -0.4205, -0.4365, sombre, 0.1355, 0, 26, 0.0101).boite(0.0015, 0.0125, 0.0024, noir, 0, 0.1315, -0.429).vis(0.0128, 0.062, -0.422, 0.0032);
   a.boite(0.018, 0.012, 0.045, sombre, 0, 0.113, -0.075).boite(0.0145, 0.0022, 0.05, acier, 0, 0.1205, -0.082, 0.05).boite(0.006, 0.013, 0.004, sombre, -0.006, 0.127, -0.06).boite(0.006, 0.013, 0.004, sombre, 0.006, 0.127, -0.06); for (const s of [-1, 1]) a.tube(0.0032, 0.0032, -0.078, -0.084, acier, 0.1185, s * 0.0108, 12); for (let i = 0; i < 7; i++) a.boite(0.008, 0.0004, 0.0008, noir, 0, 0.1222 - i * 0.0003, -0.066 - i * 0.0052, 0.05);
   // poignée bakélite quadrillée, pontet, crosse en noyer
   a.poignee([[0.012, 0.0135, 0.024, -0.018], [-0.03, 0.0138, 0.02, -0.019], [-0.07, 0.0145, 0.021, -0.02], [-0.095, 0.0155, 0.0245, -0.021]], bois, 0, 0.026, 0.02, -0.22).pontet(0.032, -0.036, 0.0285, 0.056, sombre).detente(0.031, -0.032); for (const s of [-1, 1]) a.vis(s * 0.0145, -0.012, 0.028, 0.004);
@@ -173,7 +174,7 @@ function stg44() {
   a.long([[-0.071, 0.0162, 0.045, -0.002], [-0.139, 0.0162, 0.045, -0.002]], tole, 5).boite(0.036, 0.004, 0.0715, sombre, 0, 0.0, -0.105).tube(0.0065, 0.0065, -0.098, -0.112, sombre, 0.022, -0.0185, 14); // puits du chargeur, poussoir
   a.piece('chargeur', 0, 0.02, -0.105); for (let i = 0; i < 9; i++) { const t = i * 0.0636, y = -0.012 - i * 0.0236, z = -i * i * 0.00075; a.boite(0.0204, 0.0272, 0.0505, tole, 0, y, z, t); for (const s of [-1, 1]) a.boite(0.0016, 0.0262, 0.0048, acier, s * 0.0103, y, z - 0.0115, t).boite(0.0016, 0.0262, 0.0048, acier, s * 0.0103, y, z + 0.0095, t); } a.boite(0.0245, 0.006, 0.057, sombre, 0, -0.214, -0.056, 0.54).cartouche(laiton, cuivre, 0, 0.004, -0.002, 0.044, 0.0054);
   a.piece('culasse', -0.021, 0.078, 0.0).tube(0.0055, 0.0055, 0.006, -0.006, acier, 0).pose(rond(0.0058, 0.0046, 0.026), acier, -0.013, 0, 0, 0, 0, Math.PI / 2).pose(new THREE.SphereGeometry(0.0062, 14, 8), acier, -0.027, 0, 0).boite(0.0014, 0.019, 0.055, acier, 0.0428, -0.001, -0.02);
-  a.fixe(); return a.fini([0, 0.062, -0.52], [0.026, 0.078, -0.02]);
+  a.fixe(); return a.fini([0, 0.062, -0.5], [0.026, 0.078, -0.02]);
 }
 
 /** Winchester 1897 « trench gun » : chien apparent, pompe cannelée, manchon perforé, tenon de baïonnette. */

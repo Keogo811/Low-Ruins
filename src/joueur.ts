@@ -70,7 +70,7 @@ export class Joueur {
 
   /** Esquive dans une direction du clavier (droite, arrière). */
   esquiver(ax: number, az: number) {
-    if (this.reposElan > 0 || this.pris || !this.auSol) return false; const s = Math.sin(this.lacet), c = Math.cos(this.lacet); this.dirElan.set(ax * c + az * s, 0, -ax * s + az * c); this.elan = 0.19; this.reposElan = 0.8; this.accroupi = false; this.vFlexion -= 0.75; this.vCoupY -= ax * 0.35; this.vCoup += az * 0.35; this.bruit = Math.max(this.bruit, 0.4); this.essouffle = Math.min(1, this.essouffle + 0.07); return true;
+    if (this.reposElan > 0 || this.pris || !this.auSol) return false; const s = Math.sin(this.lacet), c = Math.cos(this.lacet); this.dirElan.set(ax * c + az * s, 0, -ax * s + az * c); this.elan = 0.25; this.reposElan = 0.8; this.accroupi = false; this.vFlexion -= 0.75; this.vCoupY -= ax * 0.35; this.vCoup += az * 0.35; this.bruit = Math.max(this.bruit, 0.4); this.essouffle = Math.min(1, this.essouffle + 0.07); return true;
   }
   /** Encaisse un coup venu de (dx, dz) : il recule, la tête part, l'arme aussi. */
   heurter(dx: number, dz: number, f: number) {
@@ -86,7 +86,7 @@ export class Joueur {
     const vx = ((ax * c + az * s) / n) * vit, vz = ((-ax * s + az * c) / n) * vit;
     const acc = 1 - Math.exp(-dt * (this.auSol ? 8.5 : 1.8));
     this.v.x += (vx - this.v.x) * acc; this.v.z += (vz - this.v.z) * acc;
-    if (this.elan > 0) { this.elan -= dt; const e = 13 * (0.45 + 0.55 * Math.min(1, this.elan / 0.1)); this.v.x = this.dirElan.x * e; this.v.z = this.dirElan.z * e; }
+    if (this.elan > 0) { this.elan -= dt; const e = 15.5 * (0.45 + 0.55 * Math.min(1, this.elan / 0.1)); this.v.x = this.dirElan.x * e; this.v.z = this.dirElan.z * e; }
     if (k('Space') && this.auSol) { if (this.accroupi) this.accroupi = false; else { this.v.y = 5.1; this.auSol = false; this.vFlexion = 0.6; } this.touches.delete('Space'); }
     this.v.y -= 13.5 * dt;
     this.p.addScaledVector(this.v, dt);

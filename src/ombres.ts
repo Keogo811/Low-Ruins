@@ -164,7 +164,7 @@ export class Ombres {
       if (o.perte < 1.3 && o.etat !== 'flaque' && !o.irreelle) this.cachee_ = false;
       const perdu = o.perte > 1.3, ds = Math.hypot(o.su.x - o.p.x, o.su.z - o.p.z), vers = perdu ? Math.atan2(o.su.x - o.p.x, o.su.z - o.p.z) + (ds < 3 ? Math.sin(t * 0.7 + o.graine) * 3 : Math.sin(t * 0.9 + o.graine) * 0.5) : Math.atan2(dx, dz);
       if (o.brule > 0) { o.brule -= dt; o.pv -= dt * 0.75; this.ev.feu(o); if (o.pv <= 0) { o.vivante = false; o.mort = 0.001; this.ev.mort(o); continue; } }
-      if (o.irreelle && (d < 3.2 || o.chrono < -5)) { this.trace(o); o.vivante = false; o.mort = 1; o.bug = 0; continue; }
+      if (o.irreelle && (d < 2.3 || o.chrono < -5)) { this.trace(o); o.vivante = false; o.mort = 1; o.bug = 0; continue; }
       const vue = d > 0.1 ? -(dx * regard.x + dz * regard.z) / d : 1; // 1 : le joueur regarde droit dessus
       o.chrono -= dt; o.recul -= dt; o.bug -= dt;
       trouble = Math.max(trouble, (1 - d / 16) * (o.bug > 0 ? 1 : 0.35) * (o.etat === 'cache' || o.etat === 'flaque' ? 0 : 1));
@@ -302,6 +302,8 @@ export class Ombres {
     const a = o.p.clone(), b = new THREE.Vector3(); a.y += 0.6; for (let k = 1; k <= force; k++) { b.set(o.p.x + dx * k, a.y, o.p.z + dz * k); if (this.couvert(a, b)) { l = Math.max(0.4, k - 1); o.pv = 0; break; } }
     o.vers.set(o.p.x + dx * l, 0, o.p.z + dz * l); o.vers.y = hauteur(o.vers.x, o.vers.z); o.duree = o.chrono = 0.25 + l * 0.075;
   }
+  /** Un géant ne vole pas : il vacille, recule, et finit par se défaire. */
+  ebranler(o: Ombre, n: number) { if (o.etat === 'mue') { o.etat = 'geant'; o.v = 0; } if (!this.toucher(o, n)) { o.recul = 2.6; o.bug = 0.3; } }
   achever(o: Ombre) { o.etat = 'rampe'; o.rusee = true; o.vivante = false; o.mort = 0.001; o.centre.copy(o.p); this.ev.mort(o); }
 
   toucher(o: Ombre, n = 1) {
