@@ -1,6 +1,7 @@
 // Un seul nuage de points pour tous les effets : poussière, encre, étincelles, eau, fumée, braises.
 import * as THREE from 'three';
 import { BRUME } from './ciel';
+import { hauteur } from './monde';
 
 const MAX = 2600;
 export interface Jet { n: number; couleur: string; taille: number; vie: number; vitesse: number; etale?: number; dir?: THREE.Vector3; poids?: number; frein?: number; rayon?: number; eclat?: number }
@@ -42,5 +43,23 @@ export class Particules {
       this.don[i * 2] = this.t0[i] * (0.35 + 0.65 * a); this.don[i * 2 + 1] = Math.min(1, a * 2.2);
     }
     const g = this.points.geometry; for (const n of ['position', 'couleur', 'don']) g.attributes[n].needsUpdate = true;
+  }
+}
+
+/** Vraies douilles, qui roulent et tintent. */
+export class Douilles {
+  objet: THREE.InstancedMesh; surChoc: (p: THREE.Vector3, force: number) => void = () => {};
+  private d = Array.from({ length: 30 }, () => ({ p: new THREE.Vector3(0, -99, 0), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3(), n: 9 })); private i = 0;
+  constructor() { this.objet = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0048, 0.0052, 0.025, 6), new THREE.MeshLambertMaterial({ color: '#d2a24c', emissive: '#4a3208', flatShading: true }), 30); this.objet.frustumCulled = false; }
+  jeter(p: THREE.Vector3, v: THREE.Vector3) { const d = this.d[this.i = (this.i + 1) % 30]; d.p.copy(p); d.v.copy(v); d.w.set(Math.random() * 30, Math.random() * 30, Math.random() * 30); d.n = 0; }
+  avancer(dt: number) {
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1);
+    this.d.forEach((d, i) => {
+      if (d.n < 6 && d.p.y > -90) {
+        d.v.y -= 9.8 * dt; d.p.addScaledVector(d.v, dt); d.r.x += d.w.x * dt; d.r.y += d.w.y * dt; d.r.z += d.w.z * dt; const y = hauteur(d.p.x, d.p.z) + 0.006;
+        if (d.p.y < y) { d.p.y = y; if (d.n < 3) this.surChoc(d.p, 1 / (d.n + 1)); d.n++; d.v.y = Math.abs(d.v.y) * 0.36; d.v.x *= 0.55; d.v.z *= 0.55; d.w.multiplyScalar(0.5); if (d.n >= 6) d.r.set(Math.PI / 2, 0, d.r.z); }
+      }
+      this.objet.setMatrixAt(i, M.compose(d.p, Q.setFromEuler(d.r), S));
+    }); this.objet.instanceMatrix.needsUpdate = true;
   }
 }

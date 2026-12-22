@@ -45,15 +45,20 @@ const bond: Corps = [[0, 0.8, -0.2], [0, 0.92, 0.02], [0, 1.02, 0.26], [0, 1.08,
 /** Bras en croix : l'image par défaut d'un modèle cassé. */
 const croix: Corps = [[0, 0.92, 0], [0, 1.18, 0], [0, 1.42, 0], [0, 1.56, 0], [0, 1.72, 0], [-0.5, 1.42, 0], [0.5, 1.42, 0], [-0.85, 1.42, 0], [0.85, 1.42, 0], [-0.1, 0.48, 0], [0.1, 0.48, 0], [-0.1, 0.02, 0], [0.1, 0.02, 0]];
 
-type Etat = 'court' | 'rampe' | 'fige' | 'guette' | 'cache' | 'mur' | 'saute' | 'mue' | 'geant';
+type Etat = 'court' | 'rampe' | 'fige' | 'cache' | 'mur' | 'saute' | 'mue' | 'geant' | 'traque' | 'flaque';
 export interface Ombre {
   vivante: boolean; mort: number; pv: number; etat: Etat; p: THREE.Vector3; q: THREE.Quaternion; corps: THREE.Vector3[];
   cap: number; v: number; chrono: number; duree: number; phase: number; graine: number; taille: number; recul: number;
   bug: number; typeBug: number; image: number; rythme: number;
   de: THREE.Vector3; vers: THREE.Vector3; mur?: Perchoir; planque?: Obstacle; apres: Etat;
   tete: THREE.Vector3; centre: THREE.Vector3; ech: number;
+  /** Hallucination : elle ne blesse pas et s'efface de près. */
+  irreelle: boolean;
+  /** A déjà fait la morte. */
+  rusee: boolean;
+  colle: number;
 }
-export interface Evenements { mort(o: Ombre): void; pas(o: Ombre): void; bond(o: Ombre): void; mue(o: Ombre): void; surprise(o: Ombre): void }
+export interface Evenements { mort(o: Ombre): void; pas(o: Ombre): void; bond(o: Ombre): void; mue(o: Ombre): void; surprise(o: Ombre): void; nuque(o: Ombre): void }
 
 const H = new THREE.Vector3(0, 1, 0);
 
@@ -62,7 +67,12 @@ export class Ombres {
   liste: Ombre[] = [];
   /** Intensité du dérèglement perçu par le joueur, 0 à 1. */
   trouble = 0;
-  ev: Evenements = { mort() {}, pas() {}, bond() {}, mue() {}, surprise() {} };
+  ev: Evenements = { mort() {}, pas() {}, bond() {}, mue() {}, surprise() {}, nuque() {} };
+  /** Peur du joueur : elles la sentent, et accélèrent. */
+  peur = 0;
+  /** Le joueur retient son souffle sans bouger : elles le perdent. */
+  silence = false;
+  private piste = new THREE.Vector3();
   private fantomes: { p: THREE.Vector3; h: number; vie: number; v: number }[] = [];
   private membres: THREE.InstancedMesh; private tetes: THREE.InstancedMesh; private yeux: THREE.InstancedMesh;
   private sol: THREE.InstancedMesh[] = []; private aura: THREE.InstancedMesh[] = [];
@@ -79,7 +89,7 @@ export class Ombres {
     for (const m of [this.membres, this.tetes, this.yeux, ...this.sol, ...this.aura]) { m.frustumCulled = false; m.count = 0; this.groupe.add(m); }
   }
 
-  get vivantes() { let n = 0; for (const o of this.liste) if (o.vivante && o.etat !== 'cache') n++; return n; }
+  get vivantes() { let n = 0; for (const o of this.liste) if (o.vivante && o.etat !== 'cache' && o.etat !== 'flaque' && o.etat !== 'traque' && !o.irreelle) n++; return n; }
 
   naitre(x: number, z: number, etat: Etat = 'court'): Ombre | undefined {
     if (this.liste.length >= MAX) return;
@@ -87,7 +97,7 @@ export class Ombres {
       vivante: true, mort: 0, pv: 1, etat, p: new THREE.Vector3(x, hauteur(x, z), z), q: new THREE.Quaternion(), corps: debout(0, 0).map((c) => new THREE.Vector3(...c)),
       cap: 0, v: 0, chrono: Math.random() * 0.5, duree: 1, phase: Math.random() * 9, graine: Math.random() * 100, taille: 0.95 + Math.random() * 0.25, recul: 0,
       bug: 0, typeBug: 0, image: -1, rythme: 7 + Math.random() * 7, de: new THREE.Vector3(), vers: new THREE.Vector3(), apres: 'court',
-      tete: new THREE.Vector3(x, 1.7, z), centre: new THREE.Vector3(x, 1, z), ech: 1,
+      tete: new THREE.Vector3(x, 1.7, z), centre: new THREE.Vector3(x, 1, z), ech: 1, irreelle: false, rusee: Math.random() > 0.3, colle: 0,
     };
     this.liste.push(o); return o;
   }
@@ -118,14 +128,19 @@ export class Ombres {
 
   /** Renvoie les dégâts infligés au joueur. `regard` : direction de la caméra. */
   avancer(dt: number, t: number, j: THREE.Vector3, regard: THREE.Vector3): number {
-    let degats = 0; const abri = j.z < SEUIL_NEF; let trouble = 0;
+    let degats = 0; const abri = j.z < SEUIL_NEF, vit = 1.14 + this.peur * 0.3; let trouble = 0; if (!this.silence) this.piste.copy(j);
     for (const o of this.liste) {
       if (!o.vivante) { o.mort += dt * (o.ech > 1.6 ? 1 : 1.9); continue; }
-      const dx = j.x - o.p.x, dz = j.z - o.p.z, d = Math.hypot(dx, dz), vers = Math.atan2(dx, dz);
+      const dx = j.x - o.p.x, dz = j.z - o.p.z, d = Math.hypot(dx, dz), perdu = this.silence && d > 1.4, vers = perdu ? Math.atan2(this.piste.x - o.p.x, this.piste.z - o.p.z) + Math.sin(t * 0.9 + o.graine) * 2 : Math.atan2(dx, dz);
+      if (o.irreelle && (d < 3.2 || o.chrono < -5)) { this.trace(o); o.vivante = false; o.mort = 1; o.bug = 0; continue; }
       const vue = d > 0.1 ? -(dx * regard.x + dz * regard.z) / d : 1; // 1 : le joueur regarde droit dessus
       o.chrono -= dt; o.recul -= dt; o.bug -= dt;
-      trouble = Math.max(trouble, (1 - d / 16) * (o.bug > 0 ? 1 : 0.35) * (o.etat === 'cache' ? 0 : 1));
-      if (o.bug < -0.4 && Math.random() < dt * (o.etat === 'cache' ? 0 : 0.95)) { o.bug = 0.08 + Math.random() * 0.4; o.typeBug = Math.floor(Math.random() * 6); }
+      trouble = Math.max(trouble, (1 - d / 16) * (o.bug > 0 ? 1 : 0.35) * (o.etat === 'cache' || o.etat === 'flaque' ? 0 : 1));
+      if (o.bug < -0.4 && Math.random() < dt * (o.etat === 'cache' || o.etat === 'flaque' ? 0 : 1.7)) {
+        o.bug = 0.07 + Math.random() * 0.45; o.typeBug = Math.floor(Math.random() * 8);
+        if (o.typeBug === 6) for (let k = 0; k < 4; k++) { const q = o.p.clone(); this.trace(o); o.p.x += (Math.random() - 0.5) * 3.4; o.p.z += (Math.random() - 0.5) * 3.4; if (k === 3) o.p.copy(q); } // elle est à quatre endroits
+        if (o.typeBug === 7 && d > 7 && o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'traque' && o.ech < 1.5) { this.trace(o); const a = (Math.random() - 0.5) * 1.8; o.p.x = j.x - Math.sin(vers + a) * d * 0.85; o.p.z = j.z - Math.cos(vers + a) * d * 0.85; } // image suivante, autre place
+      }
       const fuite = o.recul > 0 || abri; let avance = 0, cap = o.cap;
 
       switch (o.etat) {
@@ -133,6 +148,7 @@ export class Ombres {
           const r = o.etat === 'rampe';
           if (o.chrono < 0) {
             const h = Math.random();
+            if (h < 0.05 && d > 9 && vue < 0.2) { o.etat = 'traque'; o.chrono = 0; break; }
             if (h < 0.12 && d > 3) { o.etat = 'fige'; o.apres = r ? 'rampe' : 'court'; o.chrono = 0.2 + Math.random() * 0.8; }
             else if (h < 0.24 && d > 6) { this.trace(o); o.p.x += (Math.random() - 0.5) * 6; o.p.z += (Math.random() - 0.5) * 6; o.chrono = 0.06; } // saute une image
             else if (h < 0.36) { o.etat = r ? 'court' : 'rampe'; o.chrono = 0.4 + Math.random(); }
@@ -141,22 +157,31 @@ export class Ombres {
               const m = this.perchoirs.find((q) => Math.hypot(q.p.x - o.p.x, q.p.z - o.p.z) < 10 && !this.liste.some((a) => a.mur === q));
               if (m) { o.mur = m; const c = m.p.clone(); c.y += Math.random() * m.haut; this.sauter(o, c, 0.7, 'mur'); break; }
             }
-            if (o.etat !== 'fige') { o.cap = vers + (Math.random() - 0.5) * (d > 5 ? 2.4 : 0.6); o.v = (r ? 7.5 : 5.5) + Math.random() * 5; o.chrono = 0.09 + Math.random() * 0.32; }
+            if (o.etat !== 'fige') { o.cap = vers + (Math.random() - 0.5) * (d > 5 ? 2.9 : 0.7); o.v = ((r ? 7.8 : 5.8) + Math.random() * 6.4) * vit * (perdu ? 0.35 : 1); o.chrono = 0.06 + Math.random() * 0.27; }
           }
           avance = o.v; cap = o.cap; break;
         }
+        case 'traque': { // dans ton dos, elle marche dans tes pas ; regardée, elle joue les statues
+          o.rythme = 9;
+          if (vue > 0.45) { o.v = 0; o.colle = 0; o.chrono += dt * 2; if (o.chrono > 1.6 || d < 4.5) { this.ev.surprise(o); o.chrono = 0; if (d < 9 && Math.random() < 0.6) { const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.3, 0, j.z - Math.cos(vers) * 1.3); v.y = hauteur(v.x, v.z); this.sauter(o, v, 0.45, 'rampe'); } else { this.trace(o); o.etat = 'rampe'; o.recul = 1.4; } } }
+          else { o.v = d > 2.4 ? Math.min(7.5, 2.4 + d * 0.45) * vit : 0; avance = o.v; o.cap = cap = vers; if (d < 2.6) { if (!o.colle) this.ev.nuque(o); o.colle += dt; if (o.colle > 3.2) { o.colle = 0; o.etat = 'rampe'; o.chrono = 0; } } }
+          break;
+        }
+        case 'flaque': // morte, vraiment ?
+          if (o.chrono < 0 && d > 2 && (d < 9 || o.chrono < -4)) { o.etat = 'rampe'; o.pv = 1; o.bug = 0.4; o.typeBug = 3; this.ev.surprise(o); if (d < 9) { const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.4, 0, j.z - Math.cos(vers) * 1.4); v.y = hauteur(v.x, v.z); this.sauter(o, v, 0.55, 'rampe'); } }
+          break;
         case 'fige': if (o.chrono < 0) o.etat = o.apres; break;
         case 'cache': {
           const b = o.planque!, a = Math.atan2(b.x - j.x, b.z - j.z), r = (b.r ?? Math.max(b.dx!, b.dz!)) + 0.35;
           // elle ne bouge que si on ne la regarde pas ; sinon elle penche à peine la tête
           const c = a + (vue > 0.8 ? 0.5 : 0) * Math.sign(Math.sin(o.graine));
           const tx = b.x + Math.sin(c) * r, tz = b.z + Math.cos(c) * r, k = 1 - Math.exp(-dt * (vue > 0.8 ? 1.2 : 6)); o.p.x += (tx - o.p.x) * k; o.p.z += (tz - o.p.z) * k; cap = vers; o.cap = vers;
-          if (d < 5.5 || (d < 14 && vue < -0.2) || o.chrono < 0) { o.planque = undefined; this.ev.surprise(o); o.bug = 0.3; o.typeBug = 1; const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.6, 0, j.z - Math.cos(vers) * 1.6); v.y = hauteur(v.x, v.z); if (d < 13) this.sauter(o, v, 0.5 + d * 0.03, 'rampe'); else o.etat = 'rampe'; }
+          if ((!perdu && d < 4.6) || (!perdu && d < 13 && vue < -0.1) || o.chrono < 0) { o.planque = undefined; this.ev.surprise(o); o.bug = 0.3; o.typeBug = 1; const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.6, 0, j.z - Math.cos(vers) * 1.6); v.y = hauteur(v.x, v.z); if (d < 13) this.sauter(o, v, 0.5 + d * 0.03, 'rampe'); else o.etat = 'rampe'; }
           break;
         }
         case 'mur': {
           const m = o.mur!; if (Math.random() < dt * 2.2) o.p.y = Math.max(m.p.y, Math.min(m.p.y + m.haut, o.p.y + (Math.random() - 0.6) * 1.3)), o.phase += 1.5;
-          if ((d < 11 && Math.random() < dt * 1.5) || o.chrono < 0) { o.mur = undefined; const c = new THREE.Vector3(j.x - Math.sin(vers) * Math.min(d * 0.5, 2), 0, j.z - Math.cos(vers) * Math.min(d * 0.5, 2)); if (d > 16) { c.x = o.p.x + Math.sin(vers) * 5; c.z = o.p.z + Math.cos(vers) * 5; } c.y = hauteur(c.x, c.z); this.sauter(o, c, 0.6 + Math.min(d, 16) * 0.03, 'rampe'); }
+          if ((!perdu && d < 12 && Math.random() < dt * (vue < 0.3 ? 3 : 0.8)) || o.chrono < 0) { o.mur = undefined; const c = new THREE.Vector3(j.x - Math.sin(vers) * Math.min(d * 0.5, 2), 0, j.z - Math.cos(vers) * Math.min(d * 0.5, 2)); if (d > 16) { c.x = o.p.x + Math.sin(vers) * 5; c.z = o.p.z + Math.cos(vers) * 5; } c.y = hauteur(c.x, c.z); this.sauter(o, c, 0.6 + Math.min(d, 16) * 0.03, 'rampe'); }
           break;
         }
         case 'saute': {
@@ -166,19 +191,19 @@ export class Ombres {
         }
         case 'mue': cap = o.cap = vers; if (o.chrono < 0) { o.etat = 'geant'; o.v = 0; } break;
         case 'geant': { // une lenteur de colosse, coupée d'à-coups
-          const dif = Math.atan2(Math.sin(vers - o.cap), Math.cos(vers - o.cap)); o.cap += Math.max(-1, Math.min(1, dif)) * dt * 1.6; avance = 3.1 * (0.35 + Math.abs(Math.sin(o.phase))); cap = o.cap;
+          const dif = Math.atan2(Math.sin(vers - o.cap), Math.cos(vers - o.cap)); o.cap += Math.max(-1, Math.min(1, dif)) * dt * 1.6; avance = 3.5 * (perdu ? 0.4 : 1) * (0.35 + Math.abs(Math.sin(o.phase))); cap = o.cap;
           const a = Math.floor(o.phase / Math.PI); o.phase += dt * 2.7; if (Math.floor(o.phase / Math.PI) > a) this.ev.pas(o); break;
         }
       }
       const cible = o.etat === 'mue' ? 1 + 2.5 * (1 - o.chrono / o.duree) : o.etat === 'geant' ? 3.5 : 1; o.ech = o.etat === 'mue' || o.etat === 'geant' ? cible : o.ech;
       if (o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'cache') {
-        if (fuite) { cap = vers + Math.PI; avance = o.etat === 'geant' ? 2 : 9; }
+        if (fuite && o.etat !== 'flaque') { cap = vers + Math.PI; avance = o.etat === 'geant' ? 2 : 9.5; }
         o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5;
       }
       if (o.etat !== 'mur' && o.etat !== 'saute') o.p.y = hauteur(o.p.x, o.p.z);
       if (abri && d > 40) { o.vivante = false; o.mort = 1; }
       const portee = 1.15 * (o.etat === 'geant' ? 2.3 : 1);
-      if (!fuite && d < portee && Math.abs(j.y - o.p.y) < 2 && o.etat !== 'mue' && o.etat !== 'cache') { degats += o.etat === 'geant' ? 3 : 1; o.recul = 0.9; }
+      if (!fuite && !perdu && !o.irreelle && d < portee && Math.abs(j.y - o.p.y) < 2 && o.etat !== 'mue' && o.etat !== 'cache' && o.etat !== 'flaque' && o.etat !== 'traque') { degats += o.etat === 'geant' ? 3 : 1; o.recul = 0.9; }
       this.poser(o, t, cap, j);
     }
     this.trouble += (Math.max(0, trouble) - this.trouble) * Math.min(1, dt * 7);
@@ -194,14 +219,15 @@ export class Ombres {
     const image = Math.floor(t * o.rythme); if (image === o.image) return; o.image = image;
     const h = () => Math.random() - 0.5, tb = o.bug > 0 ? o.typeBug : -1;
     if (tb === 0) return; // image figée : le corps glisse sans bouger
+    if (o.etat === 'flaque') return;
     const c = o.v > 0.1 ? 1 : 0.15, ph = o.phase * 2;
     let g: Corps;
     switch (o.etat) {
       case 'rampe': g = quatre(ph, 1); break; case 'mur': g = quatre(o.phase, 0.5); break; case 'cache': g = accroupi; break; case 'saute': g = bond; break;
-      case 'mue': g = debout(0, 0, 1.2); break; case 'geant': g = debout(o.phase, 0.75, 1.75); break; case 'fige': g = o.apres === 'rampe' ? quatre(0, 0) : debout(0, 0.1); break; default: g = debout(ph, c);
+      case 'mue': g = debout(0, 0, 1.2); break; case 'traque': g = o.v > 0 ? debout(ph * 0.7, 0.8, 1.3) : croix; break; case 'geant': g = debout(o.phase, 0.75, 1.75); break; case 'fige': g = o.apres === 'rampe' ? quatre(0, 0) : debout(0, 0.1); break; default: g = debout(ph, c);
     }
     if (tb === 1) g = croix;
-    const trem = o.etat === 'cache' ? 0.015 : o.etat === 'mue' ? 0.3 : 0.1;
+    const trem = o.etat === 'cache' ? 0.015 : o.etat === 'traque' ? (o.v > 0 ? 0.05 : 0.01) : o.etat === 'mue' ? 0.3 : 0.1;
     o.corps.forEach((v, i) => { const p = g[i], k = tb === 2 ? 0.2 : 0.7; v.x += (p[0] + h() * trem - v.x) * k; v.y += (p[1] + h() * trem - v.y) * k; v.z += (p[2] + h() * trem - v.z) * k; });
     if (tb === 3) o.corps[5 + Math.floor(Math.random() * 8)].set(h() * 5, 0.5 + Math.random() * 3.5, h() * 5); // un sommet part à l'infini
     if (tb === 4) { this.trace(o); o.corps[4].set(h() * 0.5, o.corps[3].y - 0.25, h() * 0.5); } // tête à l'envers
@@ -214,7 +240,7 @@ export class Ombres {
   viser(o: THREE.Vector3, d: THREE.Vector3, max: number) {
     let mieux: Ombre | null = null, dist = max; const r = new THREE.Ray(o, d), a = new THREE.Vector3(), s = new THREE.Vector3();
     for (const e of this.liste) {
-      if (!e.vivante) continue; const g = e.taille * e.ech;
+      if (!e.vivante || e.etat === 'flaque') continue; const g = e.taille * e.ech;
       if (r.distanceSqToSegment(e.centre, e.tete, s, a) > (0.36 * g) ** 2) continue;
       const l = s.distanceTo(o); if (l < dist) { dist = l; mieux = e; }
     }
@@ -222,6 +248,8 @@ export class Ombres {
   }
 
   toucher(o: Ombre) {
+    if (o.irreelle) { this.trace(o); o.vivante = false; o.mort = 1; return false; }
+    if (!o.rusee && o.ech < 1.5) { o.rusee = true; o.etat = 'flaque'; o.mur = undefined; o.p.y = hauteur(o.p.x, o.p.z); o.chrono = 2.5 + Math.random() * 4; this.ev.mort(o); return true; } // elle fait la morte
     o.pv--; o.bug = 0.35; o.typeBug = 3; if (o.pv > 0) return false;
     o.vivante = false; o.mort = 0.001; this.ev.mort(o);
     if (o.ech > 2) for (let i = 0; i < 4; i++) { const n = this.naitre(o.p.x + (Math.random() - 0.5) * 3, o.p.z + (Math.random() - 0.5) * 3, 'rampe'); if (n) n.recul = 0.8; } // le géant se défait en petites ombres
@@ -234,6 +262,9 @@ export class Ombres {
     const ns = new Array(VARIANTES).fill(0), na = new Array(VARIANTES).fill(0);
     for (const o of this.liste) {
       const h = (k: number) => { const s = Math.sin(o.graine + k * 12.98 + image * 78.23) * 43758.5; return s - Math.floor(s) - 0.5; };
+      if (o.etat === 'flaque') { // il ne reste qu'un gribouillage par terre… qui tremble encore
+        const v = (((image >> 2) + Math.floor(o.graine)) % VARIANTES + VARIANTES) % VARIANTES; va.set(o.p.x, o.p.y + 0.09, o.p.z); M.compose(va, new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, o.graine, 'YXZ')), S.set(2.6, 2.1, 1)); this.sol[v].setMatrixAt(ns[v]++, M); o.centre.copy(o.p); o.tete.copy(o.p); continue;
+      }
       const e = o.taille * o.ech, f = 1 - o.mort, c = o.corps, maigre = o.ech > 1.5 ? 0.62 : 1;
       base.compose(o.p, o.q, S.set(e, e * (o.mort ? f * f : 1), e));
       const mb = (a: THREE.Vector3, b: THREE.Vector3, r: number) => {

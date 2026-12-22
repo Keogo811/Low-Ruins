@@ -23,14 +23,15 @@
   #viseur { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #dfe7e8; opacity: 0; box-shadow: 0 0 3px #000; }
   #munitions { position: fixed; right: 34px; bottom: 28px; font-size: 22px; letter-spacing: 3px; opacity: 0; text-shadow: 0 0 5px #000; }
   body[data-etat=jeu] #munitions { opacity: .7; }
-  #menu { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 26px; padding: 7vh 7vw; }
+  #menu { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; justify-content: safe end; align-items: flex-start; gap: 20px; padding: 5vh 6vw; overflow: auto; }
   body[data-etat=menu] #menu, body[data-etat=pause] #menu, body[data-etat=credits] #menu { display: flex; }
   #menu { background: linear-gradient(90deg, rgba(6, 10, 16, .82), rgba(6, 10, 16, .35) 45%, transparent 70%); }
-  h1 { margin: 0; font-weight: 400; font-size: clamp(34px, 5vw, 64px); line-height: 1.05; }
+  h1 { margin: 0; font-weight: 400; font-size: clamp(32px, 4.6vw, 58px); line-height: 1.05; }
   button { font: inherit; font-size: 21px; color: #0c1218; background: #cfd8da; border: 0; padding: 13px 30px; cursor: pointer; }
   button:hover { background: #fff; } button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #c8323a; outline-offset: 3px; }
   dl { display: grid; grid-template-columns: auto auto; gap: 5px 20px; margin: 0; font-size: 16px; } dt { color: #a9b8bf; } dd { margin: 0; }
-  label { display: grid; grid-template-columns: 90px 190px; align-items: center; font-size: 16px; color: #a9b8bf; margin-bottom: 6px; } input { accent-color: #cfd8da; justify-self: start; width: 100%; } input[type=checkbox] { width: 18px; height: 18px; } select { font: inherit; font-size: 15px; color: #d3dadc; background: #16202a; border: 1px solid #566872; padding: 4px 6px; }
+  label { display: grid; grid-template-columns: 100px 190px; align-items: center; font-size: 16px; color: #a9b8bf; margin-bottom: 6px; } input { accent-color: #cfd8da; justify-self: start; width: 100%; } input[type=checkbox] { width: 18px; height: 18px; } select { font: inherit; font-size: 15px; color: #d3dadc; background: #16202a; border: 1px solid #566872; padding: 4px 6px; }
+  #menu p { margin: 8px 0 0; max-width: 320px; font-size: 14px; line-height: 1.4; color: #a9b8bf; }
   #charge { position: fixed; inset: 0; display: grid; place-items: center; z-index: 6; font-size: 20px; } body[data-etat] #charge { display: none; }
   #erreur { position: fixed; top: 0; left: 0; right: 0; z-index: 9; background: #7a1218; color: #fff; padding: 12px 18px; font-size: 16px; }
 </style>
@@ -49,7 +50,10 @@
     <dt>Marcher</dt><dd>ZQSD ou flèches</dd>
     <dt>Courir, sauter</dt><dd>Maj, Espace</dd>
     <dt>Tirer, viser</dt><dd>Clic gauche, clic droit</dd>
-    <dt>Recharger</dt><dd>R</dd>
+    <dt>Recharger, désenrayer</dt><dd>R</dd>
+    <dt>Regarder derrière soi</dt><dd>E (maintenir)</dd>
+    <dt>Retenir son souffle</dt><dd>F (maintenir)</dd>
+    <dt>Lampe, inspecter l’arme</dt><dd>L, T</dd>
     <dt>Passer une scène</dt><dd>Entrée</dd>
     <dt>Pause</dt><dd>Échap</dd>
   </dl>
@@ -58,6 +62,8 @@
     <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></label>
     <label>Image <select id="finesse"><option value="360">Gros pixels</option><option value="480" selected>Rétro</option><option value="720">Nette</option></select></label>
     <label>Invincible <input id="invincible" type="checkbox"></label>
+    <label>Effets doux <input id="doux" type="checkbox"></label>
+    <p>Horreur : sursauts, sons forts et flashs. « Effets doux » les réduit. Casque conseillé.</p>
   </div>
 </div>
 <div id="charge">Le monde se fige…</div>
