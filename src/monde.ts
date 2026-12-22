@@ -5,7 +5,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { sculpter, mailler, type NomPose } from './sculpture';
 import { BRUME } from './ciel';
 import { paliers, SORTIE } from './retro';
-import { geoTete, geoCheveux, visage, type Coiffure } from './perso';
+import { geoCrane, geoCheveux, teteCauchemar, type Coiffure } from './perso';
 
 export function creerAlea(g: number) {
   return () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -18,6 +18,7 @@ export const dansEau = (z: number) => z < -134 && z > -238;
 
 /** Relief : la plaine, puis un ravin, puis une mer sans fond apparent. */
 export function hauteur(x: number, z: number) {
+  if (z > 400) return 0; // salle d'essai
   const ax = Math.abs(x), loin = Math.min(1, Math.max(0, (ax - 14) / 60)), mer = fenetre(z, -120, -134, -238, -250), ravin = fenetre(z, -12, -34, -96, -114);
   const pente = Math.min(1, Math.max(0, (ax - 15) / 24));
   const h = Math.sin(x * 0.11 + z * 0.05) * 0.16 + Math.sin(z * 0.13 - x * 0.07) * 0.14 + loin * (Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.037) * 3.2 + 1.8)
@@ -65,6 +66,11 @@ function pierre(couleur: string, cendre: number, plat: boolean, map?: THREE.Text
   return m;
 }
 
+/** Enseignes et fenêtres allumées : gardées pour une future zone. */
+const ZONE_NEON: boolean = false;
+
+interface Tete { p: THREE.Vector3; q: THREE.Quaternion; base: THREE.Quaternion; e: THREE.Vector3; n: NomPose; i: number }
+
 export class Monde {
   groupe = new THREE.Group();
   obstacles: Obstacle[] = [];
@@ -75,7 +81,11 @@ export class Monde {
   private morceaux: THREE.BufferGeometry[] = [];
   private os: THREE.BufferGeometry[] = [];
   private poussiere!: THREE.Points;
-  private lots: { tous: THREE.Matrix4[]; pres: THREE.InstancedMesh; loin: THREE.InstancedMesh }[] = [];
+  private tetes: { im: THREE.InstancedMesh; l: Tete[] }[] = [];
+  private colosses: { t: THREE.Group; a: number }[] = [];
+  /** La pierre qui tourne : position et force. */
+  surPierre: (p: THREE.Vector3, force: number) => void = () => {};
+  private lots: { n: NomPose; cible: THREE.InstancedMesh; tous: THREE.Matrix4[]; pres: THREE.InstancedMesh; loin: THREE.InstancedMesh }[] = [];
   private dernierTri = new THREE.Vector3(1e9, 0, 0);
 
   constructor(private alea: () => number) {
@@ -104,6 +114,8 @@ export class Monde {
     this.miroirsPlantes();
     this.lointain();
     this.creerPoussiere();
+    this.lumieres();
+    this.pluie();
   }
 
   private r(a: number, b: number) { return a + this.alea() * (b - a); }
@@ -312,6 +324,8 @@ export class Monde {
     } as ConstructorParameters<typeof Reflector>[1]);
     this.eau.rotation.x = -Math.PI / 2; this.eau.position.set(0, EAU, -186); this.groupe.add(this.eau);
   }
+  /** Le reflet de l'eau ne doit pas se rendre lui-même dans le miroir. */
+  masquerEau(cache: boolean, etat = true) { const v = this.eau.visible; this.eau.visible = cache ? false : etat; return v; }
   /** Rides sous les pas : force 0 à 1. */
   rider(x: number, z: number, force: number) { (this.eau.material as THREE.ShaderMaterial).uniforms.uC.value.set(x, z, force); }
 
@@ -405,21 +419,16 @@ export class Monde {
 
   private statues() {
     const coiffes: Record<NomPose, Coiffure> = { implorant: 'longs', priant: 'soeur', protecteur: 'courts', fuyard: 'longs', accable: 'courts', pieta: 'longs' };
-    const crane = geoTete(), habiller = (fin: number) => {
-      const s = sculpter(fin), r = {} as Record<NomPose, THREE.BufferGeometry>;
-      for (const n of Object.keys(s) as NomPose[]) {
-        const corps = s[n].geo.toNonIndexed(); corps.deleteAttribute('normal'); corps.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(corps.attributes.position.count * 2).map((_, i) => (i & 1 ? 0.98 : 0.02)), 2));
-        const l = [corps];
-        s[n].tetes.forEach((m, i) => { const c = crane.clone(); c.deleteAttribute('normal'); l.push(c.applyMatrix4(m), geoCheveux(i ? 'courts' : coiffes[n]).applyMatrix4(m)); });
-        r[n] = mergeGeometries(l); r[n].computeVertexNormals();
-      }
-      return r;
-    };
-    const poses = habiller(0.036), loin = habiller(0.075);
+    const fins = sculpter(0.036), gros = sculpter(0.075), nu = (g: THREE.BufferGeometry) => { const n = g.toNonIndexed(); n.deleteAttribute('normal'); n.computeVertexNormals(); return n; };
+    const poses = {} as Record<NomPose, THREE.BufferGeometry>, loin = {} as Record<NomPose, THREE.BufferGeometry>; for (const n of Object.keys(fins) as NomPose[]) { poses[n] = nu(fins[n].geo); loin[n] = nu(gros[n].geo); }
+    // têtes lisses, sans visage : elles se tournent dès qu'on ne les regarde plus
+    const tetes = {} as Record<Coiffure, THREE.BufferGeometry>; for (const c of ['longs', 'courts', 'soeur'] as Coiffure[]) { const l = [geoCrane(), geoCheveux(c)].map((g) => { const p = new THREE.BufferGeometry(); p.setAttribute('position', g.attributes.position); return p; }); tetes[c] = mergeGeometries(l); tetes[c].computeVertexNormals(); }
+    const colosses: { n: NomPose; m: THREE.Matrix4 }[] = [];
     const place: Record<NomPose, THREE.Matrix4[]> = { implorant: [], priant: [], protecteur: [], fuyard: [], accable: [], pieta: [] };
     const mettre = (n: NomPose, x: number, z: number, ry: number, s = 1, enfoui = 0.03, pench = 0) => {
       const y = hauteur(x, z) - enfoui * s;
-      place[n].push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(pench, ry, pench * 0.6, 'YXZ')), new THREE.Vector3(s, s, s)));
+      const mat4 = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(pench, ry, pench * 0.6, 'YXZ')), new THREE.Vector3(s, s, s));
+      if (s > 3) colosses.push({ n, m: mat4 }); else place[n].push(mat4);
       if (s < 3) this.obstacles.push({ x, z, r: 0.36 * s, bas: y, haut: y + 1.7 * s });
       else this.obstacles.push({ x, z, r: 0.3 * s, bas: -9, haut: 99 });
     };
@@ -446,24 +455,33 @@ export class Monde {
     mettre('priant', 34, -222, O + 0.7, 26, 0.2, 0.05);
     mettre('implorant', -40, -262, O + 0.35, 30, 0.5, 0.08);
 
-    const mat = pierre('#cbc8bf', 0.22, true, visage({ clos: true, trait: '#5f6266', fissure: true }));
+    const mat = pierre('#c3c4bc', 0.22, true);
     for (const n of Object.keys(place) as NomPose[]) {
       const couche = (g: THREE.BufferGeometry, ombre: boolean) => {
         const im = new THREE.InstancedMesh(g, mat, place[n].length);
         im.castShadow = ombre; im.receiveShadow = true; im.frustumCulled = false; this.groupe.add(im);
         return im;
       };
-      const lot = { tous: place[n], pres: couche(poses[n], true), loin: couche(loin[n], false) };
-      this.lots.push(lot);
       // les balles se contentent de la version allégée, jamais affichée
-      const cible = new THREE.InstancedMesh(loin[n], mat, place[n].length);
-      place[n].forEach((m, i) => cible.setMatrixAt(i, m));
+      const cible = new THREE.InstancedMesh(loin[n], mat, place[n].length); place[n].forEach((m, i) => cible.setMatrixAt(i, m));
+      this.lots.push({ n, cible, tous: place[n], pres: couche(poses[n], true), loin: couche(loin[n], false) });
       this.solides.push(cible);
     }
 
+    // les têtes
+    const parCoiffe: Record<string, Tete[]> = { longs: [], courts: [], soeur: [] };
+    for (const n of Object.keys(place) as NomPose[]) place[n].forEach((m, i) => fins[n].tetes.forEach((h, k) => { const M = m.clone().multiply(h), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3(); M.decompose(p, q, e); parCoiffe[k ? 'courts' : coiffes[n]].push({ p, q, e, base: q.clone(), n, i }); }));
+    for (const c of Object.keys(parCoiffe) as Coiffure[]) { const im = new THREE.InstancedMesh(tetes[c], mat, parCoiffe[c].length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; parCoiffe[c].forEach((t, i) => im.setMatrixAt(i, new THREE.Matrix4().compose(t.p, t.q, t.e))); this.groupe.add(im); this.tetes.push({ im, l: parCoiffe[c] }); }
+    // les colosses : sourire figé, tête qui suit le joueur
+    const noir = new THREE.MeshBasicMaterial({ color: '#020304' }), email = new THREE.MeshLambertMaterial({ color: '#e9e3cd', emissive: '#7d7a6a', flatShading: true });
+    colosses.forEach(({ n, m }, i) => {
+      const c = new THREE.Mesh(poses[n], mat); c.applyMatrix4(m); c.castShadow = true; this.groupe.add(c); this.solides.push(c);
+      const T = teteCauchemar(mat, noir, email), M = m.clone().multiply(fins[n].tetes[0]); M.decompose(T.position, T.quaternion, T.scale); T.scale.multiplyScalar(1.4); T.position.y += T.scale.y * 0.07; void i; T.traverse((o) => { o.castShadow = true; }); this.groupe.add(T); this.colosses.push({ t: T, a: 0 });
+    });
+
     // Sur l'autel, une enfant de pierre et le ruban : seule couleur chaude du monde
     const y = 0.68;
-    const st = new THREE.Mesh(poses.priant, mat);
+    const st = new THREE.Mesh(poses.priant, mat), ta = new THREE.Mesh(tetes.soeur, mat); ta.applyMatrix4(fins.priant.tetes[0]); st.add(ta);
     st.position.set(RUBAN.x, y, RUBAN.z - 2); st.scale.setScalar(0.68); st.castShadow = true;
     this.groupe.add(st);
     this.obstacles.push({ x: st.position.x, z: st.position.z, r: 0.4, bas: 0, haut: 3 });
@@ -551,7 +569,89 @@ export class Monde {
     }
   }
 
-  avancer(dt: number, t: number, j: THREE.Vector3) {
+  /** Têtes : seulement quand le joueur regarde ailleurs. */
+  private tourner(dt: number, j: THREE.Vector3, regard: THREE.Vector3) {
+    const m = new THREE.Matrix4(), v = new THREE.Vector3(), haut = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+    for (const l of this.tetes) { let touche = false; l.l.forEach((h, i) => {
+      v.subVectors(j, h.p); const d = v.length(); if (d > 34 || d < 0.6) return;
+      if (-(v.x * regard.x + v.z * regard.z) / d > 0.5) return; // sous les yeux du joueur, pierre
+      q.setFromRotationMatrix(m.lookAt(j, h.p, haut)); const a = h.q.angleTo(q); if (a < 0.12) return;
+      h.q.copy(q); l.im.setMatrixAt(i, m.compose(h.p, h.q, h.e)); touche = true; if (a > 0.7 && d < 9) this.surPierre(h.p, 1 - d / 9);
+    }); if (touche) l.im.instanceMatrix.needsUpdate = true; }
+    for (const c of this.colosses) { // ceux-là ne se cachent même pas
+      v.subVectors(j, c.t.position); const d = v.length(); if (d > 260) continue; q.setFromRotationMatrix(m.lookAt(j, c.t.position, haut)); const a = c.t.quaternion.angleTo(q), pas = Math.min(a, dt * (0.12 + Math.min(0.5, a)));
+      if (a > 0.02) { c.t.quaternion.rotateTowards(q, pas); c.a += pas; if (c.a > 0.3) { c.a = 0; this.surPierre(c.t.position, Math.max(0.15, 1.1 - d / 120)); } }
+    }
+  }
+
+  /** Le décor coupe-t-il la vue entre deux points ? Sert à se cacher. */
+  couvert(a: THREE.Vector3, b: THREE.Vector3) {
+    const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz; if (L < 0.5) return false;
+    for (const o of this.obstacles) {
+      const t = o.r ?? Math.hypot(o.dx!, o.dz!), u = ((o.x - a.x) * dx + (o.z - a.z) * dz) / L; if (u < 0 || u > 1) continue;
+      const px = a.x + dx * u - o.x, pz = a.z + dz * u - o.z, y = a.y + (b.y - a.y) * u; if (px * px + pz * pz > t * t || y > o.haut || y < o.bas) continue;
+      if (o.r !== undefined) return true;
+      const c = Math.cos(o.lacet!), s = Math.sin(o.lacet!), ax = a.x - o.x, az = a.z - o.z, lx = ax * c - az * s, lz = ax * s + az * c, vx = dx * c - dz * s, vz = dx * s + dz * c; let t0 = 0, t1 = 1;
+      for (const [p, v, d] of [[lx, vx, o.dx!], [lz, vz, o.dz!]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(p) > d) t0 = 2; continue; } const m = (-d - p) / v, n = (d - p) / v; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); }
+      if (t0 < t1) return true;
+    }
+    return false;
+  }
+
+  /** Une statue proche, hors du regard, qui va se révéler fausse. */
+  statueProche(j: THREE.Vector3, min: number, max: number) { const l = this.tetes.flatMap((t) => t.l).filter((h) => { const d = Math.hypot(h.p.x - j.x, h.p.z - j.z); return d > min && d < max && h.n !== 'pieta'; }); return l[Math.floor(Math.random() * l.length)]; }
+  /** Réduit une statue en poussière. */
+  briser(h: Tete) {
+    const nul = new THREE.Matrix4().makeScale(0, 0, 0); for (const t of this.tetes) { const i = t.l.indexOf(h); if (i >= 0) { h.e.set(0, 0, 0); t.im.setMatrixAt(i, nul); t.im.instanceMatrix.needsUpdate = true; } }
+    const lot = this.lots.find((l) => l.n === h.n)!, m = lot.tous[h.i], x = m.elements[12], z = m.elements[14]; lot.tous[h.i] = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(x, -50, z); lot.cible.setMatrixAt(h.i, lot.tous[h.i]); this.dernierTri.set(1e9, 0, 0);
+    const o = this.obstacles.findIndex((q) => q.r !== undefined && Math.hypot(q.x - x, q.z - z) < 0.05); if (o >= 0) this.obstacles.splice(o, 1); return new THREE.Vector3(x, hauteur(x, z), z);
+  }
+
+  private neons: { m: THREE.MeshBasicMaterial; p: THREE.Vector3; mots: THREE.Texture[]; base: number; i: number; vu: boolean }[] = [];
+  private lampes: { p: THREE.Vector3; m: THREE.MeshBasicMaterial; k: number }[] = [];
+  private foyers: THREE.PointLight[] = [];
+  /** Enseignes encore allumées, lampadaires malades, fenêtres habitées par personne. */
+  private lumieres() {
+    const ecrit = (mot: string, c: string) => { const k = document.createElement('canvas'), x = k.getContext('2d')!; k.width = 512; k.height = 96; x.font = '700 66px "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.letterSpacing = '9px'; x.strokeStyle = c; x.lineWidth = 9; x.globalAlpha = 0.3; x.strokeText(mot, 256, 50, 480); x.globalAlpha = 1; x.lineWidth = 3.4; x.strokeText(mot, 256, 50, 480); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const poser = (mots: string[], x: number, y: number, z: number, l: number, ry: number, rz: number, c = '#ff4a38') => {
+      const m = new THREE.MeshBasicMaterial({ map: ecrit(mots[0], c), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, blending: THREE.AdditiveBlending }), o = new THREE.Mesh(new THREE.PlaneGeometry(l, l * 0.1875), m); o.position.set(x, y, z); o.rotation.set(0, ry, rz, 'YXZ'); this.groupe.add(o); this.neons.push({ m, p: o.position, mots: [m.map!, ...mots.slice(1).map((w) => ecrit(w, c))], base: 2.2, i: 0, vu: false });
+    };
+if (ZONE_NEON) { poser(['HÔTEL DE LA MER', 'ELLE T’A MENTI'], -19, 13.6, 57, 17, 0.62, 0.04); poser(['NE LÈVE PAS LES YEUX', 'IL TE VOIT'], 0.8, 9.6, 27.2, 15, 0, -0.05); poser(['PHARMACIE', 'OÙ ES-TU'], 27, 8, 40, 11, -0.7, 0.03, '#35e0c4'); poser(['OUVERT', 'DERRIÈRE'], -12.5, 4.6, 84, 5, 0.75, 0.1); poser(['SOURIS', 'SOURIS SOURIS'], 21, 17, 77, 12, -0.6, -0.06); }
+    // lampadaires
+    const metal = pierre('#4c5455', 0.1, true);
+    for (const [x, z, pe] of [[-6.2, 98, 0.06], [6.4, 82, -0.05], [-6.4, 60, 0.1], [6.3, 39, -0.13], [-6, 8, 0.05], [6.2, -126, 0.1], [-6.4, -168, -0.12], [6.6, -214, 0.08], [-7.2, -246, 0.03]]) {
+      const y = hauteur(x, z), g = new THREE.Group(), s = -Math.sign(x), m = new THREE.MeshBasicMaterial({ color: '#cfe6c8', fog: false }); g.position.set(x, y, z); g.rotation.z = pe;
+      const o = (q: THREE.BufferGeometry, k: THREE.Material, a: number, b: number, r = 0) => { const n = new THREE.Mesh(q, k); n.position.set(a, b, 0); n.rotation.z = r; n.castShadow = k !== m; g.add(n); return n; };
+      o(new THREE.CylinderGeometry(0.06, 0.1, 6.4, 6), metal, 0, 3.2); o(new THREE.CylinderGeometry(0.045, 0.05, 1.7, 5), metal, s * 0.75, 6.45, s * -1.35); o(new THREE.BoxGeometry(0.75, 0.13, 0.3), metal, s * 1.65, 6.6); const a = o(new THREE.BoxGeometry(0.6, 0.05, 0.22), m, s * 1.65, 6.52); g.updateWorldMatrix(true, true); this.lampes.push({ p: a.getWorldPosition(new THREE.Vector3()), m, k: this.alea() * 9 }); this.groupe.add(g); this.obstacles.push({ x, z, r: 0.16, bas: -9, haut: 99 });
+    }
+    for (let i = 0; i < 3; i++) { const l = new THREE.PointLight('#c9f0cf', 0, 17, 1.25); this.foyers.push(l); this.groupe.add(l); }
+    if (!ZONE_NEON) return;
+    // fenêtres
+    const f: THREE.BufferGeometry[] = []; for (let i = 0; i < 150; i++) { const a = this.r(-1.9, 1.9), R = this.r(78, 175), x = Math.sin(a) * R, z = 40 - Math.cos(a) * R * 0.55; if (Math.abs(x) < 34) continue; const n = Math.floor(this.r(1, 6)), y = Math.floor(this.r(1, 11)) * 3.4 + 2; for (let k = 0; k < n; k++) f.push(new THREE.PlaneGeometry(1.3, 1.5).toNonIndexed().translate(k * 2.1, 0, 0).rotateY(Math.atan2(-x, 40 - z)).translate(x, y, z)); }
+    this.groupe.add(new THREE.Mesh(mergeGeometries(f), new THREE.MeshBasicMaterial({ color: '#9aa35a', fog: true, side: THREE.DoubleSide })));
+  }
+  private eclairer(dt: number, t: number, j: THREE.Vector3, regard: THREE.Vector3, peur: number) {
+    for (const n of this.neons) {
+      const s = Math.sin(t * 13.7 + n.p.x) * Math.sin(t * 5.1 + n.p.z) * Math.sin(t * 1.3 + n.p.x); n.m.color.setScalar(s > 0.42 ? 0.12 : n.base * (0.85 + 0.15 * Math.sin(t * 60)));
+      const vu = -((j.x - n.p.x) * regard.x + (j.z - n.p.z) * regard.z) > 0; if (n.vu && !vu && Math.random() < 0.35 + peur * 0.6) { n.i = 1 - n.i; n.m.map = n.mots[n.i]; } n.vu = vu; // l'enseigne change dans ton dos
+    }
+    const l = [...this.lampes].sort((a, b) => a.p.distanceToSquared(j) - b.p.distanceToSquared(j));
+    this.lampes.forEach((q) => { const s = Math.sin(t * 9 + q.k) + Math.sin(t * 23.7 + q.k * 3) + Math.sin(t * 2.3 + q.k * 7), on = s > 1.55 - (1 - peur) * 0.2 ? 0.06 : 1; q.m.color.setRGB(1.7 * on, 2.1 * on, 1.6 * on); q.m.userData.on = on; });
+    this.foyers.forEach((f, i) => { const q = l[i]; f.position.copy(q.p).y -= 0.3; f.intensity = 34 * (q.m.userData.on as number); }); void dt;
+  }
+
+  private gouttes!: THREE.LineSegments; private uPluie = { value: 0 };
+  /** Une pluie fine et oblique, seulement en ville et dans la vallée. */
+  private pluie() {
+    const n = 900, p = new Float32Array(n * 6), k = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = this.r(-16, 16), y = this.r(0, 16), z = this.r(-16, 16); p.set([x, y, z, x, y, z], i * 6); k.set([0, 1], i * 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('bout', new THREE.BufferAttribute(k, 1));
+    this.gouttes = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: this.uPluie, uC: { value: new THREE.Vector3() }, uA: { value: 1 } },
+      vertexShader: 'attribute float bout; uniform float uT; uniform vec3 uC; varying float vA; void main(){ vec3 q=position; q.y-=uT*15.; q.x+=uT*1.6; q=mod(q-uC+vec3(16.,4.,16.),vec3(32.,16.,32.))-vec3(16.,4.,16.)+uC; q+=bout*vec3(-.05,.46,0.); vA=smoothstep(16.,4.,length(q.xz-uC.xz))*(1.-bout*.7); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }',
+      fragmentShader: 'varying float vA; uniform float uA; void main(){ gl_FragColor=vec4(.42,.62,.62,vA*.30*uA); }' })); this.gouttes.frustumCulled = false; this.groupe.add(this.gouttes);
+  }
+
+  avancer(dt: number, t: number, j: THREE.Vector3, regard: THREE.Vector3, peur: number) {
+    this.tourner(dt, j, regard); this.eclairer(dt, t, j, regard, peur); this.uPluie.value = t; const mp = (this.gouttes.material as THREE.ShaderMaterial).uniforms; (mp.uC.value as THREE.Vector3).copy(j); mp.uA.value = Math.min(1, Math.max(0, (j.z + 118) / 14));
     this.trier(j); this.horizon.position.z = j.z * 0.82; (this.eau.material as THREE.ShaderMaterial).uniforms.uT.value = t; this.eau.visible = j.z < -40;
     const a = this.poussiere.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < a.count; i++) {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { SORTIE } from './retro';
 
 /** Couleur de la brume : le sol, les ruines et l'horizon s'y rejoignent. */
-export const BRUME = new THREE.Color('#33475a');
+export const BRUME = new THREE.Color('#1f4146');
 /** Direction de l'œil dans le ciel, vue du joueur. */
 export const DIR_OEIL = new THREE.Vector3(0.1, 0.42, -1).normalize();
 
@@ -105,6 +105,7 @@ export class Ciel {
             float v=fbm(p*1.5+uT*.03);
             c=vec3(.008,.011,.02)+vec3(.05,.035,.05)*v*smoothstep(.36,.1,th);
           }
+          c*=vec3(.60,.86,.82);
           float hz=smoothstep(.27,-.01,d.y+.03*(fbm(d.xz*5.)-.5));
           c=mix(c,uBrume,hz);
           c+=(h21(gl_FragCoord.xy+fract(uT))-.5)/200.;
@@ -147,7 +148,7 @@ export class Ciel {
           c+=vec3(.5,.6,.66)*smoothstep(.05,.02,length(n.xy-vec2(.22,-.26)))*.4;
           c+=vec3(.16,.22,.27)*pow(1.-n.z,3.)*step(.0,n.y+.4);
           c=mix(vec3(.012,.018,.03),c,smoothstep(.0,.42,n.z));
-          c=mix(c,uBrume,.08);
+          c*=.86; c=mix(c,uBrume,.10);
           gl_FragColor=vec4(c,1.);
           ${SORTIE}
         }`,
