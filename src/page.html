@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 1</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1016; color: #d3dadc; font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #encre, #voile, #vignette { pointer-events: none; position: fixed; inset: 0; }
+  #vignette { background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(4, 8, 14, .62) 100%); }
+  /* bandes de cinéma */
+  body::before, body::after { content: ""; position: fixed; left: 0; right: 0; height: 0; background: #05080c; z-index: 3; transition: height 1.6s ease; pointer-events: none; }
+  body::before { top: 0; } body::after { bottom: 0; }
+  body[data-etat=intro]::before, body[data-etat=intro]::after, body[data-etat=fin]::before, body[data-etat=fin]::after { height: 11vh; }
+  #voile { background: #0b1016; opacity: 1; transition: opacity 2.5s ease; z-index: 2; }
+  body[data-etat] #voile { opacity: 0; }
+  body[data-etat=mort] #voile { background: #7d8689; opacity: .82; transition: opacity 3.4s ease-in; }
+  body[data-etat=credits] #voile { opacity: .8; }
+  #texte { position: fixed; left: 0; right: 0; bottom: 14.5vh; padding: 0 8vw; text-align: center; font-size: clamp(18px, 2.1vw, 28px); opacity: 0; transition: opacity 1.1s ease; text-shadow: 0 1px 10px #000, 0 0 2px #000; z-index: 4; pointer-events: none; }
+  #texte.visible { opacity: 1; }
+  #viseur { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #dfe7e8; opacity: 0; box-shadow: 0 0 3px #000; }
+  #munitions { position: fixed; right: 34px; bottom: 28px; font-size: 22px; letter-spacing: 3px; opacity: 0; text-shadow: 0 0 5px #000; }
+  body[data-etat=jeu] #viseur { opacity: .75; } body[data-etat=jeu] #munitions { opacity: .7; }
+  #menu { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 26px; padding: 7vh 7vw; }
+  body[data-etat=menu] #menu, body[data-etat=pause] #menu, body[data-etat=credits] #menu { display: flex; }
+  #menu { background: linear-gradient(90deg, rgba(6, 10, 16, .82), rgba(6, 10, 16, .35) 45%, transparent 70%); }
+  h1 { margin: 0; font-weight: 400; font-size: clamp(34px, 5vw, 64px); line-height: 1.05; }
+  button { font: inherit; font-size: 21px; color: #0c1218; background: #cfd8da; border: 0; padding: 13px 30px; cursor: pointer; }
+  button:hover { background: #fff; } button:focus-visible, input:focus-visible { outline: 2px solid #c8323a; outline-offset: 3px; }
+  dl { display: grid; grid-template-columns: auto auto; gap: 5px 20px; margin: 0; font-size: 16px; } dt { color: #a9b8bf; } dd { margin: 0; }
+  label { display: grid; grid-template-columns: 90px 190px; align-items: center; font-size: 16px; color: #a9b8bf; margin-bottom: 6px; } input { accent-color: #cfd8da; }
+  #charge { position: fixed; inset: 0; display: grid; place-items: center; z-index: 6; font-size: 20px; } body[data-etat] #charge { display: none; }
+  #erreur { position: fixed; top: 0; left: 0; right: 0; z-index: 9; background: #7a1218; color: #fff; padding: 12px 18px; font-size: 16px; }
+</style>
+</head>
+<body>
+<canvas id="vue"></canvas>
+<div id="vignette"></div>
+<canvas id="encre"></canvas>
+<div id="voile"></div>
+<div id="viseur"></div>
+<div id="munitions"></div>
+<div id="texte" role="status"></div>
+<div id="menu">
+  <h1>Prototype 1</h1>
+  <button id="jouer">Commencer</button>
+  <dl>
+    <dt>Marcher</dt><dd>ZQSD ou flèches</dd>
+    <dt>Courir, sauter</dt><dd>Maj, Espace</dd>
+    <dt>Tirer, recharger</dt><dd>Clic gauche, R</dd>
+    <dt>Passer l’introduction</dt><dd>Entrée</dd>
+    <dt>Pause</dt><dd>Échap</dd>
+  </dl>
+  <div>
+    <label>Souris <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+    <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+  </div>
+</div>
+<div id="charge">Le monde se fige…</div>
+<div id="erreur" hidden></div>
+<script>/*JEU*/</script>
+</body>
+</html>
