@@ -195,7 +195,7 @@ export function sculpter(fin: number) {
 export type NomPose = keyof ReturnType<typeof sculpter>;
 
 /** Une main fermée sur une crosse, pour la vue à la première personne. */
-export function sculpterMain() {
+export function sculpterMain(bras = true) {
   const d: Champ = (x, y, z) => {
     let r = os(x, y, z, [0.012, 0, 0.02], [0.008, -0.055, 0.035], 0.03, 0.028);
     for (let i = 0; i < 4; i++) {
@@ -204,7 +204,7 @@ export function sculpterMain() {
       r = fondre(r, os(x, y, z, [0.024, h - 0.002, -0.034], [-0.014, h - 0.004, -0.036], 0.0105, 0.009), 0.006);
     }
     r = fondre(r, os(x, y, z, [-0.012, 0.004, 0.028], [-0.022, 0.022, -0.02], 0.014, 0.01), 0.01);
-    r = fondre(r, os(x, y, z, [0.01, -0.04, 0.045], [0.02, -0.12, 0.3], 0.029, 0.045), 0.03);
+    r = fondre(r, bras ? os(x, y, z, [0.01, -0.04, 0.045], [0.02, -0.12, 0.3], 0.029, 0.045) : os(x, y, z, [0.01, -0.04, 0.045], [0.012, -0.055, 0.085], 0.029, 0.031), 0.03);
     return r;
   };
   return mailler(d, [-0.06, -0.2, -0.07], [0.09, 0.05, 0.36], 0.0085);

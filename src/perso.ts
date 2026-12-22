@@ -1,7 +1,7 @@
 // Personnages à l'ancienne : des pièces à facettes articulées, un visage peint.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { matiere } from './retro';
+import { habillerSoeur, habillerSoldat } from './costumes';
 
 /** Tranche d'un volume : hauteur, demi-largeur, avant, arrière. */
 type Anneau = [y: number, w: number, avant: number, arriere: number];
@@ -180,7 +180,12 @@ export function visage(o: { iris?: string; clos?: boolean; trait?: string; fissu
   return t;
 }
 
-export type Coup = 'pied' | 'crosse' | 'casque' | 'ecrase';
+export type Coup = 'pied' | 'crosse' | 'casque' | 'ecrase' | 'genou' | 'coude' | 'retourne' | 'balayage' | 'epaule' | 'bout';
+/** Pour chaque coup : distance de l'ennemi, hauteur de l'impact, projection en mètres, dégâts. */
+export const EFFETS: Record<Coup, { dist: number; haut: number; force: number; degats: number }> = {
+  pied: { dist: 1.45, haut: 1.05, force: 7, degats: 0.6 }, crosse: { dist: 1.02, haut: 1.45, force: 5, degats: 0.7 }, casque: { dist: 1.02, haut: 1.5, force: 6, degats: 0.6 }, ecrase: { dist: 0.6, haut: 0.15, force: 0, degats: 9 },
+  genou: { dist: 0.86, haut: 1.1, force: 4, degats: 0.8 }, coude: { dist: 0.95, haut: 1.5, force: 5, degats: 0.7 }, retourne: { dist: 1.35, haut: 1.2, force: 9, degats: 0.8 }, balayage: { dist: 1.2, haut: 0.3, force: 2.5, degats: 0.6 }, epaule: { dist: 0.85, haut: 1.3, force: 8, degats: 0.6 }, bout: { dist: 1, haut: 1.2, force: 6, degats: 9 },
+};
 type Posture = Record<string, P>;
 const GARDE: Posture = { b: [0.05, -0.3, 0], t: [0.12, -0.1, 0], h: [0, 0.35, 0], e0: [-0.9, 0, 0.1], c0: [-1.3, 0, 0], e1: [-0.7, 0, -0.15], c1: [-1.5, 0, 0], j0: [0.25, 0, 0.05], g0: [0.35, 0, 0], j1: [-0.45, 0, -0.05], g1: [0.4, 0, 0], o: [0, -0.06, 0] };
 /** Garde, armé, impact, suite, garde. */
@@ -188,6 +193,18 @@ const COUPS: Record<Coup, [number, Posture][]> = {
   pied: [[0, GARDE], [0.24, { ...GARDE, b: [-0.12, 0.35, 0], t: [0.3, -0.2, 0], j0: [-1.95, 0, 0.08], g0: [2.1, 0, 0], p0: [-0.3, 0, 0], j1: [0.1, 0, 0], g1: [0.32, 0, 0], e0: [-0.5, 0, 0.7], e1: [-1.1, 0, -0.4], o: [0, -0.03, -0.05] }], [0.42, { b: [-0.5, 0.75, 0], t: [0.1, -0.35, 0], h: [0.35, -0.3, 0], j0: [-1.35, 0, 0.1], g0: [0.06, 0, 0], p0: [-0.45, 0, 0], j1: [0.42, 0, 0], g1: [0.08, 0, 0], e0: [0.5, 0, 0.75], c0: [-0.7, 0, 0], e1: [-0.9, 0, -0.9], c1: [-0.9, 0, 0], o: [0, 0.02, 0.34] }], [0.62, { b: [-0.42, 0.7, 0], t: [0.15, -0.3, 0], h: [0.3, -0.3, 0], j0: [-1.25, 0, 0.1], g0: [0.3, 0, 0], p0: [-0.4, 0, 0], j1: [0.36, 0, 0], g1: [0.14, 0, 0], e0: [0.35, 0, 0.7], c0: [-0.8, 0, 0], e1: [-0.8, 0, -0.8], c1: [-1, 0, 0], o: [0, 0, 0.34] }], [1, GARDE]],
   crosse: [[0, GARDE], [0.24, { ...GARDE, b: [0, -0.75, 0], t: [-0.05, -0.55, -0.1], h: [0, 0.9, 0], e0: [-2.6, 0, 0.75], c0: [-1.5, 0, 0], e1: [-1.4, 0, -0.1], c1: [-0.3, 0, 0], o: [0, 0.02, -0.08] }], [0.42, { b: [0.25, 0.7, 0], t: [0.35, 0.55, 0.12], h: [0.1, -0.8, 0], e0: [-1.35, 0, -0.75], c0: [-0.35, 0, 0], e1: [0.2, 0, -0.5], c1: [-1.6, 0, 0], j0: [0.55, 0, 0], g0: [0.25, 0, 0], j1: [-0.8, 0, 0], g1: [0.65, 0, 0], o: [0, -0.13, 0.36] }], [0.62, { b: [0.32, 0.95, 0], t: [0.42, 0.7, 0.18], h: [0.1, -0.9, 0], e0: [-0.7, 0, -1.05], c0: [-0.6, 0, 0], e1: [0.3, 0, -0.5], c1: [-1.6, 0, 0], j0: [0.6, 0, 0], g0: [0.25, 0, 0], j1: [-0.85, 0, 0], g1: [0.7, 0, 0], o: [0, -0.16, 0.38] }], [1, GARDE]],
   casque: [[0, GARDE], [0.24, { ...GARDE, b: [-0.15, 0, 0], t: [-0.4, 0, 0], h: [-0.45, 0, 0], e0: [-1.5, 0, 0.15], c0: [-0.75, 0, 0], e1: [-1.55, 0, -0.1], c1: [-0.35, 0, 0], o: [0, 0.03, -0.1] }], [0.42, { b: [0.35, 0, 0], t: [0.62, 0, 0], h: [0.5, 0, 0], e0: [-1.2, 0, 0.3], c0: [-1.7, 0, 0], e1: [-1.3, 0, -0.25], c1: [-1.8, 0, 0], j0: [0.5, 0, 0], g0: [0.3, 0, 0], j1: [-0.8, 0, 0], g1: [0.7, 0, 0], o: [0, -0.12, 0.38] }], [0.6, { b: [0.1, 0, 0], t: [0.1, 0, 0], h: [0.1, 0, 0], e0: [-1.55, 0, 0.1], c0: [-0.12, 0, 0], e1: [-1.55, 0, -0.1], c1: [-0.08, 0, 0], j0: [0.5, 0, 0], g0: [0.3, 0, 0], j1: [-0.7, 0, 0], g1: [0.6, 0, 0], o: [0, -0.1, 0.36] }], [1, GARDE]],
+  // il l'attrape par la nuque et la descend sur son genou
+  genou: [[0, GARDE], [0.24, { ...GARDE, b: [0.12, 0, 0], t: [0.2, 0, 0], e0: [-1.75, 0, 0.12], c0: [-0.35, 0, 0], e1: [-1.75, 0, -0.12], c1: [-0.3, 0, 0], j1: [0.5, 0, 0], g1: [0.5, 0, 0], j0: [-0.2, 0, 0], g0: [0.25, 0, 0], o: [0, -0.04, 0.1] }], [0.42, { b: [-0.2, 0.15, 0], t: [0.5, 0, 0], h: [0.35, 0, 0], e0: [-0.75, 0, 0.2], c0: [-1.65, 0, 0], e1: [-0.75, 0, -0.2], c1: [-1.65, 0, 0], j1: [-1.95, 0, 0.05], g1: [2.15, 0, 0], p1: [0.5, 0, 0], j0: [0.22, 0, 0], g0: [0.06, 0, 0], p0: [0.25, 0, 0], o: [0, 0.06, 0.4] }], [0.6, { b: [-0.1, 0.1, 0], t: [0.35, 0, 0], h: [0.2, 0, 0], e0: [-1.35, 0, 0.1], c0: [-0.3, 0, 0], e1: [-1.4, 0, -0.1], c1: [-0.25, 0, 0], j1: [-1.3, 0, 0.05], g1: [1.5, 0, 0], j0: [0.15, 0, 0], g0: [0.1, 0, 0], o: [0, 0, 0.38] }], [1, GARDE]],
+  // coude en crochet, tout le dos derrière
+  coude: [[0, GARDE], [0.24, { ...GARDE, b: [0, 0.85, 0], t: [-0.05, 0.6, 0.1], h: [0, -0.9, 0], e1: [-1.3, 0, -1.0], c1: [-2.35, 0, 0], e0: [-0.5, 0, 0.3], c0: [-1.7, 0, 0], o: [0, -0.02, -0.06] }], [0.42, { b: [0.15, -0.75, 0], t: [0.18, -0.65, -0.1], h: [0, 0.95, 0], e1: [-1.5, 0.35, 0.35], c1: [-2.45, 0, 0], e0: [0.35, 0, 0.45], c0: [-1.6, 0, 0], j1: [-0.75, 0, 0], g1: [0.6, 0, 0], j0: [0.5, 0, 0], g0: [0.25, 0, 0], o: [0, -0.12, 0.42] }], [0.6, { b: [0.18, -1.05, 0], t: [0.2, -0.8, -0.14], h: [0, 1.2, 0], e1: [-1.35, 0.4, 0.55], c1: [-2.3, 0, 0], e0: [0.4, 0, 0.45], c0: [-1.6, 0, 0], j1: [-0.8, 0, 0], g1: [0.65, 0, 0], j0: [0.55, 0, 0], g0: [0.25, 0, 0], o: [0, -0.14, 0.44] }], [1, GARDE]],
+  // il pivote, et le talon part dans le dos
+  retourne: [[0, GARDE], [0.24, { ...GARDE, b: [0.05, 2.1, 0], t: [0.2, 0.5, 0], h: [0, 0.9, 0], e0: [-0.5, 0, 0.3], c0: [-1.9, 0, 0], e1: [-0.5, 0, -0.3], c1: [-1.9, 0, 0], j0: [-0.9, 0, 0], g0: [1.7, 0, 0], j1: [0.05, 0, 0], g1: [0.35, 0, 0], o: [0, -0.08, 0.05] }], [0.42, { b: [-0.72, 3.14, 0], t: [0.25, 0.3, 0], h: [-0.3, 0.8, 0], e0: [0.4, 0, 0.6], c0: [-1.2, 0, 0], e1: [-0.6, 0, -0.5], c1: [-1.6, 0, 0], j0: [0.88, 0, 0], g0: [0.04, 0, 0], p0: [-0.5, 0, 0], j1: [-0.7, 0, 0], g1: [0.1, 0, 0], o: [0, 0.02, 0.3] }], [0.6, { b: [-0.6, 3.4, 0], t: [0.25, 0.3, 0], h: [-0.2, 0.8, 0], e0: [0.3, 0, 0.6], c0: [-1.3, 0, 0], e1: [-0.6, 0, -0.5], c1: [-1.6, 0, 0], j0: [0.6, 0, 0], g0: [0.5, 0, 0], j1: [-0.6, 0, 0], g1: [0.15, 0, 0], o: [0, 0, 0.28] }], [1, { ...GARDE, b: [0.05, 5.98, 0] }]],
+  // un genou à terre, la jambe fauche tout
+  balayage: [[0, GARDE], [0.24, { ...GARDE, b: [0.15, -1.1, 0], t: [0.35, -0.3, 0], h: [-0.2, 1.1, 0], j1: [-1.75, 0, -0.1], g1: [2.3, 0, 0], j0: [-0.7, 0, 0.5], g0: [1.2, 0, 0], e1: [-0.6, 0, -0.8], c1: [-0.6, 0, 0], e0: [-0.4, 0, 0.8], o: [0, -0.46, 0] }], [0.42, { b: [-0.1, 0.35, 0], t: [0.35, -0.4, 0], h: [-0.1, 0.1, 0], j1: [-1.75, 0, -0.15], g1: [2.35, 0, 0], j0: [-1.42, 0, 0.12], g0: [0.03, 0, 0], p0: [-0.3, 0, 0], e1: [0.5, 0, -0.9], c1: [-0.2, 0, 0], e0: [-0.5, 0, 0.9], c0: [-0.9, 0, 0], o: [0, -0.52, 0.1] }], [0.62, { b: [-0.05, 1.5, 0], t: [0.35, -0.5, 0], h: [-0.1, -1, 0], j1: [-1.75, 0, -0.15], g1: [2.3, 0, 0], j0: [-1.35, 0, 0.3], g0: [0.1, 0, 0], e1: [0.5, 0, -0.9], c1: [-0.2, 0, 0], e0: [-0.5, 0, 0.9], c0: [-0.9, 0, 0], o: [0, -0.48, 0.08] }], [1, GARDE]],
+  // tout le poids dans l'épaule
+  epaule: [[0, GARDE], [0.24, { ...GARDE, b: [0.25, 0.5, 0], t: [0.35, 0.3, 0], h: [-0.4, -0.6, 0], e1: [-0.7, 0, -0.1], c1: [-2.2, 0, 0], e0: [0.3, 0, 0.25], c0: [-1.5, 0, 0], j1: [-0.9, 0, 0], g1: [1.2, 0, 0], j0: [0.5, 0, 0], g0: [0.8, 0, 0], o: [0, -0.2, -0.18] }], [0.42, { b: [0.42, 1.0, 0], t: [0.4, 0.45, 0.1], h: [-0.4, -1.1, 0], e1: [-0.8, 0, -0.25], c1: [-2.3, 0, 0], e0: [0.6, 0, 0.35], c0: [-1.2, 0, 0], j1: [-1.0, 0, 0], g1: [0.7, 0, 0], j0: [0.75, 0, 0], g0: [0.12, 0, 0], p0: [0.5, 0, 0], o: [0, -0.16, 0.56] }], [0.62, { b: [0.36, 1.05, 0], t: [0.35, 0.45, 0.1], h: [-0.3, -1.1, 0], e1: [-1.1, 0, -0.5], c1: [-1.4, 0, 0], e0: [0.6, 0, 0.35], c0: [-1.2, 0, 0], j1: [-0.95, 0, 0], g1: [0.7, 0, 0], j0: [0.7, 0, 0], g0: [0.12, 0, 0], o: [0, -0.15, 0.62] }], [1, GARDE]],
+  // il la tient à bout de bras, le canon contre elle
+  bout: [[0, GARDE], [0.24, { ...GARDE, b: [0.05, -0.35, 0], t: [0.05, -0.15, 0], h: [0.05, 0.45, 0], e1: [-1.6, 0, 0.1], c1: [-0.1, 0, 0], e0: [0.55, 0, 0.12], c0: [-1.95, 0, 0], j1: [-0.55, 0, 0], g1: [0.4, 0, 0], j0: [0.4, 0, 0], g0: [0.2, 0, 0], o: [0, -0.07, 0.14] }], [0.42, { b: [0.05, 0.12, 0], t: [0.08, 0.1, 0], h: [0.1, -0.15, 0], e1: [-1.55, 0, 0.18], c1: [-0.35, 0, 0], e0: [-0.35, 0, 0.05], c0: [-1.2, 0, 0], j1: [-0.6, 0, 0], g1: [0.45, 0, 0], j0: [0.45, 0, 0], g0: [0.15, 0, 0], o: [0, -0.08, 0.24] }], [0.56, { b: [-0.12, -0.25, 0], t: [-0.12, -0.2, 0], h: [0.12, 0.4, 0], e1: [-1.35, 0, -0.5], c1: [-0.2, 0, 0], e0: [-0.9, 0, 0.25], c0: [-1.55, 0, 0], j1: [-0.5, 0, 0], g1: [0.35, 0, 0], j0: [0.5, 0, 0], g0: [0.25, 0, 0], o: [0, -0.04, 0.12] }], [1, GARDE]],
   ecrase: [[0, GARDE], [0.24, { ...GARDE, b: [0.1, 0, 0], t: [0.3, 0, 0], h: [0.4, 0, 0], j0: [-1.7, 0, 0.05], g0: [1.75, 0, 0], j1: [0, 0, 0], g1: [0.15, 0, 0], e0: [-0.3, 0, 0.8], e1: [-0.4, 0, -0.8], o: [0, 0.05, 0] }], [0.42, { b: [0.25, 0, 0], t: [0.5, 0, 0], h: [0.45, 0, 0], j0: [-0.75, 0, 0.02], g0: [0.55, 0, 0], j1: [0.15, 0, 0], g1: [0.75, 0, 0], e0: [0.4, 0, 0.6], c0: [-0.6, 0, 0], e1: [0.3, 0, -0.6], c1: [-0.6, 0, 0], o: [0, -0.17, 0.12] }], [0.66, { b: [0.25, 0, 0], t: [0.55, 0, 0], h: [0.45, 0, 0], j0: [-0.75, 0, 0.02], g0: [0.55, 0, 0], j1: [0.15, 0, 0], g1: [0.75, 0, 0], e0: [0.35, 0, 0.55], c0: [-0.7, 0, 0], e1: [0.3, 0, -0.55], c1: [-0.7, 0, 0], o: [0, -0.17, 0.12] }], [1, GARDE]],
 };
 
@@ -198,8 +215,8 @@ export class Personnage {
   bassin = new THREE.Group(); torse = new THREE.Group(); tete = new THREE.Group();
   epaules: THREE.Group[] = []; coudes: THREE.Group[] = []; mains: THREE.Group[] = [];
   hanches: THREE.Group[] = []; genoux: THREE.Group[] = []; pieds: THREE.Group[] = [];
-  private pans: { g: THREE.Group[]; a: number }[] = [];
-  private k: number;
+private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
+  private k: number; private suivre: (() => void)[] = [];
 
   /** Lueur des lunettes, pour l'éteindre ou la faire battre. */
   lunettes?: THREE.MeshLambertMaterial;
@@ -207,79 +224,15 @@ export class Personnage {
   constructor(private type: 'heros' | 'soeur') {
     const H = type === 'heros';
     this.k = H ? 1 : 0.6;
-    const D = { side: THREE.DoubleSide } as const;
-    const tissu = matiere('#23272b', D), equip = matiere('#14171a', D), plaque = matiere('#343a40'), mat = matiere('#1a1d20'), sangle = matiere('#2b2f33');
-    const peau = matiere('#b8a398'), robe = matiere('#9d978a', D), dentelle = matiere('#b9b3a4', D), cuir = matiere('#5b4b45'), rouge = matiere('#b3202c', { ...D, emissive: '#3a070b' });
-    const mettre = (p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; o.frustumCulled = false; p.add(o); return o; };
     const noeud = (p: THREE.Object3D, x: number, y: number, z: number) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
-    const boite = (l: number, h: number, p: number) => new THREE.BoxGeometry(l, h, p);
-    const corps = H ? tissu : robe;
-
-    this.groupe.scale.setScalar(this.k); this.groupe.add(this.bassin); this.bassin.position.y = 0.95;
-    mettre(this.bassin, volume(H ? [[-0.08, 0.135, 0.1, -0.11], [0.02, 0.14, 0.1, -0.11], [0.12, 0.122, 0.092, -0.096]] : [[-0.08, 0.12, 0.09, -0.1], [0.02, 0.12, 0.09, -0.095], [0.12, 0.09, 0.074, -0.076]], 8), corps);
-    this.torse.position.y = 0.1; this.bassin.add(this.torse);
-    mettre(this.torse, volume(H ? [[0, 0.122, 0.092, -0.096], [0.14, 0.14, 0.105, -0.1], [0.28, 0.172, 0.112, -0.112], [0.38, 0.182, 0.088, -0.102], [0.43, 0.08, 0.058, -0.07]] : [[0, 0.09, 0.074, -0.076], [0.14, 0.104, 0.082, -0.08], [0.28, 0.13, 0.085, -0.088], [0.38, 0.14, 0.07, -0.082], [0.425, 0.06, 0.046, -0.058]], 8), corps);
-    const cou = noeud(this.torse, 0, 0.42, -0.005); this.tete.position.set(0, H ? 0.19 : 0.185, 0.015); cou.add(this.tete);
-
-    if (H) {
-      // gilet porte-plaques, porte-chargeurs, radio, sac
-      mettre(this.torse, volume([[0.075, 0.132, 0.128, -0.128], [0.2, 0.146, 0.142, -0.138], [0.36, 0.118, 0.13, -0.13]], 8), equip);
-      mettre(this.torse, boite(0.2, 0.2, 0.03), mat, 0, 0.26, 0.137, -0.06); for (const x of [-0.078, 0, 0.078]) { mettre(this.torse, boite(0.066, 0.115, 0.042), sangle, x, 0.135, 0.152); mettre(this.torse, boite(0.07, 0.035, 0.048), equip, x, 0.185, 0.153); }
-      for (const y of [0.25, 0.285, 0.32]) mettre(this.torse, boite(0.19, 0.009, 0.006), sangle, 0, y, 0.155 - (y - 0.25) * 0.1);
-      for (const s of [-1, 1]) mettre(this.torse, volume([[0.33, 0.034, 0.1, -0.12], [0.43, 0.032, 0.062, -0.09]], 6), equip, s * 0.092, 0, 0);
-      mettre(this.torse, boite(0.05, 0.1, 0.035), sangle, 0.12, 0.33, 0.11); mettre(this.torse, new THREE.CylinderGeometry(0.004, 0.005, 0.24, 5), mat, 0.135, 0.5, 0.1);
-      mettre(this.torse, volume([[0.03, 0.115, -0.11, -0.2], [0.24, 0.13, -0.11, -0.235], [0.37, 0.1, -0.11, -0.18]], 6), sangle); mettre(this.torse, boite(0.15, 0.07, 0.05), equip, 0, 0.13, -0.235);
-      // ceinture et étui
-      mettre(this.bassin, volume([[0.075, 0.137, 0.112, -0.115], [0.125, 0.137, 0.112, -0.115]], 8), equip); mettre(this.bassin, boite(0.05, 0.035, 0.014), plaque, 0, 0.1, 0.112); for (const [x, z] of [[-0.13, 0.03], [0.13, -0.03], [0.07, -0.115]]) mettre(this.bassin, boite(0.06, 0.09, 0.06), sangle, x, 0.07, z);
-      // cagoule, casque, lunettes, casque audio
-      mettre(cou, membre(-0.09, 0.056, 0.052), equip); const tour = mettre(cou, volume([[-0.02, 0.085, 0.08, -0.085], [0.05, 0.072, 0.075, -0.075]], 8), tissu); tour.scale.set(1, 1, 1);
-      mettre(this.tete, geoCrane(), equip); mettre(this.tete, volume([[-0.115, 0.032, 0.1, 0.02], [-0.06, 0.056, 0.108, 0.01], [-0.03, 0.05, 0.1, 0.02]], 8), mat);
-      mettre(this.tete, volume([[0.012, 0.1, 0.112, -0.128], [0.05, 0.106, 0.116, -0.134], [0.1, 0.094, 0.096, -0.118], [0.138, 0.062, 0.06, -0.082], [0.152, 0.024, 0.02, -0.04]], 12, 0.8), tissu);
-      mettre(this.tete, volume([[-0.035, 0.096, -0.02, -0.122], [0.02, 0.1, -0.01, -0.128]], 10), tissu); mettre(this.tete, boite(0.15, 0.016, 0.03), equip, 0, 0.028, 0.108, 0.25);
-      for (const s of [-1, 1]) { mettre(this.tete, boite(0.012, 0.03, 0.12), equip, s * 0.106, 0.05, -0.012); mettre(this.tete, new THREE.CylinderGeometry(0.033, 0.036, 0.026, 8), mat, s * 0.093, -0.02, -0.004, 0, 0, Math.PI / 2); mettre(this.tete, boite(0.007, 0.1, 0.012), sangle, s * 0.072, -0.07, 0.03, 0.35, 0, s * -0.25); }
-      mettre(this.tete, boite(0.046, 0.04, 0.02), mat, 0, 0.088, 0.108, -0.3); mettre(this.tete, boite(0.026, 0.022, 0.03), sangle, 0, 0.1, 0.12, -0.3);
-      this.lunettes = matiere('#0f3a40', { emissive: '#1f8b93', emissiveIntensity: 0.55 });
-      mettre(this.tete, volume([[-0.034, 0.078, 0.108, 0.02], [0.018, 0.084, 0.112, 0.02]], 10, 0.5), mat); mettre(this.tete, volume([[-0.026, 0.066, 0.1155, 0.05], [0.01, 0.07, 0.1185, 0.05]], 10, 0.5), this.lunettes);
-    } else {
-      mettre(cou, membre(-0.09, 0.034, 0.032), peau); this.tete.scale.setScalar(1.34);
-      mettre(this.tete, geoTete(), matiere('#c4b1a6', { map: visageSoeur() }));
-      mettre(this.tete, cheveuxLisses(0), matiere('#84898b', D)); mettre(this.tete, cheveuxLisses(1), matiere('#a3a8a8', D));
-      // col, noeuds aux épaules, ruban
-      mettre(this.torse, volume([[0.365, 0.125, 0.082, -0.09], [0.4, 0.09, 0.066, -0.076], [0.432, 0.05, 0.045, -0.052]], 9), dentelle); mettre(this.bassin, volume([[0.09, 0.096, 0.08, -0.082], [0.125, 0.093, 0.078, -0.08]], 9), dentelle);
-      const n = (x: number, y: number, z: number, m: THREE.Material, k: number) => { for (const s of [-1, 1]) { mettre(this.torse, meche([0, 0, 0], [s * 0.035 * k, 0.018 * k, 0.012], [s * 0.05 * k, -0.012 * k, 0], 0.018 * k), m, x, y, z); mettre(this.torse, meche([0, 0, 0], [s * 0.014 * k, -0.06 * k, 0.01], [s * 0.02 * k, -0.13 * k, 0], 0.01 * k), m, x, y, z); } };
-      n(-0.13, 0.4, 0.03, dentelle, 0.9); n(0.13, 0.4, 0.03, dentelle, 0.9); n(0, 0.37, 0.09, rouge, 1.2);
+    this.groupe.scale.setScalar(this.k); this.groupe.add(this.bassin); this.bassin.position.y = 0.95; this.torse.position.y = 0.1; this.bassin.add(this.torse);
+    const cou = noeud(this.torse, 0, 0.42, -0.005); this.tete.position.set(0, H ? 0.19 : 0.176, 0.015); cou.add(this.tete);
+    for (const s of [-1, 1]) {
+      const e = noeud(this.torse, s * (H ? 0.182 : 0.142), 0.37, -0.005), c = noeud(e, 0, -0.27, 0), m = noeud(c, 0, -0.245, 0); this.epaules.push(e); this.coudes.push(c); this.mains.push(m);
+      const h = noeud(this.bassin, s * (H ? 0.085 : 0.06), -0.04, 0), g = noeud(h, 0, -0.43, 0), p = noeud(g, 0, -0.42, 0); this.hanches.push(h); this.genoux.push(g); this.pieds.push(p);
     }
-
-    for (const [i, s] of [[0, -1], [1, 1]]) {
-      const la = H ? 0.182 : 0.142, e = noeud(this.torse, s * la, 0.37, -0.005), c = noeud(e, 0, -0.27, 0), m = noeud(c, 0, -0.245, 0);
-      if (H) {
-        mettre(e, membre(0.28, 0.06, 0.05, 0.12), tissu); mettre(e, volume([[0.02, 0.05, 0.06, -0.06], [-0.04, 0.066, 0.07, -0.07], [-0.12, 0.062, 0.062, -0.062]], 6), equip, s * 0.008);
-        mettre(c, membre(0.25, 0.05, 0.038, 0.1), tissu); mettre(c, boite(0.07, 0.085, 0.05), plaque, 0, -0.005, -0.03); mettre(c, membre(0.05, 0.043, 0.044), equip, 0, -0.17, 0);
-        if (s < 0) mettre(e, membre(0.035, 0.063, 0.062), rouge, 0, -0.16, 0); // le ruban noué au bras
-      } else { mettre(e, membre(0.28, 0.034, 0.029, 0.05), peau); mettre(e, volume([[0.02, 0.04, 0.045, -0.045], [-0.05, 0.062, 0.062, -0.062], [-0.11, 0.05, 0.05, -0.05]], 8), robe); mettre(e, volume([[-0.105, 0.056, 0.056, -0.056], [-0.125, 0.052, 0.052, -0.052]], 8), dentelle); mettre(c, membre(0.25, 0.029, 0.02, 0.05), peau); }
-      mettre(m, volume([[0.01, 0.02, 0.028, -0.026], [-0.05, 0.02, 0.04, -0.03], [-0.11, 0.013, 0.03, -0.012]], 6), H ? equip : peau);
-      this.epaules.push(e); this.coudes.push(c); this.mains.push(m);
-
-      const h = noeud(this.bassin, s * (H ? 0.085 : 0.06), -0.04, 0), g = noeud(h, 0, -0.43, 0), p = noeud(g, 0, -0.42, 0);
-      if (H) {
-        mettre(h, membre(0.44, 0.092, 0.066, 0.05, 7), tissu); mettre(h, boite(0.05, 0.15, 0.1), sangle, s * 0.088, -0.17, 0, 0, 0, s * 0.05);
-        mettre(g, membre(0.4, 0.066, 0.05, 0.12, 7), tissu); mettre(g, volume([[0.07, 0.05, 0.078, 0], [0, 0.058, 0.096, 0], [-0.075, 0.046, 0.08, 0]], 6), plaque); mettre(g, membre(0.018, 0.071, 0.071, 0, 7), equip, 0, -0.045, 0); mettre(g, membre(0.17, 0.057, 0.058, 0, 7), equip, 0, -0.24, 0);
-        mettre(p, volume([[0.06, 0.05, 0.055, -0.055], [-0.005, 0.054, 0.13, -0.066], [-0.04, 0.056, 0.185, -0.07]], 7), equip); mettre(p, volume([[-0.038, 0.06, 0.192, -0.075], [-0.062, 0.06, 0.19, -0.075]], 7), mat);
-      } else {
-        mettre(h, membre(0.44, 0.062, 0.046, 0.03, 7), dentelle); mettre(g, membre(0.4, 0.046, 0.03, 0.08, 7), dentelle);
-        mettre(p, volume([[0.09, 0.036, 0.04, -0.04], [-0.01, 0.04, 0.1, -0.05], [-0.055, 0.042, 0.15, -0.056]], 7), cuir);
-      }
-      this.hanches.push(h); this.genoux.push(g); this.pieds.push(p);
-    }
-    // robe : longue, jusqu'au mollet, en trois rangs souples
-    if (!H) for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2, L = 0.23, ch: THREE.Group[] = []; let pere: THREE.Object3D = noeud(this.bassin, Math.sin(a) * 0.088, 0.1, Math.cos(a) * 0.074); pere.rotation.y = a;
-      for (let k = 0; k < 3; k++) {
-        const g = noeud(pere, 0, k ? -L : 0, 0), w0 = 0.03 + k * 0.021, w1 = w0 + 0.022, q = (y0: number, y1: number, wa: number, wb: number) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute([-wa, y0, 0, -wb, y1, 0, wb, y1, 0, -wa, y0, 0, wb, y1, 0, wa, y0, 0], 3)); o.computeVertexNormals(); return o; };
-        mettre(g, q(0, -L, w0, w1), robe); if (k === 2) mettre(g, q(-L * 0.86, -L * 1.09, w1, w1 + 0.004), dentelle, 0, 0, 0.002); ch.push(g); pere = g;
-      }
-      this.pans.push({ g: ch, a });
-    }
+    const os = { bassin: this.bassin, torse: this.torse, cou, tete: this.tete, epaules: this.epaules, coudes: this.coudes, mains: this.mains, hanches: this.hanches, genoux: this.genoux, pieds: this.pieds, pans: this.pans, suivre: this.suivre };
+    if (H) this.lunettes = habillerSoldat(os); else habillerSoeur(os);
   }
 
   animer(t: number, a: Allure) {
@@ -301,20 +254,27 @@ export class Personnage {
       this.hanches[0].rotation.set(-1.5, 0, 0); this.genoux[0].rotation.x = 1.5; this.hanches[1].rotation.set(-0.1, 0, 0); this.genoux[1].rotation.x = 1.62; this.pieds[1].rotation.x = 0.9; this.pieds[0].rotation.x = 0;
       for (const [i, d] of [[0, 1], [1, -1]]) { this.epaules[i].rotation.set(-0.85, 0, d * 0.12); this.coudes[i].rotation.set(-1.05, 0, d * 0.3); }
     }
+    this.tendre();
     for (const [i, q] of this.pans.entries()) {
       const av = Math.cos(q.a), jambe = Math.max(0, (Math.sin(q.a) < 0 ? -s : s) * av) * 0.6 * v;
       const base = pose === 'genou' ? 0.5 : 0.16 + (av < 0 ? 0.2 * v : 0);
-      q.g.forEach((g, k) => { g.rotation.x = -(base * (k ? 0.45 : 1) + (k ? 0 : jambe)) - Math.sin(t * 3.1 + i * 0.8 - k * 0.9) * (0.05 + 0.05 * k) * (vent + v * 0.5); });
+      const r = q.raide ?? 1; q.g.forEach((g, k) => { g.rotation.x = -(base * r * (k ? 0.45 : 1) + (k ? 0 : jambe * r)) - Math.sin(t * 3.1 + i * 0.8 - k * 0.9) * (0.05 + 0.05 * k) * (vent + v * 0.5) * (0.5 + r * 0.5); });
     }
   }
+
+  /** Le bras droit se tend, main ouverte : il montre, ou il demande. */
+  tendreMain(k: number) { this.epaules[0].rotation.set(-1.35 * k, 0.1, 0.12 * k); this.coudes[0].rotation.set(-0.12, 0, 0); }
+
+  /** Ce qui relie deux parties du corps, comme le tuyau du masque. */
+  tendre() { for (const f of this.suivre) f(); }
 
   /** Coup porté au corps à corps, `k` de 0 à 1 ; l'impact tombe à 0,42. */
   frapper(type: Coup, k: number) {
     const l = COUPS[type]; let i = 0; while (i < l.length - 2 && l[i + 1][0] <= k) i++; const [a, A] = l[i], [b, B] = l[i + 1], u = Math.min(1, Math.max(0, (k - a) / (b - a))), e = i === 1 ? u * u * u : u * u * (3 - 2 * u); // le coup part lentement, arrive d'un bloc
     const v = (n: string) => { const p = A[n] ?? [0, 0, 0], q = B[n] ?? [0, 0, 0]; return p.map((x, j) => x + (q[j] - x) * e) as P; }, r = (g: THREE.Group, n: string) => g.rotation.set(...v(n));
-    r(this.bassin, 'b'); r(this.torse, 't'); r(this.tete, 'h'); r(this.epaules[0], 'e0'); r(this.epaules[1], 'e1'); r(this.coudes[0], 'c0'); r(this.coudes[1], 'c1'); r(this.hanches[0], 'j0'); r(this.hanches[1], 'j1'); r(this.genoux[0], 'g0'); r(this.genoux[1], 'g1'); r(this.pieds[0], 'p0'); r(this.pieds[1], 'p1'); const o = v('o'); this.bassin.position.set(o[0], 0.95 + o[1], o[2]);
+    r(this.bassin, 'b'); r(this.torse, 't'); r(this.tete, 'h'); r(this.epaules[0], 'e0'); r(this.epaules[1], 'e1'); r(this.coudes[0], 'c0'); r(this.coudes[1], 'c1'); r(this.hanches[0], 'j0'); r(this.hanches[1], 'j1'); r(this.genoux[0], 'g0'); r(this.genoux[1], 'g1'); r(this.pieds[0], 'p0'); r(this.pieds[1], 'p1'); const o = v('o'); this.bassin.position.set(o[0], 0.95 + o[1], o[2]); this.tendre();
   }
 
   /** Vue à la première personne : on ne garde que ce qu'on voit de soi. */
-  corpsSeul() { this.torse.visible = false; this.bassin.children.forEach((c) => { if ((c as THREE.Mesh).isMesh) c.visible = false; }); return this; }
+  corpsSeul() { this.torse.visible = false; this.bassin.children.forEach((c) => { if ((c as THREE.Mesh).isMesh) c.visible = false; }); for (const q of this.pans) q.g[0].visible = false; return this; }
 }

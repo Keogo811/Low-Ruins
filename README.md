@@ -1,7 +1,7 @@
 # Low Ruins
 
 FPS d'horreur immersif, solo. Un soldat cherche sa petite sœur dans un monde en ruine, sous un ciel brisé d'où un œil observe tout.
-Fait avec TypeScript et Three.js, budget 0 €. Modèles, textures et sons sont tous générés par le code.
+Fait avec TypeScript et Three.js, budget 0 €. Modèles et textures sont générés par le code. Les bruitages d'armes viennent de vrais enregistrements libres (CC0, voir `sons/SOURCES.md`), les voix et ambiances sont calculées.
 
 ## Jouer
 
@@ -14,15 +14,17 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Tirer, viser | Clic gauche, clic droit |
 | Recharger, désenrayer | R |
 | Regarder derrière soi (éclat de miroir) | E, maintenir |
-| S'accroupir, se cacher | C |
-| Corps à corps | V |
+| S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
+| Esquiver | Deux appuis rapides sur une direction |
+| Corps à corps | F |
+| Interagir, ramasser une arme | A |
 | Lampe, inspecter l'arme | L, T |
 | Passer une scène | Entrée |
 | Pause | Échap |
 
 Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
 
-**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. Seul le C96 est dans l'histoire pour l'instant.
+**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
 
 **Avertissement :** sursauts, sons forts et flashs.
 
@@ -36,7 +38,24 @@ Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et 
 - **L'éclat de miroir** montre ce qui te suit.
 - **La Penchée** n'avance que si on ne la regarde pas.
 
-## La traversée
+## Se défendre
+
+- **Corps à corps** : neuf coups différents, plus un écrasement au sol, possibles sur tous les ennemis (un géant vacille au lieu de voler). Aucun dégât reçu pendant l'action, et la peur chute nettement. Sans ennemi, le coup part dans le vide.
+- **Esquive** : environ 4 m, intouchable pendant l'élan, disponible toutes les 0,8 s.
+- **Après une blessure** : 1,25 s sans pouvoir être touché.
+- **Feu** : il brûle 12 à 19 s sur le décor. Les monstres reculent, puis cherchent à le contourner.
+- **Poste de radio** : allumé, il attire les ombres quinze secondes.
+
+## Arc I : le sable
+
+Un désert d'un kilomètre, sous un ciel étoilé mais brisé. On suit une hallucination, d'un champ de bataille jusqu'à un puits de mine. L'histoire n'est pas racontée : elle est posée dans le décor (plaques, carnet, radios, gravures ; touche A).
+
+- **Champ de bataille**, **collines**, **pyramides à l'envers**, **oasis**, **mer rouge**, **sables du ver**, **camp**, **tempête**, **montagne**.
+- On commence sans arme. Le C96 vient au premier tiers, le StG 44 au dernier, et il ne reste pas.
+- **Le ver écoute** : courir l'attire, marcher accroupi ou passer par les dalles de pierre le trompe.
+- Relief : `src/dunes.ts`. Décor : `src/desert.ts`. Déroulé et scènes : `src/arc1.ts` (tables `MOMENTS` et `STATIONS`, en mètres depuis le réveil).
+
+## L'ancienne zone (troisième bouton du menu)
 
 1. **La ville** : colonnes, immeubles éventrés, voie rapide rompue.
 2. **La vallée des ossements** : on traverse la cage thoracique puis le crâne d'une bête.
@@ -57,12 +76,16 @@ npm run construire   # recrée dist/jeu.html
 |---|---|
 | `src/main.ts` | Menu, textes, scènes, embuscades, boucle de jeu |
 | `src/retro.ts` | Style : basse définition, lumière en paliers, trait d'encre |
-| `src/perso.ts` | Personnages articulés, visages, cheveux, vêtements |
+| `src/perso.ts` | Squelette des personnages, marche, poses de combat |
+| `src/costumes.ts` | Le soldat au masque à gaz (sculpté) et la petite soeur (low poly anime, textures peintes) |
 | `src/cine.ts` | Moteur des scènes : plans et acteurs |
 | `src/joueur.ts` | Déplacements, collisions, corps visible, souffle et peur |
 | `src/arsenal.ts` | Les six armes : modèles, réglages, animations de recharge et d'enrayage |
 | `src/arme.ts` | L'arme en main : tir, recul, visée, miroir |
 | `src/bac.ts` | Le bac à sable |
+| `src/feu.ts` | Flammes au sol, traces, contournement |
+| `src/sang.ts` | Sang qui grimpe depuis le bas de l'écran et voile sombre après un coup |
+| `src/objets.ts` | Objets utilisables, poste de radio |
 | `src/peur.ts` | Règles de la peur, du courage, et rythme des sursauts |
 | `src/penchee.ts` | La Penchée |
 | `src/ombres.ts` | Comportements et dérèglements des ombres |
@@ -72,7 +95,8 @@ npm run construire   # recrée dist/jeu.html
 | `src/lointain.ts` | Roues ailées, géant voilé, nuées |
 | `src/particules.ts` | Poussière, encre, étincelles, eau, buée |
 | `src/synthese.ts` | Fabrication des sons : tirs, mécanismes, voix |
-| `src/son.ts` | Lecture des sons dans l'espace |
+| `src/son.ts` | Lecture des sons dans l'espace, voix des ombres, ambiances par zone |
+| `sons/banque.ogg` | Bruitages réels montés par `outils/montage.py` |
 
 Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, positions des événements dans `moments` et composition des embuscades dans `scenario`, surprises dans `EFFROIS` (`src/main.ts`), dégâts et recul des armes dans `ARSENAL` (`src/arsenal.ts`). Les néons sont gardés pour une autre zone : `ZONE_NEON` dans `src/monde.ts`.
 

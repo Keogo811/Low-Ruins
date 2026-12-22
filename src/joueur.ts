@@ -1,8 +1,10 @@
 // Le corps du joueur : déplacements, collisions, regard, jambes visibles, souffle et peur.
 import * as THREE from 'three';
 import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
+import { axe, enSable, FIN, largeur, Z0 } from './dunes';
 import { Arme } from './arme';
 import { Personnage } from './perso';
+import type { Souffle } from './synthese';
 
 const DEBOUT = 1.62, ACCROUPI = 0.92, REDRESSE = 1.3, RAYON = 0.32, MARCHE = 0.6;
 export const VIE_MAX = 10;
@@ -35,7 +37,11 @@ export class Joueur {
   secousse = 0;
   vitesse = 0;
   surPas: (course: boolean, eau: boolean) => void = () => {};
-  surSouffle: (inspire: boolean, stress: number) => void = () => {};
+  surSouffle: (inspire: boolean, genre: Souffle, force: number) => void = () => {};
+  /** Coup de pied dans le vide, de 0 à 1 ; négatif : aucun. */
+  ruade = -1;
+  /** Secondes d'esquive restantes, puis de repos. */
+  elan = 0; reposElan = 0; private dirElan = new THREE.Vector3(); private sonne = 0;
   surCoeur: (stress: number) => void = () => {};
   surChute: (force: number) => void = () => {};
   private v = new THREE.Vector3();
@@ -50,7 +56,7 @@ export class Joueur {
     cam.add(this.arme.groupe); cam.rotation.order = 'YXZ';
   }
 
-  replacer(z: number) { this.p.set(0, hauteur(0, z), z); this.v.set(0, 0, 0); this.lacet = this.lacetCorps = 0; this.tangage = 0.02; this.arme.remplir(); this.stress = 0; this.accroupi = false; }
+  replacer(z: number, x = 0) { this.p.set(x, hauteur(x, z), z); this.v.set(0, 0, 0); this.lacet = this.lacetCorps = 0; this.tangage = 0.02; this.arme.remplir(); this.stress = 0; this.accroupi = false; }
 
   tourner(dx: number, dy: number, s: number) {
     const k = s * (1 - this.arme.visee * (this.arme.fiche.lunette ? 0.8 : 0.45));
@@ -63,21 +69,34 @@ export class Joueur {
     const k = f.cam * (1 - this.arme.visee * 0.38) * (1 + this.stress * 0.3) * (this.accroupi ? 0.75 : 1); this.vCoup += 1.95 * k; this.vCoupY += (Math.random() - 0.4) * 1.5 * k; this.tangage = Math.min(1.5, this.tangage + 0.019 * k); this.lacet += (Math.random() - 0.5) * 0.02 * k; this.secousse = Math.max(this.secousse, f.secousse); this.choc = Math.min(1.6, Math.max(this.choc, f.cam)); this.vFlexion -= 0.12 * f.cam; this.bruit = 3; return r;
   }
 
+  /** Esquive dans une direction du clavier (droite, arrière). */
+  esquiver(ax: number, az: number) {
+    if (this.reposElan > 0 || this.pris || !this.auSol) return false; const s = Math.sin(this.lacet), c = Math.cos(this.lacet); this.dirElan.set(ax * c + az * s, 0, -ax * s + az * c); this.elan = 0.25; this.reposElan = 0.8; this.accroupi = false; this.vFlexion -= 0.75; this.vCoupY -= ax * 0.35; this.vCoup += az * 0.35; this.bruit = Math.max(this.bruit, 0.4); this.essouffle = Math.min(1, this.essouffle + 0.07); return true;
+  }
+  /** Encaisse un coup venu de (dx, dz) : il recule, la tête part, l'arme aussi. */
+  heurter(dx: number, dz: number, f: number) {
+    const s = Math.sin(this.lacet), c = Math.cos(this.lacet), cote = dx * c - dz * s, av = dx * s + dz * c; this.v.x -= dx * 5.2 * f; this.v.z -= dz * 5.2 * f; this.vCoup += (av < 0 ? 2.6 : -2.2) * f; this.vCoupY += cote * 2.6 * f + (Math.random() - 0.5); this.vFlexion -= 1.15 * f; this.secousse = Math.max(this.secousse, 0.62 + 0.3 * f); this.sonne = 0.4; this.arme.secouer(cote, f); return cote;
+  }
+
   avancer(dt: number, t: number, libre: boolean) {
     const k = (c: string) => libre && !this.pris && this.touches.has(c) ? 1 : 0;
     const ax = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), az = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
     const vise = this.vise && libre && !this.miroir, n = Math.hypot(ax, az) || 1, course = !!(k('ShiftLeft') || k('ShiftRight')) && az < 0 && !vise; if (course) this.accroupi = false;
-    const eau = dansEau(this.p.z), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5);
+    const eau = dansEau(this.p.z, this.p.x), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1); this.sonne -= dt; this.reposElan -= dt;
     const s = Math.sin(this.lacet), c = Math.cos(this.lacet);
     const vx = ((ax * c + az * s) / n) * vit, vz = ((-ax * s + az * c) / n) * vit;
     const acc = 1 - Math.exp(-dt * (this.auSol ? 8.5 : 1.8));
     this.v.x += (vx - this.v.x) * acc; this.v.z += (vz - this.v.z) * acc;
+    if (this.elan > 0) { this.elan -= dt; const e = 15.5 * (0.45 + 0.55 * Math.min(1, this.elan / 0.1)); this.v.x = this.dirElan.x * e; this.v.z = this.dirElan.z * e; }
     if (k('Space') && this.auSol) { if (this.accroupi) this.accroupi = false; else { this.v.y = 5.1; this.auSol = false; this.vFlexion = 0.6; } this.touches.delete('Space'); }
     this.v.y -= 13.5 * dt;
     this.p.addScaledVector(this.v, dt);
 
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
-    const L = this.limites ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    const L = this.limites ?? (enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
+      this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); const c = axe(Z0 - this.p.z), l = largeur(Z0 - this.p.z) + 26, u = this.p.x - c; if (Math.abs(u) > l - 9) this.p.x -= Math.sign(u) * Math.min(1, (Math.abs(u) - l + 9) / 9) * dt * 7; if (Math.abs(this.p.x - c) > l) this.p.x = c + Math.sign(u) * l;
+    }
     let sol = hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;
@@ -107,7 +126,9 @@ export class Joueur {
     // ---- la peur et le souffle
     this.essouffle = Math.max(0, Math.min(1, this.essouffle + dt * (course && this.vitesse > 4 ? 0.16 : -0.12)));
     const effort = Math.min(1, Math.max(this.stress, this.essouffle * 0.8));
-    const av = Math.floor(this.cycle * 2); this.cycle += dt * (0.24 + effort * 0.62); if (Math.floor(this.cycle * 2) > av) this.surSouffle(av % 2 === 1, effort);
+    // l'allure du souffle : la course l'emporte, puis la peur, puis la marche
+    const E = this.essouffle, genre: Souffle = E > 0.3 ? 'course' : this.accroupi && this.stress > 0.22 ? 'retenu' : this.stress > 0.5 ? 'peur' : this.vitesse > 1 || E > 0.1 ? 'marche' : 'calme', rythme = { calme: 0.24, marche: 0.36, course: 0.72 + E * 0.42, peur: (0.52 + this.stress * 0.3) * (0.8 + 0.4 * Math.abs(Math.sin(t * 1.7))), retenu: 0.3 }[genre], force = { calme: 0.07, marche: 0.13, course: 0.16 + E * 0.3, peur: 0.12 + this.stress * 0.36, retenu: 0.14 }[genre];
+    const av = Math.floor(this.cycle * 2); this.cycle += dt * rythme; if (Math.floor(this.cycle * 2) > av) this.surSouffle(av % 2 === 1, genre, force);
     this.coeur -= dt * (0.95 + this.stress * 1.35); if (this.coeur < 0) { this.coeur = 1; this.battement = 1; if (this.stress > 0.18) this.surCoeur(this.stress); }
     this.battement *= Math.exp(-dt * 7); this.coeurBat = this.battement;
     // viser depuis une couverture : on se redresse juste assez
@@ -132,7 +153,7 @@ export class Joueur {
     this.cam.position.set(this.p.x + c * (b2 * 0.034 * f + houle * 1.6) + al(41) * q * 0.09, this.p.y + this.yeux + b * 0.026 * f + souffle * (0.006 + effort * 0.014) + this.flexion + al(47) * q * 0.12, this.p.z - s * (b2 * 0.034 * f + houle * 1.6));
     const tr = tremble * 0.0015;
     this.cam.rotation.set(this.tangage + souffle * (0.0015 + effort * 0.006) + al(23) * tr + al(53) * q * 0.03 + this.flexion * 0.12 + this.coup + houle2, this.lacet + this.coupY + Math.sin(t * 0.43) * 0.004 * am + al(19) * tr + al(37) * q * 0.02, this.roulis + houle + b2 * (0.013 + this.stress * 0.014) * f + this.coupY * 0.6 + al(29) * q * 0.03);
-    const fov = 70 - this.arme.visee * this.arme.fiche.zoom + (course ? 5 : 0) - this.battement * this.stress * 2.6 - this.stress * 5 + this.choc * 5; this.cam.fov += (Math.max(9, fov) - this.cam.fov) * (1 - Math.exp(-dt * 12)); this.cam.updateProjectionMatrix();
+    const fov = 70 - this.arme.visee * this.arme.fiche.zoom + (course ? 5 : 0) + (this.elan > 0 ? 9 : 0) - this.battement * this.stress * 2.6 - this.stress * 5 + this.choc * 5; this.cam.fov += (Math.max(9, fov) - this.cam.fov) * (1 - Math.exp(-dt * 12)); this.cam.updateProjectionMatrix();
 
     const idx = this.dx, idy = this.dy; this.dx = this.dy = 0;
     this.arme.avancer(dt, t, { vise, vitesse: this.auSol ? vh : 0, course: course && vh > 4, pas: this.pas, stress: effort, dx: idx, dy: idy, libre: libre && !this.pris, vy: this.v.y, tremble, roulis: this.roulis + houle * 0.7, miroir: this.miroir });
@@ -143,6 +164,7 @@ export class Joueur {
     const bas = THREE.MathUtils.smoothstep(-this.tangage, 0.3, 1.1), rec = 0.2 + bas * 0.03;
     this.corps.groupe.position.set(this.p.x + Math.sin(this.lacetCorps) * rec, this.p.y + this.flexion * 0.5 - (DEBOUT - this.yeux) * 0.75, this.p.z + Math.cos(this.lacetCorps) * rec); this.corps.groupe.rotation.y = this.lacetCorps + Math.PI;
     this.corps.animer(t, { v: this.auSol ? vh * (az > 0 ? 0.8 : 1) : 1.5, phase: this.auSol ? this.pas : 0.28, vent: 0.6 }); this.corps.groupe.visible = libre;
+    if (this.ruade >= 0) { const q = this.ruade, a = THREE.MathUtils.smoothstep(q, 0, 0.3), b = THREE.MathUtils.smoothstep(q, 0.3, 0.46), z = THREE.MathUtils.smoothstep(q, 0.6, 1); this.corps.hanches[0].rotation.set((-1.75 - 0.12 * b) * a * (1 - z), 0, 0.05); this.corps.genoux[0].rotation.set((1.9 * a - 1.85 * b) * (1 - z), 0, 0); this.corps.pieds[0].rotation.x = -0.4 * b * (1 - z); this.corps.groupe.position.y += 0.34 * a * (1 - z); const av_ = 0.22 * b * (1 - z); this.corps.groupe.position.x -= Math.sin(this.lacet) * av_; this.corps.groupe.position.z -= Math.cos(this.lacet) * av_; this.cam.rotation.x -= 0.2 * b * (1 - z); this.cam.rotation.z += 0.05 * b * (1 - z); }
     this.arme.groupe.visible = libre || this.cam.userData.main === true;
   }
 }

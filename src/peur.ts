@@ -7,6 +7,8 @@ export class Peur {
   surSangFroid: () => void = () => {}; surPanique: () => void = () => {};
   private comble = 0;
   vider() { this.niveau = this.courage = this.sangFroid = this.panique = this.comble = 0; }
+  /** Frapper à mains nues rend du cran : la peur tombe d'un coup. */
+  defouler(f = 1) { this.niveau = Math.max(0, this.niveau * (1 - 0.65 * f) - 0.08 * f); this.panique = this.comble = 0; this.courage += 0.25 * f; }
   choc(f: number) { if (this.sangFroid <= 0) this.niveau = Math.min(1, this.niveau + f); }
 
   avancer(dt: number, e: { menace: number; brave: boolean; fuit: boolean; combat: number }) {

@@ -132,5 +132,64 @@ export const CRIS: Record<string, (g: number) => Onde> = {
   dents: (g) => { const r = des(g), o = new Float32Array(SR * 1.3); let t = 0; while (t < 1.15) { metal(o, t, [2300 + r() * 600, 3900 + r() * 500], 0.0035, 0.5 + r() * 0.6, r); t += 0.035 + r() ** 3 * 0.25; } return normer([o], 0.8); },
 };
 
+/** Bruit de gorge et d'air dans un conduit : `f` donne les résonances, `env` le débit. */
+function air(g: number, d: number, f: (t: number) => number[], env: (t: number) => number, serre = 1): Onde {
+  const r = des(g), N = Math.floor(SR * d), o = new Float32Array(N), y1 = [0, 0, 0, 0], y2 = [0, 0, 0, 0], a1 = [0, 0, 0, 0], a2 = [0, 0, 0, 0], b0 = [0, 0, 0, 0], G = [1, 0.62, 0.3, 0.16]; let e = 0, m = 0, c = 1, p = 0, l = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i / SR; if (i % 64 === 0) { e = Math.max(0, env(t)); f(t).forEach((h, k) => { const R = Math.exp((-Math.PI * (140 + h * 0.16) * serre) / SR), w = (2 * Math.PI * h) / SR; a1[k] = 2 * R * Math.cos(w); a2[k] = -R * R; b0[k] = (1 - R) * 1.6; }); } if (i % 700 === 0) c = 0.72 + r() * 0.5;
+    m += 0.002 * (c - m); const w = r() * 2 - 1; p += 0.12 * (w - p); l += e * 0.02 - l * 0.02; const s = (p * 1.5 + w * 0.3) * l * m; let q = 0; for (let k = 0; k < 4; k++) { const y = b0[k] * s + a1[k] * y1[k] + a2[k] * y2[k]; y2[k] = y1[k]; y1[k] = y; q += y * G[k]; } o[i] = q;
+  }
+  return normer([o], 0.9);
+}
+const meler = (...l: [number, number, Onde][]): Onde => { const n = Math.max(...l.map(([t, , o]) => Math.floor(t * SR) + o[0].length)), s = new Float32Array(n); for (const [t, g, o] of l) { const d = Math.floor(t * SR); for (let i = 0; i < o[0].length; i++) s[d + i] += o[0][i] * g; } return normer([s], 0.9); };
+
+/** Respiration du soldat. Chaque allure a son conduit : le nez au calme, la bouche ouverte en course, la gorge serrée dans la peur. */
+export type Souffle = 'calme' | 'marche' | 'course' | 'peur' | 'retenu';
+export function haleine(genre: Souffle, inspire: boolean, g: number): Onde { return masquer(poumons(genre, inspire, g)[0], inspire, genre === 'course' || genre === 'peur', g); }
+/** Le masque à gaz : l'air est tiré à travers la cartouche, puis chassé par une soupape qui claque et grésille. */
+function masquer(o: Float32Array, inspire: boolean, fort: boolean, g: number): Onde {
+  const r = des(g + 77), N = o.length + Math.floor(SR * 0.12), s = new Float32Array(N), D = Math.floor(SR * (inspire ? 0.00235 : 0.0036)), bp = passeBas(inspire ? 3100 : 1250), bh = passeBas(inspire ? 420 : 110); let a = 0, b = 0, c = 0, e = 0;
+  for (let i = 0; i < N; i++) {
+    const x = i < o.length ? o[i] : 0, t = i / SR; a += bp * (x - a); b += bp * (a - b); c += bh * (b - c); e += 0.004 * (Math.abs(x) - e);
+    const grille = inspire ? (r() * 2 - 1) * e * 0.3 : 0, soupape = inspire ? 1 : 0.72 + 0.28 * Math.sin(t * 6.283 * (fort ? 46 : 31) + Math.sin(t * 21) * 2); // la membrane vibre
+    s[i] = (b - c) * 1.6 * soupape + grille * 0.5 + (i >= D ? s[i - D] * (inspire ? 0.52 : 0.6) : 0); // cavité devant la bouche
+  }
+  normer([s], 0.86); const clic = (t: number, f: number, k: number) => { const d = Math.floor(t * SR); for (let i = 0; i < SR * 0.02 && d + i < N; i++) { const u = i / SR; s[d + i] += (Math.sin(6.283 * f * u) * Math.exp(-u / 0.0035) + (r() * 2 - 1) * 0.5 * Math.exp(-u / 0.0012)) * k; } };
+  clic(0.012, inspire ? 820 : 610, fort ? 0.3 : 0.2); clic(o.length / SR - 0.05, inspire ? 640 : 900, fort ? 0.22 : 0.14); return normer([s], 0.9);
+}
+function poumons(genre: Souffle, inspire: boolean, g: number): Onde {
+  const r = des(g), k = 0.95 + r() * 0.1, bosse = (t: number, d: number, m: number) => { const u = t / d; return u < m ? Math.sin((Math.PI / 2) * (u / m)) : Math.cos((Math.PI / 2) * ((u - m) / (1 - m))) ** 1.4; };
+  switch (genre) {
+    case 'calme': return inspire ? air(g, 1.5 * k, (t) => [850 + t * 130, 1850, 2900, 4300], (t) => bosse(t, 1.5 * k, 0.6), 0.9) : air(g, 1.7 * k, (t) => [430 - t * 50, 1150, 2300, 3300], (t) => bosse(t, 1.7 * k, 0.16));
+    case 'retenu': return inspire ? air(g, 0.9, () => [1100, 2300, 3400, 4700], (t) => bosse(t, 0.9, 0.7), 0.7) : air(g, 1.1, () => [380, 1000, 2100, 3000], (t) => bosse(t, 1.1, 0.1) * (0.8 + 0.2 * Math.sin(t * 40)));
+    case 'marche': return inspire ? air(g, 0.95 * k, (t) => [760 + t * 260, 1750, 2750, 4000], (t) => bosse(t, 0.95 * k, 0.62)) : air(g, 1.05 * k, (t) => [560 - t * 110, 1300, 2450, 3500], (t) => bosse(t, 1.05 * k, 0.17));
+    case 'course': { // il aspire à pleine bouche, et l'air ressort avec un bout de voix
+      if (inspire) return air(g, 0.4 * k, (t) => [820 + t * 900, 1650 + t * 500, 2800, 4100], (t) => bosse(t, 0.4 * k, 0.66), 1.2); const d = 0.44 * k, h = 104 + r() * 16;
+      return meler([0, 1, air(g, d, (t) => [690 - t * 300, 1220, 2500, 3600], (t) => bosse(t, d, 0.14), 1.2)], [0, 0.13, voix({ d, graine: g, tremble: 0.09, f0: (t) => h * (1.15 - t * 0.6), form: () => [640, 1180, 2450, 3400], env: (t) => bosse(t, d, 0.1) ** 1.5, air: () => 0.5, largeur: 1.6 })]);
+    }
+    case 'peur': { // hachée, la gorge se ferme
+      const n = 2 + Math.floor(r() * 3), d = inspire ? 0.62 : 0.72, tr = 7.5 + r() * 3;
+      if (inspire) return air(g, d, (t) => [1050 + t * 500, 2150 + t * 300, 3200, 4600], (t) => bosse(t, d, 0.72) * (0.35 + 0.65 * Math.abs(Math.sin((Math.PI * t * n) / d + 0.4))), 0.7);
+      return meler([0, 1, air(g, d, (t) => [600 - t * 120, 1420, 2600, 3700], (t) => bosse(t, d, 0.1) * (0.65 + 0.35 * Math.sin(t * tr * 6.28)), 0.9)], [0.02, 0.2, voix({ d: d * 0.8, graine: g + 3, tremble: 0.13, f0: (t) => (158 + r() * 2) * (1.12 - t * 0.35) * (1 + 0.05 * Math.sin(t * tr * 6.28)), form: () => [520, 1350, 2500, 3500], env: (t) => bosse(t, d * 0.8, 0.15) * (0.5 + 0.5 * Math.sin(t * tr * 6.28)), air: () => 0.42, largeur: 1.5 })]);
+    }
+  }
+}
+Object.assign(CRIS, {
+  /** Plusieurs bouches trop près du sol. */
+  murmure: (g: number) => { const r = des(g); return meler(...Array.from({ length: 6 }, (_, i): [number, number, Onde] => [r() * 1.7, 0.4 + r() * 0.6, air(g + i * 7, 0.9 + r() * 0.7, (t) => mel([OU, E, A, U, I], (t * (0.6 + r() * 0.02) + i * 0.17) % 1).map((x) => x * (0.72 + i * 0.07)), (t) => Math.abs(Math.sin(t * (9 + i))) ** 0.7 * Math.min(1, t * 6) * Math.max(0, 1 - t / 1.5), 0.6)])); },
+  /** L'air passe par un trou qui ne devrait pas être là. */
+  sifflement: (g: number) => { const r = des(g), h = 1500 + r() * 900, d = 2 + r(); return air(g, d, (t) => [h * (1 + 0.16 * Math.sin(t * 2.1) - 0.1 * t), h * 1.52, 3600, 5200], (t) => Math.sin((Math.PI * t) / d) ** 1.3 * (0.7 + 0.3 * Math.sin(t * 13)), 0.13); },
+  /** Berceuse, bouche fermée. */
+  fredon: (g: number) => { const r = des(g), m = [71, 74, 72, 69, 71, 66.6, 69, 64].map((x) => 220 * 2 ** ((x - 69) / 12) * 0.94); return voix({ d: 5.6, graine: g, tremble: 0.016, f0: (t) => { const k = Math.min(7, Math.floor(t / 0.68)); return m[k] * (1 + 0.009 * Math.sin(t * 29)) * (1 - 0.07 * Math.exp(-(t % 0.68) * 14)) * (1 + r() * 0.002); }, form: () => [290, 1150, 2350, 3300], env: (t) => t > 5.44 ? 0 : Math.min(1, (t % 0.68) * 9) * Math.min(1, (0.72 - (t % 0.68)) * 6), air: () => 0.12, largeur: 1.3 }); },
+  /** Un rire qu'on avale au lieu de le pousser. */
+  hoquet: (g: number) => { const o = CRIS.rire(g + 21)[0].slice().reverse(), r = des(g), n = Math.floor(SR * 0.24), l: [number, number, Onde][] = []; let t = 0; for (let i = 0; i + n < o.length && l.length < 6; i += n) { l.push([t, 0.5 + r() * 0.5, [o.slice(i, i + n).map((x, k) => x * Math.sin((Math.PI * k) / n))]]); t += 0.24 + r() ** 2 * 0.5; } return meler(...l); },
+  /** Des ongles sur la pierre : ça accroche, ça lâche. */
+  ongles: (g: number) => { const r = des(g), d = 1.2 + r() * 0.8, N = Math.floor(SR * d), o = new Float32Array(N), M = [2150, 3380, 4720, 6900].map((f) => ({ f: f * (0.9 + r() * 0.2), x: 0, v: 0 })); let q = 0, h = 90; for (let i = 0; i < N; i++) { const t = i / SR, e = Math.sin((Math.PI * t) / d) ** 0.6 * (0.6 + 0.4 * Math.sin(t * 9 + g)); if (--q < 0) { h += (r() - 0.45) * 26; h = Math.max(50, Math.min(190, h)); q = (SR / h) * (0.7 + r() * 0.6); for (const m of M) m.v += (r() - 0.3) * e; } let s = (r() * 2 - 1) * 0.05 * e; for (const m of M) { const w = (6.283 * m.f) / SR; m.v -= w * w * m.x + 0.02 * m.v; m.x += m.v; s += m.x * w * 4; } o[i] = s; } return normer([o], 0.8); },
+  /** Quelque chose d'énorme respire. */
+  colosse: (g: number) => { const r = des(g), d = 3.4; return meler([0, 1, air(g, d, (t) => [150 + 60 * Math.sin(t * 1.6), 390, 820, 1500], (t) => (t < 1.5 ? Math.sin((Math.PI * t) / 1.5) * 0.7 : t < 1.8 ? 0 : Math.sin((Math.PI * (t - 1.8)) / 1.6)), 0.8)], [1.8, 0.6, voix({ d: 1.6, graine: g, tremble: 0.3, rugueux: 0.6, f0: (t) => 34 + r() * 0.5 - t * 4, form: () => [260, 640, 1300, 2300], env: (t) => Math.sin((Math.PI * t) / 1.6), air: () => 0.2, largeur: 1.4 })]); },
+  /** Cloche fêlée. */
+  cloche: (g: number) => { const r = des(g), N = SR * 5, o = new Float32Array(N), h = 146 + r() * 30; for (const [k, a, q] of [[0.5, 0.5, 4], [1, 0.8, 2.6], [1.013, 0.6, 2.4], [1.19, 0.6, 1.8], [1.51, 0.45, 1.3], [2.03, 0.5, 1], [2.74, 0.3, 0.6], [3.76, 0.22, 0.4], [5.1, 0.15, 0.2]]) { const p = r() * 6; for (let i = 0; i < N; i++) { const t = i / SR; o[i] += Math.sin(6.283 * h * k * t + p) * a * Math.exp(-t / q); } } for (let i = 0; i < 900; i++) o[i] *= i / 900; for (let i = 0; i < SR * 0.4; i++) o[i] += (r() * 2 - 1) * 0.12 * Math.exp(-i / 2500); return normer([o], 0.8); },
+} satisfies Record<string, (g: number) => Onde>);
+
 /** Souffle de flammes, bouclé. */
 export function brasier(graine: number): Onde { const r = des(graine), N = SR * 2, v = [0, 1].map(() => { const o = new Float32Array(N + 4000); let a = 0, b = 0, m = 0, c = 0.5; for (let i = 0; i < o.length; i++) { if (i % 500 === 0) c = 0.35 + r() * 0.75; m += 0.004 * (c - m); a += 0.09 * (r() * 2 - 1 - a); b += 0.02 * (a - b); o[i] = (a * 0.7 + b * 2.6) * m + (r() < 0.0009 ? (r() - 0.5) * 1.3 : 0); } for (let i = 0; i < 4000; i++) o[i] = o[i] * (i / 4000) + o[N + i] * (1 - i / 4000); return o.slice(0, N); }); return normer(v, 0.8); }

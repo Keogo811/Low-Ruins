@@ -8,6 +8,8 @@ export interface Jet { n: number; couleur: string; taille: number; vie: number; 
 
 export class Particules {
   points: THREE.Points;
+  /** Couleur où se perdent les particules lointaines. */
+  brume(c: THREE.Color, d: number) { const u = (this.points.material as THREE.ShaderMaterial).uniforms; u.uB.value = c; u.uD.value = d; }
   private pos = new Float32Array(MAX * 3); private coul = new Float32Array(MAX * 3); private don = new Float32Array(MAX * 2);
   private v = new Float32Array(MAX * 3); private vie = new Float32Array(MAX); private max = new Float32Array(MAX).fill(1); private poids = new Float32Array(MAX); private frein = new Float32Array(MAX); private t0 = new Float32Array(MAX);
   private i = 0; private c = new THREE.Color();
@@ -16,8 +18,8 @@ export class Particules {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('couleur', new THREE.BufferAttribute(this.coul, 3)); g.setAttribute('don', new THREE.BufferAttribute(this.don, 2));
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { uB: { value: BRUME }, uH: { value: 480 } },
-      vertexShader: 'attribute vec3 couleur; attribute vec2 don; varying vec3 vC; varying float vA,vF; uniform float uH; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); vC=couleur; vA=don.y; float f=length(m.xyz)*.0068; vF=exp(-f*f); gl_Position=projectionMatrix*m; gl_PointSize=don.x<=0.?0.:clamp(don.x*uH*projectionMatrix[1][1]*.5/max(.2,-m.z),1.,46.); }',
+      transparent: true, depthWrite: false, uniforms: { uB: { value: BRUME }, uH: { value: 480 }, uD: { value: 0.0068 } },
+      vertexShader: 'attribute vec3 couleur; attribute vec2 don; varying vec3 vC; varying float vA,vF; uniform float uH,uD; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); vC=couleur; vA=don.y; float f=length(m.xyz)*uD; vF=exp(-f*f); gl_Position=projectionMatrix*m; gl_PointSize=don.x<=0.?0.:clamp(don.x*uH*projectionMatrix[1][1]*.5/max(.2,-m.z),1.,46.); }',
       fragmentShader: 'varying vec3 vC; varying float vA,vF; uniform vec3 uB; void main(){ vec2 p=abs(gl_PointCoord-.5); if(p.x+p.y>.5) discard; gl_FragColor=vec4(mix(uB,vC,vF),vA);\n#include <colorspace_fragment>\n}',
     }));
     this.points.frustumCulled = false;
