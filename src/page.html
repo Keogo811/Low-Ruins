@@ -25,6 +25,7 @@
   #viseur { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #dfe7e8; opacity: 0; box-shadow: 0 0 3px #000; }
   #munitions { position: fixed; right: 34px; bottom: 28px; font-size: 22px; letter-spacing: 3px; opacity: 0; text-shadow: 0 0 5px #000; }
   body[data-etat=jeu] #munitions { opacity: .7; }
+  #fusees { position: fixed; right: 34px; bottom: 58px; font-size: 19px; color: #ff8a70; opacity: 0; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #fusees { opacity: .8; }
   #menu { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; justify-content: safe end; align-items: flex-start; gap: 20px; padding: 5vh 6vw; overflow: auto; }
   body[data-etat=menu] #menu, body[data-etat=pause] #menu, body[data-etat=credits] #menu { display: flex; }
   #menu { background: linear-gradient(90deg, rgba(6, 10, 16, .82), rgba(6, 10, 16, .35) 45%, transparent 70%); }
@@ -58,6 +59,7 @@
 <div id="invite"></div>
 <div id="panneau"></div>
 <div id="munitions"></div>
+<div id="fusees"></div>
 <div id="texte" role="status"></div>
 <div id="menu">
   <h1>Low Ruins</h1>
@@ -67,7 +69,8 @@
     <dt>Courir, sauter</dt><dd>Maj, Espace</dd>
     <dt>Tirer, viser</dt><dd>Clic gauche, clic droit</dd>
     <dt>Recharger, désenrayer</dt><dd>R</dd>
-    <dt>Regarder derrière soi</dt><dd>E (maintenir)</dd>
+    <dt>Éclat de miroir</dt><dd>E (maintenir)</dd>
+    <dt>Lancer une fusée</dt><dd>G</dd>
     <dt>S’accroupir, se cacher</dt><dd>Ctrl</dd>
     <dt>Esquiver</dt><dd>Deux fois une direction</dd>
     <dt>Corps à corps</dt><dd>F</dd>

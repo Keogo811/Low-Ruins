@@ -17,12 +17,13 @@ const VOIX: Voix[] = [
   { rode: [['grogne', 0.6, 0.9], ['machoire', 0.5, 0.7], ['ongles', 0.4, 0.7]], vu: [['hurle', 0.8, 1.1]], bond: [['grogne', 1, 1.5]], blesse: [['hurle', 0.6, 1.6]], mort: [['grogne', 1, 0.55]], mur: [['grogne', 0.5, 1.2], ['ongles', 0.5, 0.9]] },
 ];
 /** Ce qu'on entend au loin, selon l'endroit. [nom, volume, vitesse min, vitesse max] */
-export type Zone = 'ville' | 'vallee' | 'mer' | 'nef' | 'desert' | 'oasis';
+export type Zone = 'ville' | 'vallee' | 'mer' | 'nef' | 'desert' | 'oasis' | 'clos';
 const LOINTAINS: Record<Zone, [string, number, number, number][]> = {
   ville: [['ferraille', 0.6, 0.6, 1], ['grince', 0.55, 0.5, 0.9], ['eboulis', 0.7, 0.6, 1], ['porte', 0.6, 0.6, 0.9], ['sifflement', 0.2, 0.3, 0.5], ['murmure', 0.22, 0.5, 0.8], ['cloche', 0.3, 0.7, 0.9]],
   vallee: [['eboulis', 0.7, 0.5, 0.9], ['grince', 0.6, 0.35, 0.6], ['colosse', 0.7, 0.6, 0.9], ['sifflement', 0.28, 0.25, 0.4], ['os', 0.6, 0.4, 0.7], ['avale', 0.4, 0.35, 0.5]],
   mer: [['ferraille', 0.55, 0.35, 0.6], ['grince', 0.6, 0.3, 0.5], ['colosse', 0.5, 0.45, 0.7], ['fredon', 0.2, 0.5, 0.7], ['cloche', 0.35, 0.5, 0.7], ['chant', 0.16, 0.45, 0.6]],
-  desert: [['sifflement', 0.24, 0.2, 0.34], ['colosse', 0.5, 0.32, 0.55], ['murmure', 0.22, 0.35, 0.6], ['eboulis', 0.5, 0.35, 0.6], ['fredon', 0.15, 0.45, 0.65], ['ferraille', 0.3, 0.35, 0.55]],
+  desert: [['sifflement', 0.24, 0.2, 0.34], ['colosse', 0.5, 0.32, 0.55], ['murmure', 0.22, 0.35, 0.6], ['ferraille', 0.3, 0.35, 0.55], ['sirene', 0.24, 0.55, 0.8], ['homme', 0.26, 0.7, 0.95], ['plainte', 0.55, 0.5, 0.9], ['tambour', 0.6, 0.7, 0.95], ['choeur', 0.2, 0.6, 0.85], ['nourrisson', 0.14, 0.6, 0.85]],
+  clos: [['grince', 0.6, 0.4, 0.8], ['ongles', 0.4, 0.5, 0.9], ['foule', 0.42, 0.7, 1], ['porte', 0.6, 0.5, 0.8], ['nourrisson', 0.24, 0.7, 0.95], ['plainte', 0.55, 0.45, 0.8], ['tambour', 0.65, 0.8, 1], ['gorge', 0.35, 0.6, 0.9], ['homme', 0.24, 0.6, 0.9], ['machoire', 0.3, 0.5, 0.8], ['fredon', 0.22, 0.6, 0.85]],
   oasis: [['fredon', 0.2, 0.7, 0.9], ['chant', 0.16, 0.6, 0.8], ['sifflement', 0.12, 0.3, 0.4]],
   nef: [['murmure', 0.4, 0.5, 0.9], ['cloche', 0.45, 0.5, 0.8], ['porte', 0.5, 0.5, 0.7], ['fredon', 0.25, 0.6, 0.8], ['grince', 0.4, 0.4, 0.7]],
 };
@@ -111,7 +112,7 @@ export class Son {
   preparer(arme: string, p: Tir) {
     const w = (cle: string, n: number, f: (g: number) => Onde) => { for (let i = 0; i < n; i++) this.travaux.push(() => this.fabriquer(cle, f)); };
     new OfflineAudioContext(1, 1, SR).decodeAudioData(BANQUE.slice().buffer).then((b) => { this.prises = b; }, (e) => console.warn('Prises illisibles, sons calculés à la place :', e));
-    w('t:' + arme, 3, (g) => coupDeFeu(p, g)); for (const k of ['marche', 'course', 'peur', 'calme'] as Souffle[]) for (const i of [true, false]) w('h:' + k + i, 3, (g) => haleine(k, i, g)); w('pas', 4, (g) => synthPas(g, 0.7)); for (const k of Object.keys(CRIS)) w('v:' + k, ['archet', 'murmure', 'cloche', 'colosse'].includes(k) ? 1 : 2, CRIS[k]); w('g:gaz', 1, (g) => geste('gaz', g)); this.travailler();
+    w('t:' + arme, 3, (g) => coupDeFeu(p, g)); for (const k of ['marche', 'course', 'peur', 'calme'] as Souffle[]) for (const i of [true, false]) w('h:' + k + i, 3, (g) => haleine(k, i, g)); w('pas', 4, (g) => synthPas(g, 0.7)); for (const k of Object.keys(CRIS)) w('v:' + k, ['archet', 'murmure', 'cloche', 'colosse', 'sirene', 'choeur', 'plainte', 'foule', 'tambour', 'sonnerie', 'homme', 'nourrisson'].includes(k) ? 1 : 2, CRIS[k]); w('g:gaz', 1, (g) => geste('gaz', g)); this.travailler();
   }
   /** Une voix des ombres. */
   cri_(nom: string, gain = 0.5, vitesse = 1, echo = 0.5) { const e = this.pret && this.prise(nom); if (e) this.jouer(e, gain, { vitesse: vitesse * (0.95 + Math.random() * 0.1), echo }); }
@@ -143,7 +144,7 @@ export class Son {
   }
   /** Nappes continues, montées et baissées en douceur : pyramides, tempête, ver sous le sable, oasis. */
   private couches = new Map<string, GainNode>();
-  couche(nom: 'pyramide' | 'tempete' | 'ver' | 'oasis', k: number) {
+  couche(nom: 'pyramide' | 'tempete' | 'ver' | 'oasis' | 'angoisse' | 'flot', k: number) {
     if (!this.pret) return; const c = this.c!; let g = this.couches.get(nom);
     if (!g) {
       if (k <= 0.001) return; g = c.createGain(); g.gain.value = 0; g.connect(this.sortie); this.couches.set(nom, g); const G = g;
@@ -151,10 +152,18 @@ export class Son {
       if (nom === 'pyramide') { osc(36.7, 0.5, 'sine', 0.07); osc(55.2, 0.3, 'triangle', 0.11); osc(73.9, 0.14, 'triangle', 0.19); osc(441, 0.012, 'sine', 0.23); osc(587, 0.009, 'sine', 0.31); }
       if (nom === 'tempete') { vent(420, 0.8, 0.8, 'bandpass', 0.21); vent(1300, 2.2, 0.28, 'bandpass', 0.33); vent(3800, 0.5, 0.09, 'highpass', 0.13); vent(110, 0.7, 0.9, 'lowpass', 0.09); }
       if (nom === 'ver') { vent(95, 0.8, 1.5, 'lowpass', 2.3); osc(31, 0.7, 'sine', 3.1); osc(46.5, 0.35, 'triangle', 4.7); vent(700, 0.7, 0.12, 'bandpass', 1.7); }
+      if (nom === 'angoisse') { for (const [f, a, l] of [[38.9, 0.6, 0.9], [41.2, 0.5, 0.63], [58.3, 0.24, 0.17], [61.7, 0.2, 0.23], [466, 0.018, 0.09], [493, 0.016, 0.13], [1244, 0.007, 0.21], [1318, 0.006, 0.29]]) osc(f, a, f < 100 ? 'triangle' : 'sine', l); vent(160, 1.4, 0.16, 'bandpass', 0.31); }
+      if (nom === 'flot') { vent(240, 0.5, 1.6, 'lowpass', 0.7); vent(900, 0.6, 0.6, 'bandpass', 1.1); vent(3200, 0.5, 0.2, 'highpass', 0.9); osc(43, 0.5, 'sine', 2.2); }
       if (nom === 'oasis') { for (const [f, a, l] of [[220, 0.3, 0.07], [277.2, 0.22, 0.11], [329.6, 0.2, 0.05], [493.9, 0.09, 0.13], [830.6, 0.03, 0.17]]) osc(f, a, 'sine', l); g.connect(this.echo); }
     }
-    const max = { pyramide: 0.3, tempete: 0.55, ver: 0.8, oasis: 0.09 }[nom]; g.gain.setTargetAtTime(Math.max(0, Math.min(1, k)) * max, c.currentTime, 0.5);
+    const max = { pyramide: 0.3, tempete: 0.55, ver: 0.8, oasis: 0.09, angoisse: 0.2, flot: 0.75 }[nom]; g.gain.setTargetAtTime(Math.max(0, Math.min(1, k)) * max, c.currentTime, 0.5);
   }
+  verre_() { this.cri_('verre', 0.75, 0.9 + Math.random() * 0.3, 0.35); }
+  os() { this.craque(); }
+  /** Un pas de trop, juste derrière. */
+  pasDeTrop() { this.depuis([Math.random() - 0.5, -0.6, 1.2], 0.9, () => { this.pas(false, 1.6); this.apres(420, () => this.pas(false, 1.1)); }); }
+  /** Une respiration qui n'est pas la tienne. */
+  halete(cote: number) { this.depuis([cote, 0.1, 0.5], 0.8, () => { for (let i = 0; i < 3; i++) this.apres(i * 1500, () => { this.cri_('gorge', 0.32, 0.8, 0); this.apres(760, () => this.cri_('aspire', 0.16, 0.6, 0)); }); }); }
   /** Le cri d'un ver : plus un effondrement qu'une voix. */
   ver(f: number) { this.cri_('colosse', 1.1 * f, 0.42, 1); this.cri_('grogne', 0.5 * f, 0.3, 1); this.grave(52, 19, 0.9 * f, 2.2, 0.7); this.souffle(240, 0.6, 0.8 * f, 2.4, 'lowpass', 0.7); }
 
@@ -271,7 +280,7 @@ export class Son {
     // nappe : un accord faux qu'on ne remarque que lorsqu'il s'arrête
     if (!this.nappe) { const c = this.c, g = c.createGain(), fi = c.createBiquadFilter(); g.gain.value = 0; fi.type = 'lowpass'; fi.frequency.value = 400; for (const [h, a] of [[73.4, 0.5], [77.9, 0.4], [146.2, 0.25], [311.7, 0.12], [329.9, 0.1], [1108, 0.035], [1174, 0.03], [1661, 0.018]]) { const o = c.createOscillator(), og = c.createGain(), v = c.createOscillator(), vg = c.createGain(); o.type = h < 400 ? 'triangle' : 'sine'; o.frequency.value = h; og.gain.value = a; v.frequency.value = 0.05 + Math.random() * 0.13; vg.gain.value = a * 0.7; v.connect(vg).connect(og.gain); o.connect(og).connect(fi); o.start(); v.start(); } fi.connect(g).connect(this.ambiance); g.connect(this.echo); this.nappe = { g, f: fi }; }
     const z = this.tension; this.nappe.g.gain.setTargetAtTime(0.012 + z * z * 0.085, this.c.currentTime, 1.8); this.nappe.f.frequency.setTargetAtTime(260 + z * 2300, this.c.currentTime, 2.2);
-    this.loin -= dt; if (this.loin < 0) { this.loin = 5.5 + Math.random() * 8 - z * 3; this.lointain(); }
+    this.loin -= dt; if (this.loin < 0) { this.loin = (this.zone === 'desert' || this.zone === 'clos' ? 3.6 : 5.5) + Math.random() * 7 - z * 2.6; this.lointain(); }
     this.rafale -= dt; if (this.rafale < 0) { this.rafale = 11 + Math.random() * 16; const s = Math.random() < 0.5 ? -1 : 1; this.depuis([s, 0.4, 0.3], 0.5, () => this.cri_('sifflement', 0.16, 0.22 + Math.random() * 0.12, 0.9)); this.souffleLong(); }
     this.grattage -= dt; this.sourd = Math.max(0, this.sourd - dt * 0.12);
     if (f > 0.3 && this.grattage < 0) { this.crayon(f * f * 0.9); this.grattage = 0.05 + Math.random() * 0.4; } // par à-coups, avec des trous
