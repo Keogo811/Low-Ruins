@@ -50,12 +50,16 @@ export class Ciel {
         float casse(float x,float g){ float i=floor(x); return mix(h1(i*7.+g),h1(i*7.+7.+g),fract(x)); }
         vec2 dir(float a){ return vec2(cos(a),sin(a)); }
         float astres(vec3 d,float K,float seuil){ vec3 p=d*K,i=floor(p),f=fract(p)-.5; float h=h21(i.xy+i.z*17.31); vec3 o=(vec3(h21(i.yz+3.1),h21(i.zx+7.7),h21(i.xy+1.3))-.5)*.62; return smoothstep(.2,.02,length(f-o))*step(seuil,h)*(.35+.65*fract(h*57.))*(.75+.25*sin(uT*(1.+3.*fract(h*31.))+h*90.)); }
+        // quelques étoiles brûlent plus que les autres : un coeur, un halo, quatre branches
+        vec3 phares(vec3 d){ vec3 s=vec3(0.); for(int i=0;i<15;i++){ float k=float(i); vec3 e=normalize(vec3(sin(k*2.4+.6),.28+.62*fract(k*.618),cos(k*2.4+.6))); float c=dot(d,e); if(c<.985) continue; vec3 x=normalize(cross(e,vec3(0.,1.,.01))), y=cross(x,e); vec2 q=vec2(dot(d,x),dot(d,y)); float r=length(q), t=.72+.28*sin(uT*(1.3+fract(k*.37)*2.6)+k*5.), g=.55+.75*fract(k*.731); vec3 cc=mix(vec3(.72,.84,1.35),vec3(1.35,1.02,.72),step(.62,fract(k*.443)));
+          s+=cc*g*t*(smoothstep(.0072*g,.0018,r)*2.4+.34*exp(-r*95./g)+.6*exp(-abs(q.x)*900.)*exp(-abs(q.y)*52./g)+.6*exp(-abs(q.y)*900.)*exp(-abs(q.x)*52./g)); } return s; }
         // la nuit du désert : profonde, pleine d'étoiles, et cassée elle aussi
         vec3 nuit(vec3 d){
           float y=max(d.y,0.), b=dot(d,normalize(vec3(.62,-.28,.55))), n=fbm(d.xz*3.3+d.y*2.1), voie=exp(-b*b*11.)*smoothstep(.22,.75,n+.12);
           vec3 c=mix(vec3(.17,.20,.37),vec3(.020,.030,.085),smoothstep(0.,.62,y));
           c+=vec3(.25,.22,.36)*voie+vec3(.20,.12,.12)*voie*voie*smoothstep(.4,.7,fbm(d.zx*7.));
           c+=vec3(.86,.90,1.)*(astres(d,74.,.80-voie*.35)*.85+astres(d.zxy,33.,.90)*1.15+astres(d.yzx,120.,.72-voie*.3)*.42);
+          c+=phares(d);
           return c;
         }
         vec3 fond(vec3 d){

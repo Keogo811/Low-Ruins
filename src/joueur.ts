@@ -1,7 +1,7 @@
 // Le corps du joueur : déplacements, collisions, regard, jambes visibles, souffle et peur.
 import * as THREE from 'three';
 import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
-import { axe, enSable, FIN, largeur, Z0 } from './dunes';
+import { contenir, enSable, FIN, Z0 } from './dunes';
 import { Arme } from './arme';
 import { Personnage } from './perso';
 import type { Souffle } from './synthese';
@@ -16,6 +16,7 @@ export class Joueur {
   touches = new Set<string>();
   vise = false;
   arme: Arme;
+  /** Il a ramassé l'éclat de ciel. */ aMiroir = true;
   /** Éclat de miroir levé. */
   miroir = false;
   accroupi = false;
@@ -95,12 +96,12 @@ export class Joueur {
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
     const L = this.limites ?? (enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
     if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
-      this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); const c = axe(Z0 - this.p.z), l = largeur(Z0 - this.p.z) + 26, u = this.p.x - c; if (Math.abs(u) > l - 9) this.p.x -= Math.sign(u) * Math.min(1, (Math.abs(u) - l + 9) / 9) * dt * 7; if (Math.abs(this.p.x - c) > l) this.p.x = c + Math.sign(u) * l;
+      this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); contenir(this.p);
     }
     let sol = hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;
-      if (Math.abs(dx) > 14 || Math.abs(dz) > 14 || o.bas > this.p.y + 1.8) continue;
+      if (o.mou || Math.abs(dx) > 14 || Math.abs(dz) > 14 || o.bas > this.p.y + 1.8) continue;
       const dessus = this.p.y > o.haut - MARCHE;
       if (o.r !== undefined) {
         const d = Math.hypot(dx, dz), R = o.r + RAYON;

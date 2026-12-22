@@ -192,4 +192,27 @@ Object.assign(CRIS, {
 } satisfies Record<string, (g: number) => Onde>);
 
 /** Souffle de flammes, bouclé. */
+// ------------------------------------------------------------------ Ce qui rôde au loin
+const lent = (o: Float32Array, k: number) => { const n = new Float32Array(Math.floor(o.length / k)); for (let i = 0; i < n.length; i++) { const x = i * k, a = Math.floor(x), f = x - a; n[i] = (o[a] ?? 0) * (1 - f) + (o[a + 1] ?? 0) * f; } return n; };
+Object.assign(CRIS, {
+  /** Sirène d'alerte à bout de souffle : elle monte, hésite, retombe faux. */
+  sirene: (g: number) => { const r = des(g), N = SR * 9, o = new Float32Array(N); let p = 0, q = 0, m = 0; for (let i = 0; i < N; i++) { const t = i / SR, u = Math.min(1, t / 3.2), f = (120 + 300 * u ** 1.6) * (t > 5 ? Math.exp(-(t - 5) * 0.42) : 1) * (1 + 0.012 * Math.sin(t * 5.1) + 0.02 * Math.sin(t * 0.9)); p += f / SR; q += (f * 1.189) / SR; const a = 2 * Math.abs((p % 1) * 2 - 1) - 1, b = 2 * Math.abs((q % 1) * 2 - 1) - 1; m += 0.09 * (Math.tanh(a * 2.4) + Math.tanh(b * 2.4) * 0.75 - m); o[i] = (m + (r() - 0.5) * 0.04) * Math.min(1, t) * Math.min(1, (9 - t) / 3); } return normer([o], 0.8); },
+  /** Un nourrisson, quelque part, qui n'a pas de mère. */
+  nourrisson: (g: number) => { const r = des(g), h = 430 + r() * 70, p = 1.15 + r() * 0.2; return voix({ d: p * 3 + 0.3, graine: g, tremble: 0.05, rugueux: 0.35, f0: (t) => { const u = (t % p) / p; return h * (0.82 + 0.42 * Math.sin(Math.min(1, u * 1.35) * Math.PI)) * (1 + 0.03 * Math.sin(t * 41)); }, form: (t) => mel([E, A, A, OU], (t % p) / p), env: (t) => { const u = (t % p) / p; return u < 0.72 ? Math.sin((u / 0.72) * Math.PI) ** 0.6 : u < 0.8 ? 0 : 0.28; }, air: (t) => ((t % p) / p > 0.8 ? 0.95 : 0.16) }); },
+  /** Beaucoup de gens murmurent la même chose, pas ensemble. */
+  foule: (g: number) => meler(...Array.from({ length: 9 }, (_, i) => [i * 0.31 + (i % 3) * 0.17, 0.35 + (i % 4) * 0.16, [lent(CRIS.souffleOuEsTu(g + i * 7)[0], 0.72 + (i % 5) * 0.09)]] as [number, number, Onde])),
+  /** Choeur sans paroles, à un demi-ton de la beauté. */
+  choeur: (g: number) => { const n = [196, 207.6, 293.7, 311.1, 392], l = n.map((f, k) => [k * 0.35, 0.5, voix({ d: 6.5 - k * 0.35, graine: g + k * 13, tremble: 0.012, f0: (t) => f * (1 + 0.006 * Math.sin(t * 4.6 + k) - 0.012 * t * (k % 2)), form: (t) => mel([OU, OU, A, OU], t / 6.5), env: (t) => Math.min(1, t / 1.8) * Math.min(1, Math.max(0, 6.3 - k * 0.35 - t) / 2), air: () => 0.3, largeur: 1.3 })] as [number, number, Onde]); return meler(...l); },
+  /** Un homme hurle, très loin, et s'arrête net. */
+  homme: (g: number) => { const r = des(g), h = 210 + r() * 60, d = 1.6 + r() * 0.8; return voix({ d: d + 0.1, graine: g, tremble: 0.05, rugueux: 0.55, f0: (t) => h * (0.8 + 0.75 * Math.min(1, t * 3)) * (1 - 0.12 * (t / d)) * (1 + 0.02 * Math.sin(t * 37)), form: () => [820, 1380, 2600, 3500], env: (t) => (t > d ? 0 : Math.min(1, t * 9) * (0.85 + 0.15 * Math.sin(t * 23))), air: () => 0.2 }); },
+  /** La carcasse du monde qui plie : plainte de métal, plus baleine que machine. */
+  plainte: (g: number) => { const r = des(g), N = SR * 6, o = new Float32Array(N), m = [1, 1.49, 2.24, 3.1, 4.4].map((k) => ({ k, p: 0, a: 0.6 / k ** 0.8 })), h = 58 + r() * 26, w = r() * 6; for (let i = 0; i < N; i++) { const t = i / SR, f = h * (1.6 - 0.5 * Math.sin(Math.min(1, t / 4.4) * Math.PI * 0.8) + 0.06 * Math.sin(t * 2.3 + w)); let s = 0; for (const q of m) { q.p += (6.283 * f * q.k) / SR; s += Math.sin(q.p + Math.sin(q.p * 0.5) * 1.8) * q.a; } o[i] = Math.tanh(s * 1.3) * Math.min(1, t / 0.9) * Math.min(1, (6 - t) / 2.2) * (0.8 + 0.2 * Math.sin(t * 17)); } return normer([o], 0.85); },
+  /** Tambour enterré : quatre coups, puis un de trop. */
+  tambour: (g: number) => { const r = des(g), N = Math.floor(SR * 4.6), o = new Float32Array(N); for (const [t0, a] of [[0, 1], [0.78, 0.8], [1.56, 0.9], [2.34, 0.75], [3.55, 1.15]]) { let p = 0, l = 0; const d = Math.floor((t0 + r() * 0.02) * SR); for (let i = 0; i < SR * 0.95 && d + i < N; i++) { const t = i / SR; p += (6.283 * (34 + 46 * Math.exp(-t * 17))) / SR; l += 0.05 * (r() * 2 - 1 - l); o[d + i] += (Math.sin(p) + l * 2.4 * Math.exp(-t * 30)) * Math.exp(-t * 4.4) * a; } } return normer([o], 0.92); },
+  /** Un téléphone de campagne. */
+  sonnerie: (g: number) => { const r = des(g), N = SR * 2, o = new Float32Array(N); for (let i = 0; i < N; i++) { const t = i / SR; if (t > 1.25) { o[i] = o[i - 1] * 0.999; } } for (let k = 0; k < 27; k++) metal(o, k * 0.046, [1980 + (k % 2) * 260, 3120 + (k % 2) * 190, 5230], 0.13, 0.5 + r() * 0.2, r); return normer([o], 0.7); },
+  /** Verre et terre cuite. */
+  verre: (g: number) => { const r = des(g), o = new Float32Array(SR); for (let k = 0; k < 26; k++) metal(o, r() ** 2.2 * 0.55, [1900 + r() * 5200, 3600 + r() * 5200], 0.02 + r() * 0.07, (0.3 + r() * 0.7) * (k ? 0.6 : 1.4), r); return normer([o], 0.85); },
+});
+
 export function brasier(graine: number): Onde { const r = des(graine), N = SR * 2, v = [0, 1].map(() => { const o = new Float32Array(N + 4000); let a = 0, b = 0, m = 0, c = 0.5; for (let i = 0; i < o.length; i++) { if (i % 500 === 0) c = 0.35 + r() * 0.75; m += 0.004 * (c - m); a += 0.09 * (r() * 2 - 1 - a); b += 0.02 * (a - b); o[i] = (a * 0.7 + b * 2.6) * m + (r() < 0.0009 ? (r() - 0.5) * 1.3 : 0); } for (let i = 0; i < 4000; i++) o[i] = o[i] * (i / 4000) + o[N + i] * (1 - i / 4000); return o.slice(0, N); }); return normer(v, 0.8); }

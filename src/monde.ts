@@ -28,7 +28,7 @@ export function hauteur(x: number, z: number) {
   return h + (-0.14 - h) * mer;
 }
 
-export interface Obstacle { x: number; z: number; bas: number; haut: number; r?: number; dx?: number; dz?: number; lacet?: number }
+export interface Obstacle { x: number; z: number; bas: number; haut: number; r?: number; dx?: number; dz?: number; lacet?: number; /** Tissu : il cache, mais on passe. */ mou?: boolean }
 /** Paroi où une ombre peut se coller. */
 export interface Perchoir { p: THREE.Vector3; n: THREE.Vector3; haut: number }
 

@@ -13,7 +13,8 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Courir, sauter | Maj, Espace |
 | Tirer, viser | Clic gauche, clic droit |
 | Recharger, désenrayer | R |
-| Regarder derrière soi (éclat de miroir) | E, maintenir |
+| Éclat de miroir | E, maintenir |
+| Lancer une fusée (arc I) | G |
 | S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
 | Esquiver | Deux appuis rapides sur une direction |
 | Corps à corps | F |
@@ -48,12 +49,21 @@ Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et 
 
 ## Arc I : le sable
 
-Un désert d'un kilomètre, sous un ciel étoilé mais brisé. On suit une hallucination, d'un champ de bataille jusqu'à un puits de mine. L'histoire n'est pas racontée : elle est posée dans le décor (plaques, carnet, radios, gravures ; touche A).
+Presque deux kilomètres de désert, sous un ciel étoilé mais brisé, du champ de bataille à un puits de mine. L'histoire n'est pas racontée : elle est posée dans le décor.
 
-- **Champ de bataille**, **collines**, **pyramides à l'envers**, **oasis**, **mer rouge**, **sables du ver**, **camp**, **tempête**, **montagne**.
-- On commence sans arme. Le C96 vient au premier tiers, le StG 44 au dernier, et il ne reste pas.
-- **Le ver écoute** : courir l'attire, marcher accroupi ou passer par les dalles de pierre le trompe.
-- Relief : `src/dunes.ts`. Décor : `src/desert.ts`. Déroulé et scènes : `src/arc1.ts` (tables `MOMENTS` et `STATIONS`, en mètres depuis le réveil).
+1. **Champ de bataille** : un éclat de ciel tombe, on le ramasse. C'est le miroir.
+2. **Tranchées**, **collines et pyramides à l'envers**, **train ensablé**.
+3. **Dernier carré** : le C96, dans la main de celui qui a tenu jusqu'au bout.
+4. **Village englouti** : la herse demande une manivelle, cachée dans une maison (l'endroit change à chaque partie).
+5. **Oasis**, puis **la crue** : courir dans la gorge avant d'être rattrapé.
+6. **Mer rouge**, **sables du ver**, **camp** : le StG 44, et une attaque à tenir.
+7. **Tempête**, **blockhaus** (deux fusibles), **montagne et puits**.
+
+- **Le miroir (E)** montre les yeux des ombres camouflées en statues. La petite soeur n'a pas de reflet ; si quelque chose s'y reflète à sa place, ce n'est pas elle.
+- **Braseros** : les allumer soigne, calme, éloigne les ombres, et l'on s'y relève après une mort.
+- **Fusées (G)** : on les trouve en fouillant. Rien n'approche tant qu'elles brûlent.
+- **Douze plaques** à retrouver, sans obligation : chacune rend un peu de courage. Douze en font apparaître une treizième.
+- Relief et tracé : `src/dunes.ts`. Lieux ouverts : `src/desert.ts`. Lieux fermés, dessinés en plans de lettres : `src/lieux.ts`. Déroulé : `src/arc1.ts`.
 
 ## L'ancienne zone (troisième bouton du menu)
 
