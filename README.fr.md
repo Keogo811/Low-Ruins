@@ -29,9 +29,11 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Passer une scène | Entrée |
 | Pause | Échap |
 
+L'accueil s'ouvre sur un clic ou une touche : c'est ce geste qui permet au navigateur de lancer la musique. Souris ou flèches et Entrée pour choisir ; les réglages sont gardés d'une partie à l'autre. En pause, « Retour à l'accueil » recharge la page.
+
 Le jeu est en anglais par défaut. Le bouton **Français** du menu change la langue ; les touches affichées suivent le clavier (AZERTY ou QWERTY).
 
-Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
+Les réglages proposent aussi le volume de la musique, la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
 
 **Bac à sable** : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, essayer le bestiaire, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
 
@@ -155,7 +157,7 @@ Déroulé, décor ajouté et reprises : `src/demo.ts` (`MOMENTS`, `REPRISES`). G
 
 Dix thèmes composés pour le jeu (`themes/SOURCES.md`). Ils sont rares exprès : la plupart du temps, il n'y a que le vent et les bruits. Chaque arc dit ce qu'il veut entendre dans sa fonction `airs()` ; `src/musique.ts` s'occupe des fondus. La plupart ne jouent qu'une fois par passage.
 
-Pour le combat final, le bouton « Musique du boss : choisir un fichier » remplace le thème du jeu par un fichier à soi. Le navigateur le garde en mémoire ; cliquer sur son nom revient au thème d'origine.
+Pour le combat final, « Choisir une autre musique », dans les réglages, remplace le thème du jeu par un fichier à soi. Le navigateur le garde en mémoire ; cliquer sur son nom revient au thème d'origine.
 
 `musiques/` est ignoré par Git : ne jamais publier de musique sous droits d'auteur dans ce dépôt.
 
@@ -183,6 +185,7 @@ npm run construire   # recrée dist/jeu.html
 | `src/galeries.ts`, `src/mine.ts`, `src/arc2.ts` | L'arc II : tracé, décor, déroulé |
 | `src/large.ts`, `src/ocean.ts`, `src/arc3.ts` | L'arc III : route, décor, déroulé |
 | `src/ruines.ts`, `src/cite.ts`, `src/geant.ts`, `src/arc4.ts` | L'arc IV : tracé, décor, géants, déroulé |
+| `src/page.html`, `src/accueil.ts`, `polices/` | L'accueil et l'interface ; police IM Fell Double Pica (licence OFL) |
 | `src/demo.ts` | La démo : décor ajouté, déroulé |
 | `src/musique.ts`, `themes/` | Les musiques et leurs fondus |
 | `src/bestiaire.ts`, `src/bestiaire2.ts` | Les monstres |

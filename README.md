@@ -9,6 +9,8 @@ Built with TypeScript and Three.js on a budget of €0. Models and textures are 
 
 Download `dist/jeu.html` and double-click it (Chrome, Edge or Firefox). Nothing to install, no connection needed.
 
+The title screen opens on a click or a key press: browsers need that before they allow music. Use the mouse, or arrow keys and Enter. Settings are remembered.
+
 The game is in English by default. The **Français** button in the menu switches language; the keys shown follow your keyboard (QWERTY or AZERTY).
 
 | Action | Control |
@@ -31,7 +33,7 @@ The game is in English by default. The **Français** button in the menu switches
 | Skip a scene | Enter |
 | Pause | Esc |
 
-The menu also has picture sharpness, an invincible mode for testing, and “Soft effects”, which tones down flashes and distortion.
+Settings include music volume, picture sharpness, an invincible mode for testing, and “Soft effects”, which tones down flashes and distortion.
 
 **Sandbox** : a closed yard with six weapons, every monster, and slow motion. The keys are listed on screen.
 
@@ -70,7 +72,7 @@ None of the little girls in the city is your sister. None of them has a torch.
 
 ## Music
 
-Ten original themes (see `themes/SOURCES.md`). They are rare on purpose: most of the time there is only wind and noise. For the final fight, the menu also lets you pick an audio file of your own; the browser remembers it, and clicking its name brings the original theme back. No copyrighted music ships with the game.
+Ten original themes (see `themes/SOURCES.md`). They are rare on purpose: most of the time there is only wind and noise. For the final fight, the settings also let you pick an audio file of your own; the browser remembers it, and clicking its name brings the original theme back. No copyrighted music ships with the game.
 
 ## Bestiary
 

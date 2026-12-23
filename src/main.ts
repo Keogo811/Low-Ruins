@@ -25,6 +25,7 @@ import { Arc2 } from './arc2';
 import { Mine } from './mine';
 import { Arc3, MOMENTS as MOMENTS3 } from './arc3';
 import { Ocean } from './ocean';
+import { Accueil, reglage } from './accueil';
 import { Demo } from './demo';
 import { Musique, type Airs } from './musique';
 import { Arc4, MOMENTS as MOMENTS4 } from './arc4';
@@ -82,13 +83,13 @@ function lancer() {
   const appoint = new THREE.PointLight('#c4e0dc', 0.42, 1.6, 1.2); appoint.position.set(-0.25, 0.3, 0.1); cam.add(appoint);
   const lampe = new THREE.SpotLight('#e2f5e6', 0, 46, 0.46, 0.7, 0.7); lampe.position.set(0.05, 0.12, -0.8); lampe.target.position.set(0, -0.4, -12); cam.add(lampe, lampe.target); let lampeOn = true, panne = 0;
 
-  let etat: Etat = 'menu', t = 0, vie = VIE_MAX, sansCoup = 0, invincible = false, sens = 1, mode: Mode = 'sable', gachette = false, combat = 0, grandSursaut = 0, immun = 0, aFaire: { d: number; f: () => void }[] = [];
+  let etat: Etat = 'menu', t = 0, vie = VIE_MAX, sansCoup = 0, invincible = false, sens = 1, mode: Mode = 'histoire', gachette = false, combat = 0, grandSursaut = 0, immun = 0, aFaire: { d: number; f: () => void }[] = [];
 
   // ---------------------------------------------------------- interface
   const texte = $('texte'); let finTexte = 0;
   const dire = (m: string, duree = 4.5) => { texte.textContent = tr(m); texte.classList.add('visible'); finTexte = t + duree; };
   const plusTard = (d: number, f: () => void) => aFaire.push({ d, f });
-  const changer = (e: Etat) => { etat = e; document.body.dataset.etat = e; $('jouer').textContent = tr(e === 'pause' ? 'Reprendre' : 'Arc I : le sable'); };
+  const changer = (e: Etat) => { etat = e; document.body.dataset.etat = e; if (e === 'pause') $('jouer').focus({ preventScroll: true }); else (document.activeElement as HTMLElement | null)?.blur(); };
   const cine = new Cinema(cam, dire); scene.add(cine.groupe);
   const { heros, soeur } = cine;
 
@@ -189,7 +190,7 @@ function lancer() {
 
   // ---------------------------------------------------------- déroulé
 const nettoyer = () => { ombres.vider(); betes.vider(); aFaire = []; reserve = []; passeur.groupe.visible = false; traversee = -1; retro.bug = retro.restes = 0; penchee.disparaitre(); peur.vider(); rythme.vider(); joueur.pris = false; appat.groupe.visible = false; leurre = -1; execution = null; heros.groupe.visible = false; feu.vider(); sang.vider(); immun = 0; vide = null; joueur.ruade = -1; for (const r of postes) r.reste = 0; };
-  const ouvrir = (m: Mode) => { if (enArc()) arc.quitter(); demo.quitter(); mode = m; demo.actif = m === 'histoire'; const S = m === 'sable', A = enArc(); if (A) arc = S ? arc1 : m === 'mine' ? arc2 : m === 'mer' ? arc3 : arc4; arc4.actif = cite.groupe.visible = m === 'ruines'; arc1.actif = S; arc2.actif = m === 'mine'; arc3.actif = ocean.groupe.visible = m === 'mer'; mine.groupe.visible = m === 'mine'; ombres.toits = m === 'mine' ? mine.toits : m === 'mer' ? ocean.toits : m === 'ruines' ? cite.toits : desert.toits; ciel.groupe.visible = true; joueur.aMiroir = true; desert.groupe.visible = S; lointain.groupe.visible = !A; son.sable = S; joueur.arme.desarmee = false; if (!A) { (scene.fog as THREE.FogExp2).color.copy(BRUME); (scene.fog as THREE.FogExp2).density = 0.0062; ciel.teinter(BRUME, false); part.brume(BRUME, 0.0068); retro.teinte.set(0.6, 1.05, 1); retro.verse = 0.46; hemi.color.set('#7fa9ab'); hemi.groundColor.set('#4a4f4a'); hemi.intensity = 1.45; soleil.color.set('#d8f0e6'); soleil.intensity = 2.7; paupieres(1); titre('', '', 0); } document.body.dataset.mode = m; bac.groupe.visible = m === 'bac'; monde.groupe.visible = m === 'histoire'; joueur.limites = m === 'bac' ? LIMITES_BAC : undefined; };
+  const ouvrir = (m: Mode) => { if (enArc()) arc.quitter(); demo.quitter(); mode = m; demo.actif = m === 'histoire'; const S = m === 'sable', A = enArc(); if (A) arc = S ? arc1 : m === 'mine' ? arc2 : m === 'mer' ? arc3 : arc4; soeur.groupe.visible = false; arc4.actif = cite.groupe.visible = m === 'ruines'; arc1.actif = S; arc2.actif = m === 'mine'; arc3.actif = ocean.groupe.visible = m === 'mer'; mine.groupe.visible = m === 'mine'; ombres.toits = m === 'mine' ? mine.toits : m === 'mer' ? ocean.toits : m === 'ruines' ? cite.toits : desert.toits; ciel.groupe.visible = true; joueur.aMiroir = true; desert.groupe.visible = S; lointain.groupe.visible = !A; son.sable = S; joueur.arme.desarmee = false; if (!A) { (scene.fog as THREE.FogExp2).color.copy(BRUME); (scene.fog as THREE.FogExp2).density = 0.0062; ciel.teinter(BRUME, false); part.brume(BRUME, 0.0068); retro.teinte.set(0.6, 1.05, 1); retro.verse = 0.46; hemi.color.set('#7fa9ab'); hemi.groundColor.set('#4a4f4a'); hemi.intensity = 1.45; soleil.color.set('#d8f0e6'); soleil.intensity = 2.7; paupieres(1); titre('', '', 0); } document.body.dataset.mode = m; bac.groupe.visible = m === 'bac'; monde.groupe.visible = m === 'histoire'; joueur.limites = m === 'bac' ? LIMITES_BAC : undefined; };
   const commencer = () => { ouvrir('sable'); nettoyer(); vie = VIE_MAX; joueur.arme.forcer('c96'); arc.commencer(); };
   const descendre = () => { ouvrir('mine'); nettoyer(); vie = VIE_MAX; arc.commencer(); };
   const embarquer = () => { ouvrir('mer'); nettoyer(); vie = VIE_MAX; arc.commencer(); };
@@ -394,7 +395,7 @@ let ticFeu = 0, souffleFeu = 0;
   let trompeDans = 20, trainee = 0, voixDans = 3;
   /** La musique du moment. La plupart du temps : rien. */
   const airs = (): Airs => {
-    if (document.body.dataset.etat === 'credits') return { main: 0.9 }; if (etat === 'menu') return { menu: 0.8 }; if (mode === 'bac') return {};
+    if (document.body.dataset.etat === 'credits') return { main: 0.9 }; if (etat === 'menu') return accueil.ouvert ? { menu: 0.8 } : {}; if (mode === 'bac') return {};
     const l = enArc() ? arc.airs() : demo.airs(); if (etat === 'mort') for (const n of Object.keys(l) as (keyof Airs)[]) l[n]! *= 0.25; return l;
   };
   const avancer = (dt: number) => { if (ralenti && mode === 'bac' && etat === 'jeu') dt *= 0.25;
@@ -428,7 +429,10 @@ let ticFeu = 0, souffleFeu = 0;
     souffleFeu = Math.max(0, souffleFeu - dt); feu.avancer(mt, t); let bx = 0, pf: THREE.Vector3 | null = null, df = 1e9; for (const b of feu.liste) { const d = b.p.distanceTo(joueur.p); if (d < df) { df = d; pf = b.p; } bx = Math.max(bx, Math.min(1, b.vie / 3)); if (Math.random() < dt * 2.2) part.jet(b.p, { n: 1, couleur: Math.random() < 0.5 ? '#ffb050' : '#17191a', taille: Math.random() < 0.5 ? 0.03 : 0.13, vie: 1.4, vitesse: 1.3, etale: 0.35, dir: HAUT, poids: -1.6, rayon: 0.6, eclat: 1.6 }); } son.feu(souffleFeu > 0 ? 1 : pf ? 0.34 * Math.max(0, 1 - df / 22) * bx : 0);
     if (souffleFeu > 0) lueur.position.copy(joueur.arme.bouche.getWorldPosition(V(0, 0, 0))).addScaledVector(dirTir, 4); else if (pf) lueur.position.copy(pf).setY(pf.y + 0.8); lueur.intensity += ((souffleFeu > 0 ? 70 : bx * 42) * (0.75 + Math.random() * 0.5) - lueur.intensity) * Math.min(1, dt * 18);
     if (libre && (mode !== 'bac' || effrois)) effrayer(dt); if (libre) alimenter(dt); vivreObjets(dt); if (mode === 'bac') bac.avancer(dt);
-    if (etat === 'menu') { const m = lieuSable(3, 2.2, 1.15); cam.position.copy(m); cam.rotation.set(0.24 + Math.sin(t * 0.12) * 0.02, -0.02 + Math.sin(t * 0.08) * 0.05, 0); cam.fov = 68; cam.updateProjectionMatrix(); }
+    if (etat === 'menu') { // la rue de la démo : l'oeil, et elle, de dos. De temps en temps, plus de dos.
+      cam.position.set(0.2, hauteur(0, 112) + 1.25 + Math.sin(t * 0.21) * 0.05, 112); cam.rotation.set(0.17 + Math.sin(t * 0.12) * 0.012, 0.27 + Math.sin(t * 0.08) * 0.018, 0, 'YXZ'); cam.fov = 60; cam.updateProjectionMatrix();
+      const c = t % 52, face = c > 41 && c < 44.5; cine.acteur(soeur, 0.55, 103.6, face ? 0.1 : Math.PI + 0.12, t, dt, 0); if (Math.abs(c - 41) < dt || Math.abs(c - 44.5) < dt) { retro.bug = 0.35; if (accueil.ouvert) son.bug(); }
+    }
     if (etat === 'mort') cam.rotation.z += 0.12;
         cine.avancer(dt); if (enArc()) arc.avancer(dt, t); else if (mode === 'histoire') demo.avancer(dt, t);
 
@@ -454,7 +458,7 @@ let ticFeu = 0, souffleFeu = 0;
     trainee -= dt; if (trainee < 0) { trainee = 0.09; const a = Math.random() * 6.283, d = 3 + Math.random() * 20; part.jet(V(cam.position.x + Math.cos(a) * d, cam.position.y - 1 + Math.random() * 4, cam.position.z + Math.sin(a) * d), { n: 1, couleur: Math.random() < 0.3 && (!enArc() || (mode === 'sable' && arc.s < 110)) ? '#d9683a' : enArc() ? '#a89b84' : '#1a1c20', taille: 0.045, vie: 5, vitesse: 0.6, etale: 0.6, dir: V(0.8, 0.5, 0.2), poids: -0.12, frein: 0.1, eclat: 1.3 }); }
     if (joueur.arme.chaleur > 0.35 && Math.random() < dt * 26 * joueur.arme.chaleur) { joueur.arme.bouche.getWorldPosition(bouche); part.jet(bouche, { n: 1, couleur: '#93a5a3', taille: 0.03, vie: 1.5, vitesse: 0.12, etale: 0.3, dir: HAUT, poids: -0.5, frein: 0.6 }); }
     part.avancer(mt); douilles.avancer(dt); rides = Math.max(0, rides - dt * 0.8); monde.rider(joueur.p.x, joueur.p.z, rides);
-    ciel.avancer(dt, t, cam.position, ombres.vivantes > 0); if (!enArc()) { monde.avancer(dt, t, cam.position, regard, peur.niveau); lointain.avancer(mt, t, cam.position); }
+    ciel.suivi = etat === 'menu' ? accueil.regard(dt, cam, DIR_OEIL) : null; ciel.avancer(dt, t, cam.position, ombres.vivantes > 0); if (!enArc()) { monde.avancer(dt, t, cam.position, regard, peur.niveau); lointain.avancer(mt, t, cam.position); }
     retro.bug = Math.max(retro.bug - dt * 1.5, ombres.trouble > 0.5 ? (ombres.trouble - 0.5) * (0.6 - combat * 0.42) : 0); retro.peur = etat === 'jeu' ? joueur.stress * (1 - combat * 0.68) : retro.peur * Math.exp(-dt * 3); retro.coeur = joueur.coeurBat; retro.calme += ((peur.sangFroid > 0 ? 1 : 0) - retro.calme) * Math.min(1, dt * 4); if (peur.niveau > 0.7 && combat < 0.2 && Math.random() < dt * 0.22) { retro.restes = 0.25; retro.bug = 0.3; } retro.avancer(dt);
     { const f = Math.min(1, Math.max(0, 1 - Math.min(proche, penchee.active ? penchee.p.distanceTo(joueur.p) : 99) / 13)), cl = Math.random() < f * 0.35 ? 0.15 : 1; lampe.intensity = lampeOn && panne <= 0 && (libre || etat === 'mort') ? 8.5 * cl * (mode === 'mine' && arc.s > 552 && arc.s < 800 ? 0.12 : 1) : panne > 0 && Math.random() < 0.06 ? 5 : 0; }
 
@@ -483,19 +487,14 @@ let ticFeu = 0, souffleFeu = 0;
   const capturer = async () => { try { await vue.requestPointerLock(); } catch { console.warn('Souris non capturée : maintiens le clic pour regarder.'); } };
   const pauser = () => { gachette = false; son.feu(0); avantPause = etat; joueur.touches.clear(); joueur.vise = false; changer('pause'); son.pause(); musique.pause(); };
   document.addEventListener('pointerlockchange', () => { const avait = capture; capture = document.pointerLockElement === vue; if (avait && !capture && (etat === 'jeu' || etat === 'cine')) pauser(); });
-  $('jouer').onclick = () => { son.demarrer(); void capturer(); if (etat === 'pause') changer(avantPause); else commencer(); };
-  $('arc2').onclick = () => { son.demarrer(); void capturer(); descendre(); };
-  $('arc3').onclick = () => { son.demarrer(); void capturer(); embarquer(); };
+  const lancer = (id: string, f: () => void) => { $(id).onclick = () => { son.demarrer(); void capturer(); accueil.volet(''); f(); }; };
+  lancer('jouer', () => changer(avantPause)); lancer('ville', essayerDemo); lancer('arc1', commencer); lancer('arc2', descendre); lancer('arc3', embarquer); lancer('arc4', entrer); lancer('essai', essayer);
+  $('retour').onclick = () => location.reload(); for (const b of document.querySelectorAll<HTMLElement>('.fermer')) b.onclick = () => accueil.volet('');
   const fichier = $<HTMLInputElement>('fichier'); $('musique').onclick = () => fichier.click(); fichier.onchange = () => { const f = fichier.files?.[0]; if (f) void musique.choisir(f); }; musique.surNom = () => { $('morceau').textContent = musique.nom ? `♪ ${musique.nom}  ✕` : ''; }; $('morceau').onclick = () => void musique.oublier();
-  $('arc4').onclick = () => { son.demarrer(); void capturer(); entrer(); };
-  $('langue').onclick = changerLangue; surClavier.push(() => { traduirePage(); changer(etat); if (mode === 'bac') peindrePanneau(); });
-  $('ville').onclick = () => { son.demarrer(); void capturer(); essayerDemo(); };
-  $('essai').onclick = () => { son.demarrer(); void capturer(); essayer(); };
-  $<HTMLInputElement>('sens').oninput = (e) => { sens = +(e.target as HTMLInputElement).value; };
-  $<HTMLInputElement>('volume').oninput = (e) => { musique.volume = +(e.target as HTMLInputElement).value; son.regler(musique.volume); };
+  $('langue').onclick = changerLangue; surClavier.push(() => { traduirePage(); if (mode === 'bac') peindrePanneau(); });
+  const force = () => { const v = +$<HTMLInputElement>('volume').value; son.regler(v); musique.volume = v * +$<HTMLInputElement>('volmus').value; };
+  reglage('sens', (v) => { sens = +v; }); reglage('volume', force); reglage('volmus', force); reglage('doux', (v) => { retro.doux = !!v; }, 'change'); reglage('finesse', (v) => { retro.hauteur = +v; taille(); }, 'change');
   $<HTMLInputElement>('invincible').onchange = (e) => { invincible = (e.target as HTMLInputElement).checked; };
-  $<HTMLInputElement>('doux').onchange = (e) => { retro.doux = (e.target as HTMLInputElement).checked; };
-  $<HTMLSelectElement>('finesse').onchange = (e) => { retro.hauteur = +(e.target as HTMLSelectElement).value; taille(); };
   // deux appuis rapprochés sur une direction : esquive
   const DIRS: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }; let dernierAppui = '', quandAppui = -9, ctrlDepuis = 0;
   const appuyer = (c: string) => { const d = DIRS[c]; if (!d) return; if (c === dernierAppui && t - quandAppui < 0.27) { quandAppui = -9; if (joueur.esquiver(d[0], d[1])) { son.esquive(); if (!dansEau(joueur.p.z, joueur.p.x)) part.jet(joueur.p.clone().setY(joueur.p.y + 0.06), { n: 16, couleur: poussiere(), taille: 0.12, vie: 1, vitesse: 1.6, etale: 0.7, dir: V(0, 0.4, 0), poids: 0.4, frein: 2.4, rayon: 0.5 }); else { son.eau(true); rides = 1; } } } else { dernierAppui = c; quandAppui = t; } };
@@ -509,7 +508,7 @@ let ticFeu = 0, souffleFeu = 0;
     if (e.code === 'KeyR' && etat === 'jeu') joueur.arme.recharger(joueur.stress);
     if (e.code === 'KeyL' && etat === 'jeu' && !e.repeat) { lampeOn = !lampeOn; son.clic(); }
     if (e.code === 'KeyT' && etat === 'jeu') joueur.arme.jouer('inspecte');
-    if (e.code === 'Enter' && etat === 'cine') cine.arreter();
+    if (e.code === 'Enter' && etat === 'cine' && !e.repeat) cine.arreter();
     if (e.code === 'Escape' && !capture) pauser();
   });
   addEventListener('keyup', (e) => { joueur.touches.delete(e.code); if (e.code.startsWith('Control') && ctrlDepuis && e.timeStamp - ctrlDepuis > 350) joueur.accroupi = false; }); // bref : on reste accroupi ; maintenu : on se relève en lâchant
@@ -518,6 +517,9 @@ let ticFeu = 0, souffleFeu = 0;
   vue.addEventListener('mousedown', (e) => { if (e.button === 2) { joueur.vise = etat === 'jeu'; return; } if (e.button) return; if (!capture) { glisse = true; void capturer(); } if (etat === 'jeu') { gachette = true; tirer(); } });
   addEventListener('mouseup', (e) => { if (e.button === 2) joueur.vise = false; else { glisse = false; gachette = false; } });
   addEventListener('mousemove', (e) => { if ((capture || glisse) && etat === 'jeu') joueur.tourner(e.movementX, e.movementY, 0.0021 * sens); });
+
+  // ---------------------------------------------------------- accueil
+  const accueil: Accueil = new Accueil({ reveiller: () => son.demarrer(), note: (m) => son.notes([m], 1, 0.35), ouvrirYeux: () => { document.body.classList.add('eveil'); paupieres(1); setTimeout(() => document.body.classList.remove('eveil'), 2800); } });
 
   // ---------------------------------------------------------- boucle
   let avant = performance.now(), lent = 0, manuel = false;
@@ -531,12 +533,12 @@ let ticFeu = 0, souffleFeu = 0;
   };
   // Prise pour les tests automatiques et pour la console du navigateur
   (window as unknown as Record<string, unknown>).jeu = {
-    betes, mine, arc2, arc1, arc3, arc4, cite, entrer, demo, essayerDemo, musique, MOMENTS4, avanceR, lieuR, CHEMIN, N0, contenirRuines, ocean, PONTS, LAME, MOMENTS3, avanceO, axeO, contenirMer, embarquer, descendre, axeM, contenirM: contenirMine, axe, bord, hauteur, desert, get arc() { return arc; }, commencer, dire, get mode() { return mode; },
+    betes, mine, arc2, arc1, arc3, arc4, cite, entrer, demo, essayerDemo, accueil, musique, MOMENTS4, avanceR, lieuR, CHEMIN, N0, contenirRuines, ocean, PONTS, LAME, MOMENTS3, avanceO, axeO, contenirMer, embarquer, descendre, axeM, contenirM: contenirMine, axe, bord, hauteur, desert, get arc() { return arc; }, commencer, dire, get mode() { return mode; },
     joueur, ombres, rendu, cam, avancer, image, tirer, changer, ciel, cine, surgir, passeur, lointain, part, retro, monde, introduction, vallee, finale, peur, penchee, son, appat, EFFROIS, frapper, essayer, commandeBac, bac, plusTard, get execution() { return execution; }, set gachette(b: boolean) { gachette = b; }, get combat() { return combat; }, rythme, feu, sang, postes, objets, interagir, appuyer, get immun() { return immun; }, set vie(n: number) { vie = n; }, forcerLeurre: (x: number, z: number) => { pLeurre.set(x, hauteur(x, z), z); leurre = 0; appat.groupe.position.copy(pLeurre); appat.groupe.rotation.y = Math.PI; appat.groupe.visible = true; }, get leurre() { return leurre; },
     arreter: () => { manuel = true; }, get etat() { return etat; }, get vie() { return vie; },
   };
   son.preparer('c96', ARSENAL.c96.son);
-  ouvrir('sable'); changer('menu'); requestAnimationFrame(boucle);
+  ouvrir('histoire'); paupieres(0); changer('menu'); requestAnimationFrame(boucle);
 }
 
 // Laisse l'écran de chargement s'afficher avant de sculpter le monde

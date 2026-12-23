@@ -21,27 +21,46 @@
   #texte { position: fixed; left: 0; right: 0; bottom: 14.5vh; padding: 0 8vw; text-align: center; font-size: clamp(18px, 2.1vw, 28px); opacity: 0; transition: opacity 1.1s ease; text-shadow: 0 1px 10px #000, 0 0 2px #000; z-index: 4; pointer-events: none; }
   #texte.visible { opacity: 1; }
   #paupieres i { position: fixed; left: -12vw; right: -12vw; height: 0; background: #020203; z-index: 2; pointer-events: none; filter: blur(14px); } #paupieres i:first-child { top: -16px; border-radius: 0 0 50% 50% / 0 0 40% 40%; } #paupieres i:last-child { bottom: -16px; border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
-  #titre { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; z-index: 4; opacity: 0; transition: opacity 2s ease; pointer-events: none; text-shadow: 0 2px 24px rgba(0, 0, 0, .8); } #titre.visible { opacity: 1; } #titre span { font-size: clamp(38px, 6vw, 84px); line-height: 1.1; } #titre small { font-size: clamp(18px, 2.2vw, 30px); margin-top: 12px; color: #c9cfd6; }
+  #titre { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; z-index: 4; opacity: 0; transition: opacity 2s ease; pointer-events: none; text-shadow: 0 2px 24px rgba(0, 0, 0, .8); font-family: Fell, Palatino, serif; } #titre.visible { opacity: 1; } #titre span { font-size: clamp(38px, 6vw, 84px); line-height: 1.1; } #titre small { font-size: clamp(18px, 2.2vw, 30px); margin-top: 12px; color: #c9cfd6; }
   #viseur { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #dfe7e8; opacity: 0; box-shadow: 0 0 3px #000; }
   #munitions { position: fixed; right: 34px; bottom: 28px; font-size: 22px; letter-spacing: 3px; opacity: 0; text-shadow: 0 0 5px #000; }
   body[data-etat=jeu] #munitions { opacity: .7; }
   #fusees { position: fixed; right: 34px; bottom: 58px; font-size: 19px; color: #ff8a70; opacity: 0; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #fusees { opacity: .8; }
-  #menu { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; justify-content: safe end; align-items: flex-start; gap: 20px; padding: 5vh 6vw; overflow: auto; }
-  body[data-etat=menu] #menu, body[data-etat=pause] #menu, body[data-etat=credits] #menu { display: flex; }
-  #menu { background: linear-gradient(90deg, rgba(6, 10, 16, .82), rgba(6, 10, 16, .35) 45%, transparent 70%); }
-  h1 { margin: 0; font-weight: 400; font-size: clamp(32px, 4.6vw, 58px); line-height: 1.05; }
-  button { font: inherit; font-size: 21px; color: #0c1218; background: #cfd8da; border: 0; padding: 13px 30px; cursor: pointer; }
-  #choix { display: flex; flex-wrap: wrap; gap: 14px; } #arc2, #arc3, #arc4, #musique, #essai, #ville, #langue { background: transparent; color: #cfd8da; box-shadow: inset 0 0 0 1px #7d9094; } body[data-etat=pause] #langue, body[data-etat=pause] #arc2, body[data-etat=pause] #arc3, body[data-etat=pause] #arc4 { display: none; } #arc2:hover, #arc3:hover, #arc4:hover, #musique:hover, #essai:hover, #ville:hover, #langue:hover { color: #0c1218; background: #fff; }
+  /* l'accueil */
+  body[data-etat=pause] #titre, body[data-etat=pause] #texte, body[data-etat=credits] #titre, body[data-etat=credits] #texte, body[data-etat=menu] #texte { opacity: 0; transition: none; }
+  @font-face { font-family: "Fell"; src: url(data:font/woff2;base64,/*POLICE*/) format("woff2"); }
+  :root { --os: #dde3dd; --brume: #9db0b0; --nuit: #070d10; --iris: #e0ad4e; --gauche: clamp(24px, 6.2vw, 120px); }
+  #seuil { position: fixed; inset: 0; z-index: 7; display: none; place-content: center; justify-items: center; gap: 22px; padding: 0 24px; text-align: center; cursor: pointer; background: #020203; } body.ferme[data-etat] #seuil { display: grid; }
+  #seuil p { margin: 0; } #seuil p:first-child { font: 400 clamp(24px, 2.6vw, 36px)/1.2 Fell, Palatino, serif; color: var(--os); animation: souffle 4.5s ease-in-out infinite; } #seuil p + p { max-width: 46ch; font-size: 17px; line-height: 1.5; color: var(--brume); }
+  @keyframes souffle { 50% { opacity: .45; } }
+  body.eveil #paupieres i { transition: height 2.6s cubic-bezier(.6, 0, .2, 1); }
+  #menu { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; justify-content: safe center; align-items: flex-start; padding: 5vh var(--gauche); overflow: auto; background: linear-gradient(90deg, rgba(5, 10, 13, .86), rgba(5, 10, 13, .5) 34%, transparent 62%); transition: opacity 1.6s ease 1.1s; }
+  body[data-etat=menu] #menu, body[data-etat=pause] #menu, body[data-etat=credits] #menu { display: flex; } body.ferme #menu { opacity: 0; visibility: hidden; }
+  h1 { position: relative; margin: 0 0 clamp(22px, 4.6vh, 54px) -.03em; font: 400 clamp(60px, 9.4vw, 158px)/1 Fell, Palatino, serif; white-space: nowrap; }
+  /* un miroir brisé en trois : chaque morceau a glissé, et prend la lumière à sa façon */
+  h1 span { display: block; transition: transform 2.4s cubic-bezier(.16, .8, .3, 1) .7s; } h1 span + span { position: absolute; inset: 0; }
+  h1 span:nth-child(1) { color: #cfd8d4; clip-path: polygon(-5% -20%, 35.5% -20%, 26.5% 120%, -5% 120%); }
+  h1 span:nth-child(2) { color: #f0f3ee; clip-path: polygon(35.8% -20%, 78.3% -20%, 66.4% 120%, 26.8% 120%); transform: translate(.01em, .05em) rotate(.5deg); }
+  h1 span:nth-child(3) { color: #b4c2c1; clip-path: polygon(78.6% -20%, 106% -20%, 106% 120%, 66.7% 120%); transform: translate(.03em, -.02em) rotate(-.4deg); }
+  body.ferme h1 span:nth-child(1) { transform: translate(-.35em, -.1em) rotate(-3deg); } body.ferme h1 span:nth-child(2) { transform: translate(.05em, .5em) rotate(4deg); } body.ferme h1 span:nth-child(3) { transform: translate(.5em, -.3em) rotate(-5deg); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; } button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--iris); outline-offset: 5px; }
+  #choix { display: grid; justify-items: start; } #choix button { display: grid; grid-template-columns: 4.1em auto; align-items: baseline; padding: .17em .3em .17em 0; font: 400 clamp(25px, 2.35vw, 37px)/1.2 Fell, Palatino, serif; color: var(--os); text-shadow: 0 1px 12px #000; } #choix button span { font-size: .74em; color: var(--brume); } #choix button b { font-weight: 400; } #choix button b:only-child { grid-column: 1 / -1; }
+  #choix button:focus-visible { outline: none; } #choix button.vu, #choix button.vu span { color: var(--iris); }
+  #propos { min-height: 1.5em; max-width: 64ch; margin: 16px 0 clamp(20px, 4vh, 44px); font-size: 18px; line-height: 1.5; color: var(--brume); text-shadow: 0 1px 8px #000; }
+  #outils { display: flex; flex-wrap: wrap; gap: 8px 30px; font-size: 18px; color: var(--brume); } #outils button { padding: 4px 0; } #outils button:hover, #outils button:focus-visible, #outils button[aria-expanded=true] { color: var(--iris); }
+  #jouer, body[data-etat=pause] #choix button:not(#jouer), #retour, body[data-etat=pause] #langue, body[data-etat=pause] #essai, body[data-etat=pause] #propos, body[data-etat=credits] #propos { display: none !important; } body[data-etat=pause] #jouer { display: grid !important; } body[data-etat=pause] #retour, body[data-etat=credits] #retour { display: block !important; } body[data-etat=pause] #choix { margin-bottom: 30px; } body[data-etat=credits] #choix { margin-bottom: 30px; }
+  .volet { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); overflow: auto; padding: 8vh 44px 6vh; background: rgba(5, 10, 13, .9); display: flex; flex-direction: column; justify-content: safe center; } .volet[hidden] { display: none; } .volet h2 { margin: 0 0 22px; font: 400 34px/1.1 Fell, Palatino, serif; color: var(--os); }
+  .volet .fermer { align-self: flex-start; margin-top: 28px; font-size: 18px; color: var(--brume); } .volet .fermer:hover { color: var(--iris); }
+  dl { display: grid; grid-template-columns: auto auto; gap: 9px 24px; margin: 0; font-size: 17px; line-height: 1.35; } dt { color: var(--brume); } dd { margin: 0; color: var(--os); }
+  label, .ligne { display: grid; grid-template-columns: 150px 1fr; align-items: center; min-height: 38px; font-size: 17px; color: var(--brume); } input { accent-color: var(--iris); justify-self: start; width: 100%; } input[type=checkbox] { width: 19px; height: 19px; } select { justify-self: start; font: inherit; font-size: 16px; color: var(--os); background: #111b20; border: 1px solid #44575b; padding: 5px 8px; }
+  .ligne button { color: var(--os); text-decoration: underline; text-decoration-color: #5b7074; text-underline-offset: 4px; } .ligne button:hover { color: var(--iris); } #morceau { grid-column: 2; overflow-wrap: anywhere; } #morceau:empty { display: none; } .volet p { margin: 18px 0 0; font-size: 16px; line-height: 1.5; color: var(--brume); }
+  @media (prefers-reduced-motion: reduce) { h1 span, #menu, body.eveil #paupieres i { transition: none; } #seuil p { animation: none !important; } }
   #etat { position: fixed; left: 34px; bottom: 26px; font-size: 17px; opacity: 0; transition: opacity .5s; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #etat.visible { opacity: .75; }
   #sang, #douleur { position: fixed; inset: 0; pointer-events: none; } #sang canvas { opacity: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); } #douleur { opacity: 0; background: radial-gradient(ellipse at center, rgba(10, 0, 0, .25) 20%, rgba(8, 0, 0, .95) 100%); } body[data-etat=cine] #sang, body[data-etat=menu] #sang { display: none; }
   #invite { position: fixed; left: 50%; bottom: 27vh; transform: translateX(-50%); font-size: 19px; opacity: 0; transition: opacity .2s; text-shadow: 0 0 6px #000, 0 0 2px #000; white-space: nowrap; } body[data-etat=jeu] #invite.visible { opacity: 1; } #invite b { font-weight: 400; display: inline-block; min-width: 30px; text-align: center; padding: 2px 8px; margin-right: 10px; background: rgba(207, 216, 218, .92); color: #0c1218; text-shadow: none; }
   #panneau { position: fixed; left: 22px; top: 20px; width: 292px; font-size: 14.5px; line-height: 1.5; background: rgba(6, 12, 14, .72); padding: 12px 16px; display: none; } body[data-mode=bac][data-etat=jeu] #panneau { display: block; } #panneau b { font-weight: 400; display: inline-block; min-width: 46px; color: #7fd6cf; } #panneau .actif { color: #fff; } #panneau hr { border: 0; border-top: 1px solid #3a4a4c; margin: 8px 0; }
   #lunette { position: fixed; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 0 40.5vh, #000 42vh); } #lunette svg { position: absolute; left: 50%; top: 50%; width: 84vh; height: 84vh; transform: translate(-50%, -50%); }
-  button:hover { background: #fff; } button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #c8323a; outline-offset: 3px; }
-  dl { display: grid; grid-template-columns: auto auto; gap: 5px 20px; margin: 0; font-size: 16px; } dt { color: #a9b8bf; } dd { margin: 0; }
-  label { display: grid; grid-template-columns: 100px 190px; align-items: center; font-size: 16px; color: #a9b8bf; margin-bottom: 6px; } input { accent-color: #cfd8da; justify-self: start; width: 100%; } input[type=checkbox] { width: 18px; height: 18px; } select { font: inherit; font-size: 15px; color: #d3dadc; background: #16202a; border: 1px solid #566872; padding: 4px 6px; }
-  #menu p { margin: 8px 0 0; max-width: 320px; font-size: 14px; line-height: 1.4; color: #a9b8bf; }
-  #charge { position: fixed; inset: 0; display: grid; place-items: center; z-index: 6; font-size: 20px; } body[data-etat] #charge { display: none; }
+  #charge { position: fixed; inset: 0; display: grid; place-items: center; z-index: 8; font: 400 26px Fell, Palatino, serif; color: #9db0b0; } body[data-etat] #charge { display: none; }
   #erreur { position: fixed; top: 0; left: 0; right: 0; z-index: 9; background: #7a1218; color: #fff; padding: 12px 18px; font-size: 16px; }
 </style>
 </head>
@@ -61,9 +80,20 @@
 <div id="munitions"></div>
 <div id="fusees"></div>
 <div id="texte" role="status"></div>
+<div id="seuil"><p>Clique ou appuie sur une touche</p><p>Horreur : sursauts, sons forts et flashs. Casque conseillé.</p></div>
 <div id="menu">
-  <h1>Low Ruins</h1>
-  <div id="choix"><button id="jouer">Arc I : le sable</button><button id="arc2">Arc II : le puits</button><button id="arc3">Arc III : le large</button><button id="arc4">Arc IV : la ville</button><button id="essai">Bac à sable</button><button id="ville">Démo</button><button id="musique">Musique du boss : choisir un fichier</button><button id="langue"></button></div><input id="fichier" type="file" accept="audio/*" hidden><div id="morceau" style="cursor:pointer"></div>
+  <h1 aria-label="Low Ruins"><span aria-hidden="true">Low Ruins</span><span aria-hidden="true">Low Ruins</span><span aria-hidden="true">Low Ruins</span></h1>
+  <nav id="choix">
+    <button id="ville" data-propos="La ville en ruine, en une seule traite. Pour découvrir le jeu."><b>Démo</b></button>
+    <button id="arc1" data-propos="Deux kilomètres de désert, du champ de bataille au puits."><span>Arc I</span><b>Le sable</b></button>
+    <button id="arc2" data-propos="Sous la terre. Elle marche devant, avec une torche."><span>Arc II</span><b>Le puits</b></button>
+    <button id="arc3" data-propos="Cinq kilomètres en barque. Seule celle qui est à bord est vraie."><span>Arc III</span><b>Le large</b></button>
+    <button id="arc4" data-propos="Une ville qui tombe, puis se relève."><span>Arc IV</span><b>La ville</b></button>
+    <button id="jouer"><b>Reprendre</b></button>
+  </nav>
+  <p id="propos"></p>
+  <div id="outils"><button id="essai" data-propos="Toutes les armes et tous les monstres, dans une cour fermée.">Bac à sable</button><button id="b-commandes" aria-expanded="false">Commandes</button><button id="b-reglages" aria-expanded="false">Réglages</button><button id="langue"></button><button id="retour">Retour à l’accueil</button></div>
+  <section class="volet" id="commandes" hidden><h2>Commandes</h2>
   <dl>
     <dt>Marcher</dt><dd>ZQSD ou flèches</dd>
     <dt>Courir, sauter</dt><dd>Maj, Espace</dd>
@@ -71,7 +101,7 @@
     <dt>Recharger, désenrayer</dt><dd>R</dd>
     <dt>Éclat de miroir</dt><dd>E (maintenir)</dd>
     <dt>Lancer une fusée</dt><dd>G</dd>
-    <dt>Changer d’arme</dt><dd>Molette, ou 1 et 2</dd>
+    <dt>Changer d’arme</dt><dd>Molette, ou chiffres</dd>
     <dt>S’accroupir, se cacher</dt><dd>Ctrl</dd>
     <dt>Esquiver</dt><dd>Deux fois une direction</dd>
     <dt>Corps à corps</dt><dd>F</dd>
@@ -80,14 +110,17 @@
     <dt>Passer une scène</dt><dd>Entrée</dd>
     <dt>Pause</dt><dd>Échap</dd>
   </dl>
-  <div>
+  <button class="fermer">Fermer</button></section>
+  <section class="volet" id="reglages" hidden><h2>Réglages</h2>
     <label>Souris <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
     <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+    <label>Musique <input id="volmus" type="range" min="0" max="1" step="0.05" value="1"></label>
     <label>Image <select id="finesse"><option value="360">Gros pixels</option><option value="480" selected>Rétro</option><option value="720">Nette</option></select></label>
-    <label>Invincible <input id="invincible" type="checkbox"></label>
     <label>Effets doux <input id="doux" type="checkbox"></label>
-    <p>Horreur : sursauts, sons forts et flashs. « Effets doux » les réduit. Casque conseillé.</p>
-  </div>
+    <label>Invincible <input id="invincible" type="checkbox"></label>
+    <div class="ligne">Combat final <button id="musique">Choisir une autre musique</button><button id="morceau"></button></div><input id="fichier" type="file" accept="audio/*" hidden>
+    <p>« Effets doux » réduit les flashs et les dérèglements de l’image.</p>
+  <button class="fermer">Fermer</button></section>
 </div>
 <div id="charge">Low Ruins</div>
 <div id="erreur" hidden></div>

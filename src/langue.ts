@@ -2,7 +2,7 @@
 // Les textes sont écrits en français dans le code ; EN donne leur version anglaise.
 // Pour changer une phrase anglaise : la modifier ici, à droite. Un texte absent d'ici reste en français.
 export type Langue = 'en' | 'fr';
-const lire = (n: string) => { try { return localStorage.getItem(n); } catch { return null; } }, garder = (n: string, v: string) => { try { localStorage.setItem(n, v); } catch { /* navigation privée : on s'en passe */ } };
+export const lire = (n: string) => { try { return localStorage.getItem(n); } catch { return null; } }, garder = (n: string, v: string) => { try { localStorage.setItem(n, v); } catch { /* navigation privée : on s'en passe */ } };
 const adresse = location.hash.slice(1);
 export const langue: Langue = adresse === 'fr' || adresse === 'en' ? adresse : lire('langue') === 'fr' ? 'fr' : 'en';
 /** Les panneaux du décor sont peints au chargement : changer de langue recharge la page. */
@@ -230,6 +230,27 @@ const EN: Record<string, string> = {
   "QUITTÉ LA BARQUE": "LEFT THE BOAT",
   "NE SUIS PAS": "DO NOT FOLLOW",
   "CELLES SANS TORCHE": "THE ONES WITHOUT A TORCH",
+  // --- accueil
+  "Clique ou appuie sur une touche": "Click or press any key",
+  "Horreur : sursauts, sons forts et flashs. Casque conseillé.": "Horror: jump scares, loud sounds and flashes. Headphones recommended.",
+  "La ville en ruine, en une seule traite. Pour découvrir le jeu.": "The ruined city, in a single run. The place to start.",
+  "Le sable": "The Sand",
+  "Le large": "Open Sea",
+  "Deux kilomètres de désert, du champ de bataille au puits.": "Two kilometers of desert, from the battlefield to the shaft.",
+  "Sous la terre. Elle marche devant, avec une torche.": "Underground. She walks ahead with a torch.",
+  "Cinq kilomètres en barque. Seule celle qui est à bord est vraie.": "Five kilometers in a rowboat. Only the sister on board is real.",
+  "Une ville qui tombe, puis se relève.": "A city that falls, then stands back up.",
+  "Toutes les armes et tous les monstres, dans une cour fermée.": "Every weapon and every monster, in a closed yard.",
+  "Commandes": "Controls",
+  "Réglages": "Settings",
+  "Retour à l’accueil": "Back to title",
+  "Fermer": "Close",
+  "Molette, ou chiffres": "Mouse wheel, or number keys",
+  "Musique": "Music",
+  "Image": "Picture",
+  "Combat final": "Final fight",
+  "Choisir une autre musique": "Choose different music",
+  "« Effets doux » réduit les flashs et les dérèglements de l’image.": "“Soft effects” tones down flashes and picture distortion.",
   // --- la démo
   "Démo": "Demo",
   "Au fond, quelqu’un chantonne.": "At the far end, someone is humming.",
@@ -253,7 +274,6 @@ const EN: Record<string, string> = {
   "Elle n’a jamais été là. Mais quelque chose, si.": "She was never there. But something was.",
   "Fin de la démo": "End of the demo",
   "Quatre arcs t’attendent.": "Four arcs are waiting for you.",
-  "Arc I : le sable": "Arc I: The Sand",
   // --- arc IV
   "Musique du boss : choisir un fichier": "Boss music: choose a file",
   "Une lame. Prends-la de face.": "A wall of water. Take it head-on.",
