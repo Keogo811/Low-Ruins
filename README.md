@@ -17,6 +17,7 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Lancer une fusée (arc I) | G |
 | S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
 | Esquiver | Deux appuis rapides sur une direction |
+| Changer d'arme (quand on en porte deux) | Molette, ou 1 et 2 |
 | Corps à corps | F |
 | Interagir, ramasser une arme | A |
 | Lampe, inspecter l'arme | L, T |
@@ -25,14 +26,14 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 
 Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
 
-**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
+**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, essayer le bestiaire, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
 
 **Avertissement :** sursauts, sons forts et flashs.
 
 ## La peur
 
 - Elle monte avec les menaces, l'obscurité et la fuite dos tourné. Les bords se referment, le corps tangue, les mains tremblent, l'arme peut s'enrayer. À son comble : la panique.
-- **Lui faire face** (viser une menace proche) forge le courage. Plein, il devient sang-froid : le monde ralentit six secondes.
+- **Lui faire face** (viser une menace proche) forge le courage. Plein, il devient sang-froid : quatorze secondes au ralenti, sans pouvoir être blessé (`SANG_FROID` dans `src/peur.ts`).
 - Elle trouble l'image avant le combat, jamais pendant.
 - **Se cacher** : un décor entre toi et elles, et elles cherchent au dernier endroit où elles t'ont vu. Accroupi, lampe éteinte, on te voit de moins loin. Courir et tirer te trahissent.
 - Peu d'ombres attaquent en même temps (`ombres.jetons`) ; les autres rôdent ou se cachent.
@@ -55,15 +56,33 @@ Presque deux kilomètres de désert, sous un ciel étoilé mais brisé, du champ
 2. **Tranchées**, **collines et pyramides à l'envers**, **train ensablé**.
 3. **Dernier carré** : le C96, dans la main de celui qui a tenu jusqu'au bout.
 4. **Village englouti** : la herse demande une manivelle, cachée dans une maison (l'endroit change à chaque partie).
-5. **Oasis**, puis **la crue** : courir dans la gorge avant d'être rattrapé.
-6. **Mer rouge**, **sables du ver**, **camp** : le StG 44, et une attaque à tenir.
+5. **Oasis**, puis **la crue** : courir dans la gorge avant d'être rattrapé, sous les chutes de pierres.
+6. **Mer rouge**, **sables du ver**, **boyaux** : le StG 44, et une attaque à tenir dans des tranchées larges.
 7. **Tempête**, **blockhaus** (deux fusibles), **montagne et puits**.
 
 - **Le miroir (E)** montre les yeux des ombres camouflées en statues. La petite soeur n'a pas de reflet ; si quelque chose s'y reflète à sa place, ce n'est pas elle.
 - **Braseros** : les allumer soigne, calme, éloigne les ombres, et l'on s'y relève après une mort.
 - **Fusées (G)** : on les trouve en fouillant. Rien n'approche tant qu'elles brûlent.
 - **Douze plaques** à retrouver, sans obligation : chacune rend un peu de courage. Douze en font apparaître une treizième.
+- **Les ombres** se servent des toits, des murs et du sol. Certaines silhouettes noires sont fausses : une balle les défait.
+- **Les sons** arrivent un par un, chacun à un endroit précis, avant de rejoindre le fond : liste `DECOUVERTES` dans `src/arc1.ts`.
+- **La fausse soeur** revient rarement ; un de ses lieux change à chaque partie (`PIEGES`).
 - Relief et tracé : `src/dunes.ts`. Lieux ouverts : `src/desert.ts`. Lieux fermés, dessinés en plans de lettres : `src/lieux.ts`. Déroulé : `src/arc1.ts`.
+
+## Bestiaire en réserve
+
+Six monstres prêts, absents de l'arc I. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout.
+
+| Monstre | Règle |
+|---|---|
+| **Le Veilleur** | Anneaux d'yeux. Rester dans son faisceau blesse. |
+| **Le Sonneur** | Aveugle, va vers le bruit. Son glas éteint la lampe, sauf si l'on est accroupi. |
+| **La Couseuse** | Neuf bras cousus. La lampe la ralentit presque jusqu'à l'arrêt, le noir la lâche. |
+| **Le Vitrier** | En morceaux de ciel. Il n'avance que si l'on bouge. |
+| **L'Écho** | Le joueur en pierre, qui refait son chemin avec quelques secondes de retard. |
+| **La Ronde** | Six pèlerins de cire qui resserrent leur cercle. En briser un le rouvre. |
+
+Pour les modifier : tableau `FICHES` en haut de `src/bestiaire.ts` (vie, vitesse, taille, dégâts, portée). Les réglages faits au bac à sable ne sont pas enregistrés : reporter les bons chiffres dans ce tableau.
 
 ## L'ancienne zone (troisième bouton du menu)
 
@@ -93,6 +112,7 @@ npm run construire   # recrée dist/jeu.html
 | `src/arsenal.ts` | Les six armes : modèles, réglages, animations de recharge et d'enrayage |
 | `src/arme.ts` | L'arme en main : tir, recul, visée, miroir |
 | `src/bac.ts` | Le bac à sable |
+| `src/bestiaire.ts` | Les six monstres en réserve |
 | `src/feu.ts` | Flammes au sol, traces, contournement |
 | `src/sang.ts` | Sang qui grimpe depuis le bas de l'écran et voile sombre après un coup |
 | `src/objets.ts` | Objets utilisables, poste de radio |
@@ -102,7 +122,7 @@ npm run construire   # recrée dist/jeu.html
 | `src/monde.ts` | Décors et placement des statues |
 | `src/sculpture.ts` | Poses et sculpture des corps |
 | `src/ciel.ts` | Miroir brisé, œil, éclats |
-| `src/lointain.ts` | Roues ailées, géant voilé, nuées |
+| `src/lointain.ts` | Roues ailées, statues colossales qui marchent, nuées |
 | `src/particules.ts` | Poussière, encre, étincelles, eau, buée |
 | `src/synthese.ts` | Fabrication des sons : tirs, mécanismes, voix |
 | `src/son.ts` | Lecture des sons dans l'espace, voix des ombres, ambiances par zone |
