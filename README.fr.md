@@ -117,7 +117,7 @@ Plus de deux kilomètres dans une ville moderne effondrée, sous le ciel rouge. 
 9. **Le géant au sourire** : il casse le décor. Seuls les chars et les canons le blessent (deux fois plus à la tête). Ce qu'il écrase se répare tout seul.
 10. **La montée** : son corps, la dalle, l'oeil.
 
-Tracé, cratères et relief : `src/ruines.ts` (`PIECES`, `CHEMIN`, `CRATERES`). Décor : `src/cite.ts`. Géants et boss : `src/geant.ts` (`Geant.E` pour sa taille, `pv` pour sa résistance). Déroulé, scènes, sièges et textes : `src/arc4.ts` (`MOMENTS`, `REPRISES`).
+Tracé, cratères et relief : `src/ruines.ts` (`PIECES`, `CHEMIN`, `CRATERES`). Décor : `src/cite.ts`. Géants et boss : `src/geant.ts` (`Geant.E` pour sa taille, `Geant.ALLURE` pour sa vitesse, `pv` pour sa résistance). Déroulé, scènes, sièges et textes : `src/arc4.ts` (`MOMENTS`, `REPRISES`).
 
 ## Bestiaire
 

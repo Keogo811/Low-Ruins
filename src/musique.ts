@@ -19,6 +19,6 @@ export class Musique {
   /** `but` de 0 à 1 : elle monte vite, elle s'éteint lentement, et reprend du début à chaque nouvelle rencontre. */
   avancer(dt: number, but: number) {
     if (!this.prete) return; this.k += (but - this.k) * (1 - Math.exp(-dt * (but > this.k ? 1.6 : 0.7))); if (but === 0 && this.k < 0.01) { this.k = 0; if (this.lancee) { this.a.pause(); this.lancee = false; } return; }
-    if (!this.lancee) { this.lancee = true; this.a.currentTime = 0; } if (this.a.paused) this.a.play().catch(() => { /* pas encore de geste du joueur */ }); this.a.volume = Math.min(1, Math.max(0, this.k * this.volume * 0.85));
+    if (!this.lancee) { this.lancee = true; this.a.currentTime = 0; } if (this.a.paused) this.a.play().catch(() => { /* pas encore de geste du joueur */ }); this.a.volume = Math.min(1, Math.max(0, this.k * this.volume * 0.75));
   }
 }
