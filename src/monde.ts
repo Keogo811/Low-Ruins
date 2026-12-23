@@ -1,5 +1,6 @@
 // La plaine, les ruines et les statues.
 import * as THREE from 'three';
+import { tr } from './langue';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { sculpter, mailler, type NomPose } from './sculpture';
@@ -617,7 +618,7 @@ export class Monde {
   private foyers: THREE.PointLight[] = [];
   /** Enseignes encore allumées, lampadaires malades, fenêtres habitées par personne. */
   private lumieres() {
-    const ecrit = (mot: string, c: string) => { const k = document.createElement('canvas'), x = k.getContext('2d')!; k.width = 512; k.height = 96; x.font = '700 66px "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.letterSpacing = '9px'; x.strokeStyle = c; x.lineWidth = 9; x.globalAlpha = 0.3; x.strokeText(mot, 256, 50, 480); x.globalAlpha = 1; x.lineWidth = 3.4; x.strokeText(mot, 256, 50, 480); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const ecrit = (mot_: string, c: string) => { const mot = tr(mot_), k = document.createElement('canvas'), x = k.getContext('2d')!; k.width = 512; k.height = 96; x.font = '700 66px "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.letterSpacing = '9px'; x.strokeStyle = c; x.lineWidth = 9; x.globalAlpha = 0.3; x.strokeText(mot, 256, 50, 480); x.globalAlpha = 1; x.lineWidth = 3.4; x.strokeText(mot, 256, 50, 480); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; };
     const poser = (mots: string[], x: number, y: number, z: number, l: number, ry: number, rz: number, c = '#ff4a38') => {
       const m = new THREE.MeshBasicMaterial({ map: ecrit(mots[0], c), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, blending: THREE.AdditiveBlending }), o = new THREE.Mesh(new THREE.PlaneGeometry(l, l * 0.1875), m); o.position.set(x, y, z); o.rotation.set(0, ry, rz, 'YXZ'); this.groupe.add(o); this.neons.push({ m, p: o.position, mots: [m.map!, ...mots.slice(1).map((w) => ecrit(w, c))], base: 2.2, i: 0, vu: false });
     };

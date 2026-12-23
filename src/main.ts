@@ -21,14 +21,15 @@ import { Penchee } from './penchee';
 import { Personnage } from './perso';
 import { Desert, ici as lieuSable, LIEUX } from './desert';
 import { Arc1 } from './arc1';
-import { Bestiaire, FICHES, MOBS, type Scene } from './bestiaire';
+import { changerLangue, langue, surClavier, toucheAgir, tr, traduirePage } from './langue';
+import { Bestiaire, FICHES, MOBS, type Mob, type Scene } from './bestiaire';
 import { ENJAMBEE, COLOSSE } from './lointain';
 import { axe, bord, contenir, OASIS } from './dunes';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Une erreur doit toujours se voir. */
-function erreur(m: string) { const e = $('erreur'); e.hidden = false; e.textContent = 'Le jeu a rencontré une erreur : ' + m; console.error(m); }
+function erreur(m: string) { const e = $('erreur'); e.hidden = false; e.textContent = tr('Le jeu a rencontré une erreur :') + ' ' + m; console.error(m); }
 addEventListener('error', (e) => erreur(e.message));
 addEventListener('unhandledrejection', (e) => erreur(String(e.reason)));
 
@@ -71,9 +72,9 @@ function lancer() {
 
   // ---------------------------------------------------------- interface
   const texte = $('texte'); let finTexte = 0;
-  const dire = (m: string, duree = 4.5) => { texte.textContent = m; texte.classList.add('visible'); finTexte = t + duree; };
+  const dire = (m: string, duree = 4.5) => { texte.textContent = tr(m); texte.classList.add('visible'); finTexte = t + duree; };
   const plusTard = (d: number, f: () => void) => aFaire.push({ d, f });
-  const changer = (e: Etat) => { etat = e; document.body.dataset.etat = e; $('jouer').textContent = e === 'pause' ? 'Reprendre' : e === 'fin' ? 'Recommencer' : 'Commencer'; };
+  const changer = (e: Etat) => { etat = e; document.body.dataset.etat = e; $('jouer').textContent = tr(e === 'pause' ? 'Reprendre' : e === 'fin' ? 'Recommencer' : 'Commencer'); };
   const cine = new Cinema(cam, dire); scene.add(cine.groupe);
   const { heros, soeur } = cine;
 
@@ -226,7 +227,7 @@ const nettoyer = () => { ombres.vider(); betes.vider(); aFaire = []; reserve = [
 
   const solides_ = () => (mode === 'bac' ? bac.solides : mode === 'sable' ? desert.solides : monde.solides);
   /** Ce que voient les monstres du bestiaire. */
-  const decorMob = (): Scene => ({ t, j: joueur.p, yeux: V(joueur.p.x, joueur.p.y + joueur.yeux, joueur.p.z), regard, vitesse: joueur.vitesse, bruit: joueur.bruit, accroupi: joueur.accroupi, lampe: lampeOn && panne <= 0, couvert: (a, b) => monde.couvert(a, b), son: (n, p, g, v = 1) => ici(p, 45, () => son.cri_(n, g, v)), eteindre: (s) => { panne = Math.max(panne, s); }, peur: (f) => peur.choc(f), secouer: (f) => { joueur.secousse = Math.max(joueur.secousse, f); }, eclats: (p, couleur, n) => part.jet(p, { n, couleur, taille: 0.09, vie: 1.3, vitesse: 3.4, etale: 1, poids: 6, rayon: 0.8 }) });
+  const decorMob = (): Scene => ({ t, j: joueur.p, yeux: V(joueur.p.x, joueur.p.y + joueur.yeux, joueur.p.z), regard, vitesse: joueur.vitesse, bruit: joueur.bruit, accroupi: joueur.accroupi, obstacles: monde.obstacles, dire, lampe: lampeOn && panne <= 0, couvert: (a, b) => monde.couvert(a, b), son: (n, p, g, v = 1) => ici(p, 45, () => n === 'ver' ? son.ver(g) : n === 'pierre' || n === 'eboulis' ? son.pierre(g * 3) : son.cri_(n, g, v)), eteindre: (s) => { panne = Math.max(panne, s); }, peur: (f) => peur.choc(f), secouer: (f) => { joueur.secousse = Math.max(joueur.secousse, f); }, eclats: (p, couleur, n) => part.jet(p, { n, couleur, taille: 0.09, vie: 1.3, vitesse: 3.4, etale: 1, poids: 6, rayon: 0.8 }) });
   const lanceur = new THREE.Raycaster(), dirTir = V(0, 0, 0), bouche = V(0, 0, 0);
 let ticFeu = 0, souffleFeu = 0;
   const tirer = (tenu = false) => {
@@ -272,29 +273,32 @@ let ticFeu = 0, souffleFeu = 0;
 
   // ---------------------------------------------------------- corps à corps
   // La caméra quitte la tête une seconde : on se voit frapper.
-  let execution: { type: Coup; t: number; o?: Ombre; elle?: boolean; m?: number; dx: number; dz: number; cote: number; fait: boolean; de: THREE.Vector3; q: THREE.Quaternion } | null = null, dernierCoup: Coup = 'pied', reposCoup = 0, vide: { t: number; n: 'revers' | 'direct' | 'pied'; fait: boolean } | null = null, dernierVide = '';
+  let execution: { type: Coup; t: number; o?: Ombre; elle?: boolean; b?: Mob; m?: number; dx: number; dz: number; cote: number; fait: boolean; de: THREE.Vector3; q: THREE.Quaternion } | null = null, dernierCoup: Coup = 'pied', reposCoup = 0, vide: { t: number; n: 'revers' | 'direct' | 'pied'; fait: boolean } | null = null, dernierVide = '';
   let recents: Coup[] = [];
   const DUREE_COUP = 1.12, IMPACT = 0.42;
   const frapper = () => {
     if (execution || joueur.pris || reposCoup > 0 || etat !== 'jeu') return; let cible: Ombre | undefined, dist = 3.1;
     for (const o of ombres.liste) { if (!o.vivante || o.etat === 'projete' || o.etat === 'emmure' || o.etat === 'toit') continue; const x = o.p.x - joueur.p.x, z = o.p.z - joueur.p.z, d = Math.hypot(x, z), g = o.ech > 1.6 ? 1.6 : 0; if (d - g < dist && (d < 1.4 || (x * regard.x + z * regard.z) / d > 0.35) && Math.abs(o.p.y - joueur.p.y) < (o.etat === 'mur' ? 3.4 : 2)) { cible = o; dist = d - g; } } // toutes : géants, collées aux murs, cachées, hallucinations
-    const px = penchee.p.x - joueur.p.x, pz = penchee.p.z - joueur.p.z, pd = Math.hypot(px, pz), elle = !cible && penchee.active && pd < 3.3 && (px * regard.x + pz * regard.z) / pd > 0.35, m = !cible && !elle && mode === 'bac' ? bac.proche(joueur.p, regard.x, regard.z, 2.6) : -1;
+    const bete = betes.liste.length ? betes.proche(joueur.p, regard.x, regard.z, Math.min(3.3, dist + 0.3)) : null; if (bete) cible = undefined; // le bestiaire aussi se bat au corps à corps
+    const px = penchee.p.x - joueur.p.x, pz = penchee.p.z - joueur.p.z, pd = Math.hypot(px, pz), elle = !cible && !bete && penchee.active && pd < 3.3 && (px * regard.x + pz * regard.z) / pd > 0.35, m = !cible && !elle && !bete && mode === 'bac' ? bac.proche(joueur.p, regard.x, regard.z, 2.6) : -1;
     joueur.arme.jouerCoup();
-    if (!cible && !elle && m < 0) { const l = (joueur.arme.desarmee ? ['pied'] as const : ['revers', 'direct', 'pied'] as const).filter((x) => joueur.arme.desarmee || x !== dernierVide), n = l[Math.floor(Math.random() * l.length)] as 'revers' | 'direct' | 'pied'; dernierVide = n; vide = { t: 0, n, fait: false }; reposCoup = 0.62; joueur.arme.fouetter(n); return; } // personne : il frappe quand même
+    if (!cible && !elle && !bete && m < 0) { const l = (joueur.arme.desarmee ? ['pied'] as const : ['revers', 'direct', 'pied'] as const).filter((x) => joueur.arme.desarmee || x !== dernierVide), n = l[Math.floor(Math.random() * l.length)] as 'revers' | 'direct' | 'pied'; dernierVide = n; vide = { t: 0, n, fait: false }; reposCoup = 0.62; joueur.arme.fouetter(n); return; } // personne : il frappe quand même
     reposCoup = 1.3;
-    const x = cible ? cible.p.x - joueur.p.x : elle ? px : regard.x, z = cible ? cible.p.z - joueur.p.z : elle ? pz : regard.z, l = Math.hypot(x, z) || 1, proche_ = !joueur.arme.desarmee && joueur.arme.balles > 0 && !joueur.arme.enraye && joueur.arme.fiche.mode !== 'flammes' && Math.random() < 0.7, colosse = !!cible && (cible.ech > 1.6 || cible.etat === 'mue'), choix: Coup[] = cible?.etat === 'flaque' ? ['ecrase'] : colosse ? (['pied', 'epaule', 'retourne', 'crosse', 'balayage', ...(proche_ ? ['bout'] : [])] as Coup[]).filter((c) => c !== dernierCoup) : (['pied', 'crosse', 'casque', 'genou', 'coude', 'retourne', 'balayage', 'epaule', ...(proche_ && !elle ? ['bout'] : [])] as Coup[]).filter((c) => !recents.includes(c)), choix_ = joueur.arme.desarmee ? choix.filter((c) => c !== 'crosse') : choix, type = choix_[Math.floor(Math.random() * choix_.length)] ?? 'pied'; dernierCoup = type; if (cible?.irreelle) { cible.irreelle = false; cible.pv = 0.1; } if (cible?.etat === 'mur') cible.p.y = hauteur(cible.p.x, cible.p.z); recents = [type, ...recents].slice(0, 4);
-    cine.equiper(joueur.arme.nom); execution = { type, t: 0, o: cible, elle, m: m >= 0 ? m : undefined, dx: x / l, dz: z / l, cote: Math.random() < 0.5 ? 1 : -1, fait: false, de: cam.position.clone(), q: cam.quaternion.clone() }; joueur.pris = true; joueur.vise = false;
+    const x = bete ? bete.p.x - joueur.p.x : cible ? cible.p.x - joueur.p.x : elle ? px : regard.x, z = bete ? bete.p.z - joueur.p.z : cible ? cible.p.z - joueur.p.z : elle ? pz : regard.z, l = Math.hypot(x, z) || 1, proche_ = !joueur.arme.desarmee && joueur.arme.balles > 0 && !joueur.arme.enraye && joueur.arme.fiche.mode !== 'flammes' && Math.random() < 0.7, colosse = !!bete?.mob.lourd || (!!cible && (cible.ech > 1.6 || cible.etat === 'mue')), choix: Coup[] = cible?.etat === 'flaque' ? ['ecrase'] : colosse ? (['pied', 'epaule', 'retourne', 'crosse', 'balayage', ...(proche_ ? ['bout'] : [])] as Coup[]).filter((c) => c !== dernierCoup) : (['pied', 'crosse', 'casque', 'genou', 'coude', 'retourne', 'balayage', 'epaule', ...(proche_ && !elle ? ['bout'] : [])] as Coup[]).filter((c) => !recents.includes(c)), choix_ = joueur.arme.desarmee ? choix.filter((c) => c !== 'crosse') : choix, type = choix_[Math.floor(Math.random() * choix_.length)] ?? 'pied'; dernierCoup = type; if (cible?.irreelle) { cible.irreelle = false; cible.pv = 0.1; } if (cible?.etat === 'mur') cible.p.y = hauteur(cible.p.x, cible.p.z); recents = [type, ...recents].slice(0, 4);
+    cine.equiper(joueur.arme.nom); betes.tenu = bete?.mob ?? null; execution = { type, t: 0, o: cible, elle, b: bete?.mob, m: m >= 0 ? m : undefined, dx: x / l, dz: z / l, cote: Math.random() < 0.5 ? 1 : -1, fait: false, de: cam.position.clone(), q: cam.quaternion.clone() }; joueur.pris = true; joueur.vise = false;
     if (cible && !colosse) { cible.mur = cible.planque = undefined; if (cible.etat !== 'flaque') { cible.etat = 'fige'; cible.apres = 'rampe'; } cible.chrono = 3; cible.bug = 0; }
   };
   const jouerCoup = (dt: number) => {
     const e = execution!, colosse = !!e.o && (e.o.ech > 1.6 || e.o.etat === 'geant' || e.o.etat === 'mue'); e.t += dt; const k = Math.min(1, e.t / DUREE_COUP), a = Math.atan2(e.dx, e.dz), P = joueur.p, dedans = THREE.MathUtils.smoothstep(k, 0, 0.13), dehors = THREE.MathUtils.smoothstep(k, 0.84, 1), m = dedans * (1 - dehors);
     heros.groupe.visible = m > 0.25; heros.groupe.position.set(P.x, P.y, P.z); heros.groupe.rotation.y = a; heros.frapper(e.type, k); cine.arme.visible = !joueur.arme.desarmee; joueur.corps.groupe.visible = false; joueur.arme.groupe.visible = false;
+    if (e.b && !e.fait) { const T = e.b, u = Math.min(1, dt * 12); if (T.lourd) { const q = T.cibles()[T.touche]?.[0]; if (q) { joueur.p.x += (q.x - e.dx * 1.2 - joueur.p.x) * u; joueur.p.z += (q.z - e.dz * 1.2 - joueur.p.z) * u; } } else { const d = EFFETS[e.type].dist + T.marge; T.amener(P.x + e.dx * d, P.z + e.dz * d, u); } }
     if (colosse && !e.fait) { const o = e.o!, u = Math.min(1, dt * 9); joueur.p.x += (o.p.x - e.dx * 1.5 - joueur.p.x) * u; joueur.p.z += (o.p.z - e.dz * 1.5 - joueur.p.z) * u; } // il va au contact de la jambe
     else if (e.o && !e.fait && e.type !== 'ecrase') { const d = EFFETS[e.type].dist; e.o.p.x += (P.x + e.dx * d - e.o.p.x) * Math.min(1, dt * 16); e.o.p.z += (P.z + e.dz * d - e.o.p.z) * Math.min(1, dt * 16); }
     if (k >= 0.29 && k - dt / DUREE_COUP < 0.29) son.fend(); // l'air siffle juste avant l'impact
     if (!e.fait && k >= IMPACT) {
       const E = EFFETS[e.type]; e.fait = true; retro.gel = 0.06; joueur.secousse = 1; son.heurte(e.type === 'crosse' || e.type === 'casque' ? 'crosse' : e.type === 'pied' || e.type === 'retourne' || e.type === 'balayage' || e.type === 'ecrase' || e.type === 'genou' ? 'botte' : 'choc'); if (e.type !== 'ecrase') plusTard(0.62, () => son.tombe()); if (e.type === 'bout') { const f = joueur.arme.fiche, b = heros.mains[0].getWorldPosition(V(0, 0, 0)).addScaledVector(V(e.dx, 0, e.dz), 0.35); joueur.arme.balles--; joueur.bruit = 3; son.tir(joueur.arme.nom, f.son); retro.eclair = 1; lueur.position.copy(b); lueur.intensity = 160; part.jet(b, { n: 26, couleur: '#ffc470', taille: 0.05, vie: 0.16, vitesse: 11, etale: 0.35, dir: V(e.dx, 0.1, e.dz), poids: 0, eclat: 2.4 }); part.jet(b, { n: 16, couleur: '#8fa09e', taille: 0.13, vie: 1.4, vitesse: 1.6, etale: 0.4, dir: V(e.dx, 0.3, e.dz), poids: -0.4, frein: 3 }); } const h = V(P.x + e.dx * 1.1, P.y + E.haut, P.z + e.dz * 1.1); part.jet(h, { n: 60, couleur: '#020305', taille: 0.1, vie: 0.8, vitesse: 5.5, etale: 0.55, dir: V(e.dx, 0.35, e.dz), poids: 8 }); part.jet(h, { n: 8, couleur: '#cfe0dd', taille: 0.05, vie: 0.16, vitesse: 6, etale: 1, poids: 0, eclat: 1.6 });
       if (e.o) { if (e.type === 'ecrase') ombres.achever(e.o); else if (colosse) { ombres.ebranler(e.o, e.type === 'bout' ? Math.max(3, joueur.arme.fiche.degats * joueur.arme.fiche.plombs) : 2); part.jet(h, { n: 90, couleur: '#020305', taille: 0.16, vie: 1.1, vitesse: 6, etale: 0.9, dir: HAUT, poids: 7 }); } else ombres.projeter(e.o, e.dx, e.dz, E.force, E.degats); const v = e.o; plusTard(0.16, () => ici(v.p, 30, () => son.ombre(v.graine, 'blesse', 0.55, v.ech))); peur.defouler(); }
+      if (e.b && betes.liste.includes(e.b)) { const b = e.b, n = e.type === 'bout' ? 3 : 1.6; betes.tenu = null; b.frapper(n, e.dx, e.dz, E.force, decorMob()); part.jet(h, { n: 60, couleur: '#3a0a0c', taille: 0.12, vie: 1, vitesse: 5, etale: 0.8, dir: HAUT, poids: 8 }); dernierDegat = n; if (mode === 'bac') peindrePanneau(); peur.defouler(); }
       if (e.elle) { penchee.repousser(e.dx, e.dz); peur.defouler(0.8); } if (e.m !== undefined) { bac.frapper(e.m, 4); dernierDegat = 0.6; peindrePanneau(); }
       for (const o of ombres.liste) if (o !== e.o && o.p.distanceTo(P) < 5) o.recul = Math.max(o.recul, 1.1);
     }
@@ -302,17 +306,17 @@ let ticFeu = 0, souffleFeu = 0;
     // la caméra ne traverse pas les murs
     if (monde.couvert(V(P.x, P.y + 1.2, P.z), oeil)) oeil.lerp(V(P.x, P.y + 1.5, P.z), 0.55);
     const tr = joueur.secousse ** 2 * 0.07, fp = V(P.x, P.y + joueur.yeux, P.z), qf = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, a + Math.PI, 0, 'YXZ')); cam.position.copy(k < 0.5 ? e.de : fp).lerp(oeil, m).add(V((Math.random() - 0.5) * tr, (Math.random() - 0.5) * tr, 0)); cam.quaternion.copy(k < 0.5 ? e.q : qf).slerp(q, m); cam.fov = 70 - 14 * m; cam.updateProjectionMatrix();
-    if (k >= 1) { execution = null; immun = Math.max(immun, 0.9); joueur.pris = false; heros.groupe.visible = false; joueur.lacet = a + Math.PI; joueur.tangage = 0; if (e.o && e.type !== 'ecrase' && e.o.vivante) e.o.recul = Math.max(e.o.recul, 2.5); }
+    if (k >= 1) { execution = null; betes.tenu = null; immun = Math.max(immun, 0.9); joueur.pris = false; heros.groupe.visible = false; joueur.lacet = a + Math.PI; joueur.tangage = 0; if (e.o && e.type !== 'ecrase' && e.o.vivante) e.o.recul = Math.max(e.o.recul, 2.5); }
   };
 
   // ---------------------------------------------------------- le bac à sable
   let iMob = 0; let dernierDegat = 0, ralenti = false, effrois = false, numero = 0;
   const peindrePanneau = () => {
-    const a = joueur.arme, l = (k: string, m: string, on = false) => `<div${on ? ' class="actif"' : ''}><b>${k}</b>${m}</div>`;
-    $('panneau').innerHTML = NOMS.map((n, i) => l(String(i + 1), ARSENAL[n].nom, a.nom === n)).join('') + l('A', 'ramasser sur la table') + '<hr>' + l('G', 'une ombre') + l('H', 'une ombre cachée') + l('J', 'la Penchée') + l('K', 'un géant') + l('N', 'tout effacer') + '<hr>' + `<div>Bestiaire (pas encore dans le jeu)</div>` + l('X', FICHES[MOBS[iMob]].nom, true) + `<div style="color:#9fb0b2;font-size:13px">${FICHES[MOBS[iMob]].idee}</div>` + l('C', 'l’appeler') + l('7 8', `taille ${FICHES[MOBS[iMob]].taille.toFixed(1)}`) + l('9 0', `vitesse ${FICHES[MOBS[iMob]].vitesse.toFixed(1)}`) + '<hr>' + l('U', 'recharge suivante') + l('I', 'enrayage suivant') + l('B', 'ralenti', ralenti) + l('O', 'invincible', invincible) + l('P', 'sursauts aléatoires', effrois) + `<hr>Dernier tir : ${dernierDegat ? dernierDegat.toFixed(1).replace('.', ',') : '–'} dégâts`;
+    const a = joueur.arme, l = (k: string, m: string, on = false) => `<div${on ? ' class="actif"' : ''}><b>${k}</b>${tr(m)}</div>`;
+    $('panneau').innerHTML = NOMS.map((n, i) => l(String(i + 1), ARSENAL[n].nom, a.nom === n)).join('') + l(toucheAgir(), 'ramasser sur la table') + '<hr>' + l('G', 'une ombre') + l('H', 'une ombre cachée') + l('J', 'la Penchée') + l('K', 'un géant') + l('N', 'tout effacer') + '<hr>' + `<div>${tr('Bestiaire (pas encore dans le jeu)')}</div>` + l('X', FICHES[MOBS[iMob]].nom, true) + `<div style="color:#9fb0b2;font-size:13px">${tr(FICHES[MOBS[iMob]].idee)}</div>` + l('C', 'l’appeler') + l('7 8', `${tr('taille')} ${FICHES[MOBS[iMob]].taille.toFixed(1)}`) + l('9 0', `${tr('vitesse')} ${FICHES[MOBS[iMob]].vitesse.toFixed(1)}`) + '<hr>' + l('U', 'recharge suivante') + l('I', 'enrayage suivant') + l('B', 'ralenti', ralenti) + l('O', 'invincible', invincible) + l('P', 'sursauts aléatoires', effrois) + `<hr>${tr('Dernier tir :')} ${dernierDegat ? dernierDegat.toFixed(1).replace('.', langue === 'fr' ? ',' : '.') : '–'} ${tr('dégâts')}`;
   };
   const commandeBac = (c: string) => {
-    { const f = FICHES[MOBS[iMob]], q: Record<string, () => void> = { KeyX: () => { iMob = (iMob + 1) % MOBS.length; }, Digit7: () => { f.taille = Math.max(0.3, f.taille - 0.1); }, Digit8: () => { f.taille += 0.1; }, Digit9: () => { f.vitesse = Math.max(0, f.vitesse - 0.3); }, Digit0: () => { f.vitesse += 0.3; }, KeyC: () => { const p = devant(11, 0.3); betes.naitre(MOBS[iMob], Math.max(-24, Math.min(24, p.x)), Math.max(LIMITES_BAC.z0 + 2, Math.min(LIMITES_BAC.z1 - 2, p.z))); } }; if (q[c]) { q[c](); peindrePanneau(); return; } }
+    { const f = FICHES[MOBS[iMob]], q: Record<string, () => void> = { KeyX: () => { iMob = (iMob + 1) % MOBS.length; }, Digit7: () => { f.taille = Math.max(0.3, f.taille - 0.1); }, Digit8: () => { f.taille += 0.1; }, Digit9: () => { f.vitesse = Math.max(0, f.vitesse - 0.3); }, Digit0: () => { f.vitesse += 0.3; }, KeyC: () => { const p = devant(11, 0.3); betes.naitre(MOBS[iMob], Math.max(-24, Math.min(MOBS[iMob] === 'appat' ? 24 : 20, p.x)), Math.max(LIMITES_BAC.z0 + 2, Math.min(LIMITES_BAC.z1 - 2, p.z)), bac.couloir); if (MOBS[iMob] === 'appat') dire('Il attend au fond du couloir, à droite.', 4); } }; if (q[c]) { q[c](); peindrePanneau(); return; } }
     if (c.startsWith('Digit')) { const n = NOMS[+c.slice(5) - 1]; if (n) { joueur.arme.changer(n); son.prechauffer(n, ARSENAL[n].son); setTimeout(peindrePanneau, 350); } return; }
     const p = devant(16, 0.6), x = Math.max(-24, Math.min(24, p.x)), z = Math.max(LIMITES_BAC.z0 + 2, Math.min(LIMITES_BAC.z1 - 2, p.z)); ombres.jetons = 2;
     switch (c) { case 'KeyG': ombres.naitre(x, z, Math.random() < 0.5 ? 'rampe' : 'court'); break; case 'KeyH': if (Math.random() < 0.5) ombres.cachee(joueur.p, 6, 30); else ombres.surMur(joueur.p, 6, 30); break; case 'KeyJ': penchee.apparaitre(x, z); break; case 'KeyK': { const g = ombres.naitre(x, z); if (g) ombres.grandir(g); break; } case 'KeyN': betes.vider(); ombres.vider(); penchee.disparaitre(); feu.vider(); sang.vider(); peur.vider(); vie = VIE_MAX; break;
@@ -325,10 +329,10 @@ let ticFeu = 0, souffleFeu = 0;
   const ONDES = [['« … ne regardez pas le ciel. Je répète, ne regardez … »', '« … ceux qui ont peur durcissent. N’ayez pas peur. N’ayez … »', '« … n’ayez pas … »'], ['« … la mer est montée jusqu’à nous. Elle est tiède. »', '« … on entend des enfants dans le puits … »'], ['« … ici la tranchée neuf. Nous sommes toujours là. »', '« … ici la tranchée neuf. Nous sommes toujours là. »', '« … ici la tranchée neuf. Qui est derrière toi ? »']];
   const objets: Objet[] = [
     ...postes.map((r, i): Objet => ({ p: r.p.clone().add(V(0, 0.6, 0)), portee: 1.9, texte: () => r.reste > 0 ? 'Éteindre le poste' : 'Allumer le poste', actif: () => mode === (i > 3 ? 'sable' : i === 3 ? 'bac' : 'histoire'), faire: () => { if (i > 3 && r.reste <= 0) ONDES[i - 4].forEach((m, k) => plusTard(1.2 + k * 4, () => { if (r.reste > 0) dire(m, 3.6); })); son.mecanique('sec'); son.mecanique('visse'); r.reste = r.reste > 0 ? 0 : 15; r.attente = 0.5; if (r.reste && i <= 3) conseil('poste', 'Elles vont l’écouter. Profites-en.'); } })),
-    ...bac.etal.map((a): Objet => ({ p: a.p, portee: 2, texte: () => 'Ramasser : ' + ARSENAL[a.nom].nom, actif: () => mode === 'bac' && joueur.arme.nom !== a.nom, faire: () => { son.mecanique('manche'); joueur.arme.changer(a.nom); son.prechauffer(a.nom, ARSENAL[a.nom].son); setTimeout(peindrePanneau, 350); } })),
+    ...bac.etal.map((a): Objet => ({ p: a.p, portee: 2, texte: () => tr('Ramasser :') + ' ' + ARSENAL[a.nom].nom, actif: () => mode === 'bac' && joueur.arme.nom !== a.nom, faire: () => { son.mecanique('manche'); joueur.arme.changer(a.nom); son.prechauffer(a.nom, ARSENAL[a.nom].son); setTimeout(peindrePanneau, 350); } })),
   ];
   // ---------------------------------------------------------- l'arc I
-  const titre = (m: string, sous: string, d: number) => { const e = $('titre'); e.innerHTML = m ? `<span>${m}</span><small>${sous}</small>` : ''; e.classList.toggle('visible', !!m); if (m) setTimeout(() => e.classList.remove('visible'), d * 1000); };
+  const titre = (m: string, sous: string, d: number) => { const e = $('titre'); e.innerHTML = m ? `<span>${tr(m)}</span><small>${tr(sous)}</small>` : ''; e.classList.toggle('visible', !!m); if (m) setTimeout(() => e.classList.remove('visible'), d * 1000); };
   const paupieres = (k: number) => { const h = `${Math.max(0, 52 * (1 - k))}%`; for (const e of $('paupieres').children) (e as HTMLElement).style.height = h; };
   const arc = new Arc1({ cam, scene, joueur, desert, cine, son, peur, ombres, penchee, part, retro, ciel, soeur: appat, hemi, soleil, regard, postes, feu, dire, plusTard, ici, titre, paupieres, sursaut,
     mourir: (m) => mourir(m), soigner: (n) => { vie = Math.min(VIE_MAX, vie + n); }, piege: () => leurre >= 0,
@@ -345,7 +349,7 @@ let ticFeu = 0, souffleFeu = 0;
   const interagir = () => { if (vise_ && etat === 'jeu') vise_.faire(); };
   const vivreObjets = (dt: number) => {
     ombres.appat = null; for (const r of postes) { r.avancer(dt, t); if (r.reste <= 0) continue; ombres.appat = r.p; r.attente -= dt; if (r.attente < 0) { r.attente = 1.1 + Math.random() * 0.8; ici(r.p, 55, () => son.poste()); } }
-    for (const a of bac.etal) a.g.visible = joueur.arme.nom !== a.nom; chercherObjet(); const m = (vise_ as Objet | null)?.texte() ?? ''; if (m !== inviteVue) { inviteVue = m; if (m) $('invite').innerHTML = '<b>A</b>' + m; $('invite').classList.toggle('visible', !!m); }
+    for (const a of bac.etal) a.g.visible = joueur.arme.nom !== a.nom; chercherObjet(); const m = (vise_ as Objet | null)?.texte() ?? ''; if (m !== inviteVue) { inviteVue = m; if (m) $('invite').innerHTML = `<b>${toucheAgir()}</b>` + tr(m); $('invite').classList.toggle('visible', !!m); }
   };
 
   // ---------------------------------------------------------- un pas de temps
@@ -411,9 +415,9 @@ let ticFeu = 0, souffleFeu = 0;
     if (joueur.pris && !execution) { const e = penchee.oeil(), x = e.x - joueur.p.x, z = e.z - joueur.p.z, k = 1 - Math.exp(-dt * 16), a = Math.atan2(-x, -z); joueur.lacet += Math.atan2(Math.sin(a - joueur.lacet), Math.cos(a - joueur.lacet)) * k; joueur.tangage += (Math.atan2(e.y - joueur.p.y - joueur.yeux, Math.hypot(x, z)) - joueur.tangage) * k; joueur.secousse = Math.max(joueur.secousse, 0.35); }
     if (vide) { // coup dans le vide : si quelque chose passe à portée au bon moment, il prend
       const v = vide; v.t += dt / (v.n === 'pied' ? 0.62 : 0.55); joueur.ruade = v.n === 'pied' ? v.t : -1; if (v.t > 0.22 && v.t - dt * 1.8 <= 0.22) son.fend();
-      if (!v.fait && v.t > 0.42) { v.fait = true; const b = betes.proche(joueur.p, regard.x, regard.z, 2.4); if (b) { son.heurte(); b.toucher(1.5, decorMob()); peur.defouler(0.6); immun = Math.max(immun, 0.6); } joueur.secousse = Math.max(joueur.secousse, 0.34); for (const o of ombres.liste) { const x = o.p.x - joueur.p.x, z = o.p.z - joueur.p.z, d = Math.hypot(x, z); if (o.vivante && !o.irreelle && o.etat !== 'projete' && d < 2.1 && (x * regard.x + z * regard.z) / d > 0.5) { son.heurte(); if (o.ech > 1.6) ombres.ebranler(o, 1); else ombres.projeter(o, x / d, z / d, 4, 0.5); peur.defouler(0.6); immun = Math.max(immun, 0.5); break; } } }
+      if (!v.fait && v.t > 0.42) { v.fait = true;  joueur.secousse = Math.max(joueur.secousse, 0.34); for (const o of ombres.liste) { const x = o.p.x - joueur.p.x, z = o.p.z - joueur.p.z, d = Math.hypot(x, z); if (o.vivante && !o.irreelle && o.etat !== 'projete' && d < 2.1 && (x * regard.x + z * regard.z) / d > 0.5) { son.heurte(); if (o.ech > 1.6) ombres.ebranler(o, 1); else ombres.projeter(o, x / d, z / d, 4, 0.5); peur.defouler(0.6); immun = Math.max(immun, 0.5); break; } } }
       if (v.t >= 1) { vide = null; joueur.ruade = -1; } }
-    joueur.avancer(dt, t, libre); if (execution) { if (libre) jouerCoup(dt); else { execution = null; heros.groupe.visible = false; } }
+    joueur.avancer(dt, t, libre); if (execution) { if (libre) jouerCoup(dt); else { execution = null; betes.tenu = null; heros.groupe.visible = false; } }
     if (gachette && libre) tirer(true);
     // feu : lueur, brasiers au sol, grondement
     souffleFeu = Math.max(0, souffleFeu - dt); feu.avancer(mt, t); let bx = 0, pf: THREE.Vector3 | null = null, df = 1e9; for (const b of feu.liste) { const d = b.p.distanceTo(joueur.p); if (d < df) { df = d; pf = b.p; } bx = Math.max(bx, Math.min(1, b.vie / 3)); if (Math.random() < dt * 2.2) part.jet(b.p, { n: 1, couleur: Math.random() < 0.5 ? '#ffb050' : '#17191a', taille: Math.random() < 0.5 ? 0.03 : 0.13, vie: 1.4, vitesse: 1.3, etale: 0.35, dir: HAUT, poids: -1.6, rayon: 0.6, eclat: 1.6 }); } son.feu(souffleFeu > 0 ? 1 : pf ? 0.34 * Math.max(0, 1 - df / 22) * bx : 0);
@@ -454,7 +458,7 @@ let ticFeu = 0, souffleFeu = 0;
     const cx = Math.round(cam.position.x / 4) * 4, cz = Math.round((cam.position.z - 16) / 4) * 4;
     soleil.target.position.set(cx, 0, cz); soleil.position.copy(DIR_OEIL).multiplyScalar(120).add(soleil.target.position);
     $('fusees').textContent = mode === 'sable' ? arc.hud() : ''; $('munitions').textContent = joueur.arme.desarmee ? '' : joueur.arme.recharge && joueur.arme.nom !== 'pompe' ? '· · ·' : joueur.arme.enraye ? '✕' : joueur.arme.fiche.chargeur > 30 ? String(joueur.arme.balles) : '❘'.repeat(joueur.arme.balles);
-    const cachee = etat === 'jeu' && ombres.cachee_ && (!penchee.active || pasVue) && (joueur.accroupi || ombres.liste.length > 0 || penchee.active); const el = $('etat'); el.textContent = cachee ? 'Caché' : 'Accroupi'; el.classList.toggle('visible', etat === 'jeu' && (joueur.accroupi || (cachee && ombres.vivantes > 0)));
+    const cachee = etat === 'jeu' && ombres.cachee_ && (!penchee.active || pasVue) && (joueur.accroupi || ombres.liste.length > 0 || penchee.active); const el = $('etat'); el.textContent = tr(cachee ? 'Caché' : 'Accroupi'); el.classList.toggle('visible', etat === 'jeu' && (joueur.accroupi || (cachee && ombres.vivantes > 0)));
     $('lunette').style.opacity = String(etat === 'jeu' && joueur.arme.fiche.lunette && !execution ? THREE.MathUtils.smoothstep(joueur.arme.visee, 0.82, 0.95) : 0);
     $('viseur').style.opacity = String(etat === 'jeu' ? 0.6 * (1 - joueur.arme.visee) * (1 - joueur.arme.miroir) * (execution ? 0 : 1) : 0);
     dessinerEncre();
@@ -476,6 +480,7 @@ let ticFeu = 0, souffleFeu = 0;
   const pauser = () => { gachette = false; son.feu(0); avantPause = etat; joueur.touches.clear(); joueur.vise = false; changer('pause'); son.pause(); };
   document.addEventListener('pointerlockchange', () => { const avait = capture; capture = document.pointerLockElement === vue; if (avait && !capture && (etat === 'jeu' || etat === 'cine')) pauser(); });
   $('jouer').onclick = () => { son.demarrer(); void capturer(); if (etat === 'pause') changer(avantPause); else commencer(); };
+  $('langue').onclick = changerLangue; surClavier.push(() => { traduirePage(); changer(etat); if (mode === 'bac') peindrePanneau(); });
   $('ville').onclick = () => { son.demarrer(); void capturer(); nouvellePartie(); };
   $('essai').onclick = () => { son.demarrer(); void capturer(); essayer(); };
   $<HTMLInputElement>('sens').oninput = (e) => { sens = +(e.target as HTMLInputElement).value; };
@@ -527,4 +532,5 @@ let ticFeu = 0, souffleFeu = 0;
 }
 
 // Laisse l'écran de chargement s'afficher avant de sculpter le monde
+traduirePage();
 setTimeout(() => { try { lancer(); } catch (e) { erreur(e instanceof Error ? e.message : String(e)); } }, 60);

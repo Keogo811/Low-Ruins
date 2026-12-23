@@ -27,7 +27,7 @@ function etoffe(couleur: string, genre: 'toile' | 'laine' | 'tricot', o: THREE.M
 }
 
 /** Range les pièces par os et par matière, puis les soude. */
-class Atelier {
+export class Atelier {
   private lots = new Map<THREE.Object3D, Map<THREE.Material, THREE.BufferGeometry[]>>();
   m(p: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, e = 1) {
     let h = g.index ? g.toNonIndexed() : g.clone(); if (!h.attributes.normal) h.computeVertexNormals(); const u = new Float32Array(h.attributes.position.count); if (!h.attributes.usure) h.setAttribute('usure', new THREE.BufferAttribute(u, 1)); const peint = (m as THREE.MeshPhongMaterial).vertexColors; for (const k of Object.keys(h.attributes)) if (!['position', 'normal', 'usure', ...(peint ? ['color'] : []), ...((m as THREE.MeshLambertMaterial).map ? ['uv'] : [])].includes(k)) h.deleteAttribute(k);

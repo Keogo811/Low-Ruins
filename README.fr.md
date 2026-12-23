@@ -1,0 +1,141 @@
+# Low Ruins
+
+[English](README.md)
+
+FPS d'horreur immersif, solo. Un soldat cherche sa petite sœur dans un monde en ruine, sous un ciel brisé d'où un œil observe tout.
+Fait avec TypeScript et Three.js, budget 0 €. Modèles et textures sont générés par le code. Les bruitages d'armes viennent de vrais enregistrements libres (CC0, voir `sons/SOURCES.md`), les voix et ambiances sont calculées.
+
+## Jouer
+
+Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firefox). Aucune installation, aucune connexion.
+
+| Action | Commande |
+|---|---|
+| Marcher | ZQSD ou flèches |
+| Courir, sauter | Maj, Espace |
+| Tirer, viser | Clic gauche, clic droit |
+| Recharger, désenrayer | R |
+| Éclat de miroir | E, maintenir |
+| Lancer une fusée (arc I) | G |
+| S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
+| Esquiver | Deux appuis rapides sur une direction |
+| Changer d'arme (quand on en porte deux) | Molette, ou 1 et 2 |
+| Corps à corps | F |
+| Interagir, ramasser une arme | A |
+| Lampe, inspecter l'arme | L, T |
+| Passer une scène | Entrée |
+| Pause | Échap |
+
+Le jeu est en anglais par défaut. Le bouton **Français** du menu change la langue ; les touches affichées suivent le clavier (AZERTY ou QWERTY).
+
+Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
+
+**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, essayer le bestiaire, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
+
+**Avertissement :** sursauts, sons forts et flashs.
+
+## La peur
+
+- Elle monte avec les menaces, l'obscurité et la fuite dos tourné. Les bords se referment, le corps tangue, les mains tremblent, l'arme peut s'enrayer. À son comble : la panique.
+- **Lui faire face** (viser une menace proche) forge le courage. Plein, il devient sang-froid : quatorze secondes au ralenti, sans pouvoir être blessé (`SANG_FROID` dans `src/peur.ts`).
+- Elle trouble l'image avant le combat, jamais pendant.
+- **Se cacher** : un décor entre toi et elles, et elles cherchent au dernier endroit où elles t'ont vu. Accroupi, lampe éteinte, on te voit de moins loin. Courir et tirer te trahissent.
+- Peu d'ombres attaquent en même temps (`ombres.jetons`) ; les autres rôdent ou se cachent.
+- **L'éclat de miroir** montre ce qui te suit.
+- **La Penchée** n'avance que si on ne la regarde pas.
+
+## Se défendre
+
+- **Corps à corps** : neuf coups différents, plus un écrasement au sol, possibles sur tous les ennemis (un géant vacille au lieu de voler). Aucun dégât reçu pendant l'action, et la peur chute nettement. Sans ennemi, le coup part dans le vide.
+- **Esquive** : environ 4 m, intouchable pendant l'élan, disponible toutes les 0,8 s.
+- **Après une blessure** : 1,25 s sans pouvoir être touché.
+- **Feu** : il brûle 12 à 19 s sur le décor. Les monstres reculent, puis cherchent à le contourner.
+- **Poste de radio** : allumé, il attire les ombres quinze secondes.
+
+## Arc I : le sable
+
+Presque deux kilomètres de désert, sous un ciel étoilé mais brisé, du champ de bataille à un puits de mine. L'histoire n'est pas racontée : elle est posée dans le décor.
+
+1. **Champ de bataille** : un éclat de ciel tombe, on le ramasse. C'est le miroir.
+2. **Tranchées**, **collines et pyramides à l'envers**, **train ensablé**.
+3. **Dernier carré** : le C96, dans la main de celui qui a tenu jusqu'au bout.
+4. **Village englouti** : la herse demande une manivelle, cachée dans une maison (l'endroit change à chaque partie).
+5. **Oasis**, puis **la crue** : courir dans la gorge avant d'être rattrapé, sous les chutes de pierres.
+6. **Mer rouge**, **sables du ver**, **boyaux** : le StG 44, et une attaque à tenir dans des tranchées larges.
+7. **Tempête**, **blockhaus** (deux fusibles), **montagne et puits**.
+
+- **Le miroir (E)** montre les yeux des ombres camouflées en statues. La petite soeur n'a pas de reflet ; si quelque chose s'y reflète à sa place, ce n'est pas elle.
+- **Braseros** : les allumer soigne, calme, éloigne les ombres, et l'on s'y relève après une mort.
+- **Fusées (G)** : on les trouve en fouillant. Rien n'approche tant qu'elles brûlent.
+- **Douze plaques** à retrouver, sans obligation : chacune rend un peu de courage. Douze en font apparaître une treizième.
+- **Les ombres** se servent des toits, des murs et du sol. Certaines silhouettes noires sont fausses : une balle les défait.
+- **Les sons** arrivent un par un, chacun à un endroit précis, avant de rejoindre le fond : liste `DECOUVERTES` dans `src/arc1.ts`.
+- **La fausse soeur** revient rarement ; un de ses lieux change à chaque partie (`PIEGES`).
+- Relief et tracé : `src/dunes.ts`. Lieux ouverts : `src/desert.ts`. Lieux fermés, dessinés en plans de lettres : `src/lieux.ts`. Déroulé : `src/arc1.ts`.
+
+## Bestiaire en réserve
+
+Sept monstres prêts, absents de l'arc I. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
+
+| Monstre | Règle |
+|---|---|
+| **Le Veilleur** | Roues d'yeux et six ailes. Rester dans son faisceau blesse. Un coup le tire au sol. |
+| **Le Sonneur** | Mort sans tête qui porte une cloche. Va vers le bruit. Son glas éteint la lampe, sauf si l'on est accroupi. La cloche arrête les balles. |
+| **La Couseuse** | Seize bras, des dents partout. La lampe la ralentit presque jusqu'à l'arrêt. |
+| **Le Vitrier** | En morceaux de ciel, avec un sourire fixe. Il n'avance que si l'on bouge. |
+| **L'Écho** | Le joueur en pierre, qui refait son chemin avec retard. Sa tête le fixe toujours. |
+| **La Ronde** | Six soeurs de pierre qui chantent et resserrent leur cercle. Quand elles se taisent, elles vont frapper. |
+| **L'Appât** | Un serpent caché dans un couloir. Sa queue imite la petite soeur. S'approcher ferme le passage ; tirer de loin déjoue le piège. |
+
+Pour les modifier : tableau `FICHES` en haut de `src/bestiaire.ts` (vie, vitesse, taille, dégâts, portée). Les réglages faits au bac à sable ne sont pas enregistrés : reporter les bons chiffres dans ce tableau. L'Appât a besoin d'un couloir (`Couloir` : entrée, fond, largeur, hauteur) ; celui du bac à sable est dans `src/bac.ts`.
+
+## L'ancienne zone (troisième bouton du menu)
+
+1. **La ville** : colonnes, immeubles éventrés, voie rapide rompue.
+2. **La vallée des ossements** : on traverse la cage thoracique puis le crâne d'une bête.
+3. **La mer de verre** : une eau miroir, une arche échouée, un géant qui passe.
+4. **La cathédrale** : l'autel et le ruban.
+
+## Modifier
+
+Il faut Node.js.
+
+```
+npm install
+npm run verifier     # contrôle des types
+npm run construire   # recrée dist/jeu.html
+```
+
+| Fichier | Rôle |
+|---|---|
+| `src/main.ts` | Menu, textes, scènes, embuscades, boucle de jeu |
+| `src/retro.ts` | Style : basse définition, lumière en paliers, trait d'encre |
+| `src/perso.ts` | Squelette des personnages, marche, poses de combat |
+| `src/costumes.ts` | Le soldat au masque à gaz (sculpté) et la petite soeur (low poly anime, textures peintes) |
+| `src/cine.ts` | Moteur des scènes : plans et acteurs |
+| `src/joueur.ts` | Déplacements, collisions, corps visible, souffle et peur |
+| `src/arsenal.ts` | Les six armes : modèles, réglages, animations de recharge et d'enrayage |
+| `src/arme.ts` | L'arme en main : tir, recul, visée, miroir |
+| `src/bac.ts` | Le bac à sable |
+| `src/bestiaire.ts` | Les sept monstres en réserve |
+| `src/langue.ts` | Anglais et français : toutes les phrases du jeu |
+| `src/feu.ts` | Flammes au sol, traces, contournement |
+| `src/sang.ts` | Sang qui grimpe depuis le bas de l'écran et voile sombre après un coup |
+| `src/objets.ts` | Objets utilisables, poste de radio |
+| `src/peur.ts` | Règles de la peur, du courage, et rythme des sursauts |
+| `src/penchee.ts` | La Penchée |
+| `src/ombres.ts` | Comportements et dérèglements des ombres |
+| `src/monde.ts` | Décors et placement des statues |
+| `src/sculpture.ts` | Poses et sculpture des corps |
+| `src/ciel.ts` | Miroir brisé, œil, éclats |
+| `src/lointain.ts` | Roues ailées, statues colossales qui marchent, nuées |
+| `src/particules.ts` | Poussière, encre, étincelles, eau, buée |
+| `src/synthese.ts` | Fabrication des sons : tirs, mécanismes, voix |
+| `src/son.ts` | Lecture des sons dans l'espace, voix des ombres, ambiances par zone |
+| `sons/banque.ogg` | Bruitages réels montés par `outils/montage.py` |
+
+Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, positions des événements dans `moments` et composition des embuscades dans `scenario`, surprises dans `EFFROIS` (`src/main.ts`), dégâts et recul des armes dans `ARSENAL` (`src/arsenal.ts`). Les néons sont gardés pour une autre zone : `ZONE_NEON` dans `src/monde.ts`.
+
+En cas de problème : ouvrir la console du navigateur (F12) et lire la ligne rouge.
+
+`musiques/` est ignoré par Git : ne jamais publier de musique sous droits d'auteur dans ce dépôt.
