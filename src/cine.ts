@@ -19,12 +19,14 @@ export class Cinema {
   groupe = new THREE.Group();
   /** Arme tenue par le héros. */
   arme = new THREE.Group(); private tenue?: NomArme;
+  /** La lame de tranchée, dans sa main gauche : elle ne sort que pour tuer. */ lame = new THREE.Group();
   private plans: Plan[] = []; private i = 0; private s = 0; private fin: () => void = () => {};
   private phase = 0;
   private cible = new THREE.Vector3();
 
   constructor(private cam: THREE.PerspectiveCamera, private dire: (t: string, d: number) => void) {
     this.arme.position.set(0, -0.075, 0.035); this.arme.rotation.set(Math.PI / 2 + 0.15, Math.PI, 0); this.arme.scale.setScalar(1.15); this.heros.mains[0].add(this.arme); this.equiper('c96');
+    { const fer = new THREE.MeshLambertMaterial({ color: '#aab4b6', flatShading: true, emissive: '#1a2224' }), bois = new THREE.MeshLambertMaterial({ color: '#33251a' }), a = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.003, 0.25, 4).scale(1, 1, 0.32), fer), b = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.035), bois), c = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.014, 0.03), fer); a.position.y = -0.255; b.position.y = -0.07; c.position.y = -0.13; this.lame.add(a, b, c); this.lame.visible = false; this.heros.mains[1].add(this.lame); }
     this.groupe.add(this.heros.groupe, this.soeur.groupe); this.heros.groupe.visible = this.soeur.groupe.visible = false;
   }
 

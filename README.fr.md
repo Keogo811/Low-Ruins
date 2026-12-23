@@ -24,6 +24,7 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Lâcher les rames et sortir l'arme (arc III) | Clic gauche ou droit |
 | Servir un canon ou un char, en descendre (arc IV) | A ; la souris oriente, clic gauche pour tirer ; une touche de marche pour descendre |
 | Corps à corps | F |
+| Retenir le temps (arc V) | C : sept secondes, puis quarante de repos |
 | Interagir, ramasser une arme | A |
 | Lampe, inspecter l'arme | L, T |
 | Passer une scène | Entrée |
@@ -51,7 +52,7 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 
 ## Se défendre
 
-- **Corps à corps** : neuf coups différents, plus un écrasement au sol, possibles sur tous les ennemis (un géant vacille au lieu de voler). Aucun dégât reçu pendant l'action, et la peur chute nettement. Sans ennemi, le coup part dans le vide.
+- **Corps à corps** : quinze enchaînements différents (couteau, crosse, genou, projection), plus un écrasement au sol, possibles sur tous les ennemis (un géant vacille au lieu de voler). Aucun dégât reçu pendant l'action, et la peur chute nettement. Sans ennemi, le coup part dans le vide.
 - **Esquive** : environ 4 m, intouchable pendant l'élan, disponible toutes les 0,8 s.
 - **Après une blessure** : 1,25 s sans pouvoir être touché.
 - **Feu** : il brûle 12 à 19 s sur le décor. Les monstres reculent, puis cherchent à le contourner.
@@ -121,9 +122,24 @@ Plus de deux kilomètres dans une ville moderne effondrée, sous le ciel rouge. 
 
 Tracé, cratères et relief : `src/ruines.ts` (`PIECES`, `CHEMIN`, `CRATERES`). Décor : `src/cite.ts`. Géants et boss : `src/geant.ts` (`Geant.E` pour sa taille, `Geant.ALLURE` pour sa vitesse, `pv` pour sa résistance). Déroulé, scènes, sièges et textes : `src/arc4.ts` (`MOMENTS`, `REPRISES`).
 
+## Arc V : l'oeil
+
+Le dernier. Près de deux kilomètres d'îles de pierre, de l'autre côté du ciel, face à l'oeil. Vingt minutes au moins, de jour. Tous les monstres y sont, deux à cinq fois plus grands ; les Veilleurs vont bien au-delà.
+
+1. **Le parvis** : les dalles qui viennent à toi, le portail, deux ponts.
+2. **Le cloître, le clocher, la nef brisée** : la MG 42, et un siège à tenir.
+3. **Les marches, l'horloge** : on y apprend à retenir le temps. Puis le jardin de verre.
+4. **Le lac**, la grève, les campaniles et la cathédrale de l'Épingleuse.
+5. **Les éclats** qui se souviennent des autres arcs, puis le dernier siège.
+6. **La salle**, et un choix. Deux fins. Le menu se souvient de la dernière.
+
+Tomber ne tue pas : on revient d'en haut, avec une blessure. Rien dans le jeu n'explique à quoi se fier : c'est voulu.
+
+Tracé des îles : `src/iles.ts`. Décor : `src/cieux.ts`. Statues et salle des doubles : `src/doubles.ts`. Déroulé, scènes, fins et textes : `src/arc5.ts` (`MOMENTS5`, `REPRISES`, `TEMPS` pour la durée et le repos du ralenti).
+
 ## Bestiaire
 
-L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utilise le Sonneur, l'Appât, la Guetteuse et la Marée. L'arc IV utilise le Veilleur (quatre fois plus grand), l'Appât, la Guetteuse, le Tireur, l'Épingleuse et le Crieur. La démo en reprend neuf. La Ronde attend. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
+L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utilise le Sonneur, l'Appât, la Guetteuse et la Marée. L'arc IV utilise le Veilleur (quatre fois plus grand), l'Appât, la Guetteuse, le Tireur, l'Épingleuse et le Crieur. L'arc V les réunit tous. La démo en reprend neuf. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
 
 | Monstre | Règle |
 |---|---|
@@ -185,6 +201,7 @@ npm run construire   # recrée dist/jeu.html
 | `src/galeries.ts`, `src/mine.ts`, `src/arc2.ts` | L'arc II : tracé, décor, déroulé |
 | `src/large.ts`, `src/ocean.ts`, `src/arc3.ts` | L'arc III : route, décor, déroulé |
 | `src/ruines.ts`, `src/cite.ts`, `src/geant.ts`, `src/arc4.ts` | L'arc IV : tracé, décor, géants, déroulé |
+| `src/iles.ts`, `src/cieux.ts`, `src/doubles.ts`, `src/arc5.ts` | L'arc V : tracé, décor, statues, déroulé et fins |
 | `src/page.html`, `src/accueil.ts`, `polices/` | L'accueil et l'interface ; police IM Fell Double Pica (licence OFL) |
 | `src/demo.ts` | La démo : décor ajouté, déroulé |
 | `src/musique.ts`, `themes/` | Les musiques et leurs fondus |

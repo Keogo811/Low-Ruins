@@ -5,6 +5,7 @@ import { contenir, enSable, FIN, Z0 } from './dunes';
 import { enMine } from './galeries';
 import { enMer } from './large';
 import { enRuines } from './ruines';
+import { enCieux, solPieds } from './iles';
 import { Arme } from './arme';
 import { Personnage } from './perso';
 import type { Souffle } from './synthese';
@@ -99,12 +100,12 @@ export class Joueur {
     this.p.addScaledVector(this.v, dt);
 
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : this.p.z > -20 ? 23.4 : 42;
-    const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) || enRuines(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) || enRuines(this.p.z) || enCieux(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
     if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
       this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); contenir(this.p);
     }
     if (enMine(this.p.z) || ((enMer(this.p.z) || enRuines(this.p.z)) && !this.abord)) contenir(this.p);
-    let sol = hauteur(this.p.x, this.p.z);
+    const vide = enCieux(this.p.z); if (vide) this.v.y = Math.max(-24, this.v.y); let sol = vide ? solPieds(this.p.x, this.p.z, this.p.y) : hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;
       if (o.mou || Math.abs(dx) > 14 || Math.abs(dz) > 14 || o.bas > this.p.y + 1.8) continue;
@@ -125,7 +126,8 @@ export class Joueur {
       }
     }
     const etaitEnLair = !this.auSol, chute = -this.v.y;
-    if (this.p.y <= sol) { this.p.y = this.auSol ? Math.min(sol, this.p.y + dt * 5 + Math.max(0, sol - this.p.y - MARCHE)) : sol; this.v.y = 0; this.auSol = true; }
+    if (vide && !this.auSol && sol - this.p.y > 0.3 && this.v.y < 2) { this.p.y = Math.min(sol, this.p.y + dt * 7); this.v.y = 0; if (sol - this.p.y < 0.02) this.auSol = true; } // le bord, du bout des doigts : il se hisse
+    else if (this.p.y <= sol) { this.p.y = this.auSol ? Math.min(sol, this.p.y + dt * 5 + Math.max(0, sol - this.p.y - MARCHE)) : sol; this.v.y = 0; this.auSol = true; }
     else if (this.auSol && this.v.y <= 0 && this.p.y - sol < 0.35) { this.p.y = sol; this.v.y = 0; }
     else if (this.p.y - sol > 0.05) this.auSol = false;
     if (etaitEnLair && this.auSol && chute > 2) { this.vFlexion -= Math.min(2.4, chute * 0.32); this.surChute(chute); }

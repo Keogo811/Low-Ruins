@@ -14,6 +14,8 @@ import { fondre, mailler, os } from './sculpture';
 import { contenirMine, enMine } from './galeries';
 import { contenirMer, enMer } from './large';
 import { contenirRuines, enRuines } from './ruines';
+import { contenirCieux, enCieux } from './iles';
+import { contenir } from './dunes';
 import { Penchee } from './penchee';
 
 export interface FicheMob { nom: string; idee: string; pv: number; vitesse: number; taille: number; degats: number; portee: number }
@@ -70,7 +72,7 @@ const oeil = (pupilles: 1 | 3) => une('oeil' + pupilles, () => {
 });
 
 /** Écarte un point des obstacles, et des parois quand il y en a. */
-export function pousser(p: THREE.Vector3, R: number, l: Obstacle[]) { if (enMine(p.z)) contenirMine(p); if (enMer(p.z)) contenirMer(p); if (enRuines(p.z)) contenirRuines(p); for (const b of l) { if (b.haut < p.y + 0.4 || b.bas > p.y + 1.5) continue; const X = p.x - b.x, Z = p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { p.x += (X / d) * (m - d); p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; p.x += du * C + dw * S; p.z += -du * S + dw * C; } }
+export function pousser(p: THREE.Vector3, R: number, l: Obstacle[]) { if (enMine(p.z)) contenirMine(p); if (enMer(p.z)) contenirMer(p); if (enRuines(p.z)) contenirRuines(p); if (enCieux(p.z)) contenirCieux(p); for (const b of l) { if (b.haut < p.y + 0.4 || b.bas > p.y + 1.5) continue; const X = p.x - b.x, Z = p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { p.x += (X / d) * (m - d); p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; p.x += du * C + dw * S; p.z += -du * S + dw * C; } }
 
 export abstract class Mob {
   /** Reste à l'origine du monde : ce qui suit le monstre est dans `corps`. */ groupe = new THREE.Group(); corps = new THREE.Group();
@@ -321,14 +323,16 @@ export class CouCasse extends Mob {
   constructor(x: number, z: number) { super({ nom: 'Le Cou cassé', idee: '', pv: 9, vitesse: 1, taille: 1, degats: 2, portee: 1.7 }, x, z); this.corps.visible = false; this.q = CouCasse.libres.pop() ?? new Penchee(); this.groupe.add(this.q.groupe); this.q.apparaitre(x, z); this.p = this.q.p; this.lourd = true; }
   /** Prépare des corps d'avance : les sculpter prend du temps. */
   static preparer(n: number) { while (CouCasse.libres.length < n) CouCasse.libres.push(new Penchee()); }
-  rendre() { this.q.disparaitre(); if (!CouCasse.libres.includes(this.q)) CouCasse.libres.push(this.q); }
+  /** Deux ou trois fois sa taille. */
+  grandir(T: number) { this.f = { ...this.f, taille: T, portee: this.f.portee * Math.sqrt(T) }; this.q.taille = 1.2 * T; this.q.groupe.scale.setScalar(1.2 * T); }
+  rendre() { this.q.taille = 1.2; this.q.disparaitre(); if (!CouCasse.libres.includes(this.q)) CouCasse.libres.push(this.q); }
   avancer(dt: number, c: Scene) {
-    this.debut(dt); const q = this.q, d = Math.hypot(c.j.x - q.p.x, c.j.z - q.p.z); q.ev = { craque: (p) => c.son('os', p, 0.9, 0.8), glisse: (p) => c.son(['gorge', 'dents', 'avale'][Math.floor(Math.random() * 3)], p, 0.8, 0.8), saisie: () => { this.mord = true; }, fin: () => {}, touchee: (p) => { c.son('os', p, 1, 0.7); c.eclats(p, '#030405', 20); } }; q.treve = this.repos > 0 || this.sonne > 0; q.masquee = c.couvert(q.oeil(), c.yeux); q.avancer(this.sonne > 0 ? dt * 0.05 : dt, c.t, c.j, c.regard, false, 0.4); contenirMine(q.p); c.peur(dt * 0.05 * Math.max(0, 1 - d / 14)); if (this.mord) { this.mord = false; this.repos = 3.2; c.son('cri', q.p, 0.9, 1.1); return this.f.degats; } return 0;
+    this.debut(dt); const q = this.q, d = Math.hypot(c.j.x - q.p.x, c.j.z - q.p.z); q.ev = { craque: (p) => c.son('os', p, 0.9, 0.8), glisse: (p) => c.son(['gorge', 'dents', 'avale'][Math.floor(Math.random() * 3)], p, 0.8, 0.8), saisie: () => { this.mord = true; }, fin: () => {}, touchee: (p) => { c.son('os', p, 1, 0.7); c.eclats(p, '#030405', 20); } }; q.treve = this.repos > 0 || this.sonne > 0; q.masquee = c.couvert(q.oeil(), c.yeux); q.avancer(this.sonne > 0 ? dt * 0.05 : dt, c.t, c.j, c.regard, false, 0.4); if (enMine(q.p.z)) contenirMine(q.p); else if (enCieux(q.p.z)) contenir(q.p); c.peur(dt * 0.05 * Math.max(0, 1 - d / 14)); if (this.mord) { this.mord = false; this.repos = 3.2; c.son('cri', q.p, 0.9, 1.1); return this.f.degats; } return 0;
   }
   toucher(n: number, c: Scene) { this.pv -= n; this.q.toucher(false, Math.min(n, 1)); c.son('os', this.p, 0.9, 0.7); if (this.pv <= 0) { this.mort = true; c.eclats(this.p.clone().setY(this.p.y + 1.6), '#030405', 200); c.son('cri', this.p, 1, 0.6); this.rendre(); } }
   frapper(n: number, dx: number, dz: number, force: number, c: Scene) { void force; this.sonne = 0.5; this.q.repousser(dx, dz); this.toucher(n * 1.4, c); }
   amener() { /* trop grande pour ça */ }
-  cibles(): Cible[] { const o = this.q.oeil(); return [[o, 0.24, 2], [V(this.p.x, this.p.y + 1.5, this.p.z), 0.42, 1], [V(this.p.x, this.p.y + 0.7, this.p.z), 0.32, 0.8]]; }
+  cibles(): Cible[] { const o = this.q.oeil(); const T = this.f.taille; return [[o, 0.24 * T, 2], [V(this.p.x, this.p.y + 1.5 * T, this.p.z), 0.42 * T, 1], [V(this.p.x, this.p.y + 0.7 * T, this.p.z), 0.32 * T, 0.8]]; }
 }
 
 const CREER: Record<NomMob, (x: number, z: number, k: Couloir) => Mob> = { veilleur: (x, z) => new Veilleur(x, z), sonneur: (x, z) => new Sonneur(x, z), couseuse: (x, z) => new Couseuse(x, z), vitrier: (x, z) => new Vitrier(x, z), echo: (x, z) => new Echo(x, z), ronde: (x, z) => new Ronde(x, z), appat: (_x, _z, k) => new Appat(k) };
@@ -339,6 +343,7 @@ export class Bestiaire {
   naitre(n: NomMob, x: number, z: number, k: Couloir) { if (n === 'appat') for (const m of this.liste) if (m instanceof Appat) m.mort = true; const m = CREER[n](x, z, k); this.liste.push(m); this.groupe.add(m.groupe); return m; }
   /** Ajoute un monstre fabriqué ailleurs. */
   ajouter<T extends Mob>(m: T) { this.liste.push(m); this.groupe.add(m.groupe); return m; }
+  retirer(m: Mob) { if (m instanceof CouCasse) m.rendre(); this.groupe.remove(m.groupe); this.liste = this.liste.filter((q) => q !== m); }
   vider() { for (const m of this.liste) { if (m instanceof CouCasse) m.rendre(); this.groupe.remove(m.groupe); } this.liste = []; this.tenu = null; }
   avancer(dt: number, c: Scene) { let d = 0; const p = V(); for (const m of this.liste) { if (m.mort) continue; if (m instanceof Appat) m.voir(c.yeux); if (m === this.tenu) { p.copy(m.p); m.avancer(dt * 0.1, c); m.p.x = p.x; m.p.z = p.z; continue; } const k = m.avancer(dt, c); if (k) { d += k; this.source.copy(m.p); } } for (const m of this.liste) if (m.mort) this.groupe.remove(m.groupe); this.liste = this.liste.filter((m) => !m.mort); return d; }
   /** Un jet de flammes passe : ce qui est dedans brûle. */
