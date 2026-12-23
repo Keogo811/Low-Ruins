@@ -192,4 +192,6 @@ Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, positions des événements da
 
 En cas de problème : ouvrir la console du navigateur (F12) et lire la ligne rouge.
 
+**Musique du boss** : dans le menu, « Musique du boss : choisir un fichier ». Le navigateur la garde en mémoire. Autre solution : la poser à côté de la page, sous le nom `musiques/boss.mp3` (`src/musique.ts`).
+
 `musiques/` est ignoré par Git : ne jamais publier de musique sous droits d'auteur dans ce dépôt.

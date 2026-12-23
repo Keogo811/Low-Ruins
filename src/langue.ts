@@ -231,6 +231,8 @@ const EN: Record<string, string> = {
   "NE SUIS PAS": "DO NOT FOLLOW",
   "CELLES SANS TORCHE": "THE ONES WITHOUT A TORCH",
   // --- arc IV
+  "Arc IV : après le couloir (essai)": "Arc IV: after the corridor (test)",
+  "Musique du boss : choisir un fichier": "Boss music: choose a file",
   "Une lame. Prends-la de face.": "A wall of water. Take it head-on.",
   "Il ne sourit plus de la même façon.": "It isn’t smiling the same way anymore.",
   "Son bras tombe. Il ne le regarde même pas.": "Its arm falls off. It doesn’t even look.",

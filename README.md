@@ -64,6 +64,8 @@ More than two kilometers through a collapsed modern city under a red sky. Its pe
 
 It ends against a smiling giant that breaks the scenery to reach you. Bullets do nothing: use the tanks and field guns. Aim for the head, leave the gun before it gets crushed, and wait for time to repair it.
 
+**Boss music:** the menu lets you pick an audio file of your own. The browser remembers it, and it plays during the final fight. You can also put it next to the page as `musiques/boss.mp3`. No copyrighted music ships with the game.
+
 None of the little girls in the city is your sister. None of them has a torch.
 
 ## Bestiary

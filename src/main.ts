@@ -25,6 +25,7 @@ import { Arc2 } from './arc2';
 import { Mine } from './mine';
 import { Arc3, MOMENTS as MOMENTS3 } from './arc3';
 import { Ocean } from './ocean';
+import { Musique } from './musique';
 import { Arc4, MOMENTS as MOMENTS4 } from './arc4';
 import { Cite } from './cite';
 import { avanceR, CHEMIN, contenirRuines, lieuR, N0, pieceEn } from './ruines';
@@ -55,7 +56,7 @@ function lancer() {
   const cam = new THREE.PerspectiveCamera(70, 1, 0.05, 3000); scene.add(cam);
 
   const alea = creerAlea(1212);
-  const ciel = new Ciel(alea), monde = new Monde(alea), lointain = new Lointain(alea), part = new Particules(), son = new Son();
+  const ciel = new Ciel(alea), monde = new Monde(alea), lointain = new Lointain(alea), part = new Particules(), son = new Son(), musique = new Musique();
   const desert = new Desert(monde); monde.obstacles.push(...desert.obstacles); monde.perchoirs.push(...desert.perchoirs); const betes = new Bestiaire(); scene.add(betes.groupe); scene.add(desert.groupe);
   const mine = new Mine(monde); monde.obstacles.push(...mine.obstacles); monde.perchoirs.push(...mine.perchoirs); scene.add(mine.groupe);
   const ocean = new Ocean(monde); monde.obstacles.push(...ocean.obstacles); monde.perchoirs.push(...ocean.perchoirs); scene.add(ocean.groupe);
@@ -193,6 +194,8 @@ const nettoyer = () => { ombres.vider(); betes.vider(); aFaire = []; reserve = [
   const descendre = () => { ouvrir('mine'); nettoyer(); vie = VIE_MAX; arc.commencer(); };
   const embarquer = () => { ouvrir('mer'); nettoyer(); vie = VIE_MAX; arc.commencer(); };
   const entrer = () => { ouvrir('ruines'); nettoyer(); vie = VIE_MAX; arc.commencer(); };
+  /** Temporaire, pour les essais : directement au carrefour, juste après le couloir. */
+  const auCarrefour = () => { ouvrir('ruines'); nettoyer(); vie = VIE_MAX; arc4.commencerA(2070); aFaire = []; titre('', '', 0); };
   const nouvellePartie = () => {
     ouvrir('histoire'); joueur.arme.forcer('c96'); nettoyer(); vie = VIE_MAX; vues.clear(); reprise = DEPART.z - 16; joueur.replacer(reprise); changer('cine'); cine.equiper('c96');
     cine.jouer(introduction(), () => { joueur.replacer(DEPART.z - 16); changer('jeu'); joueur.arme.jouer('sortie'); dire('Retrouve-la.', 4); });
@@ -457,7 +460,7 @@ let ticFeu = 0, souffleFeu = 0;
       if (!invincible) vie -= degats; sansCoup = 0; immun = 1.25; const x = ombres.source.x - joueur.p.x, z = ombres.source.z - joueur.p.z, l = Math.hypot(x, z) || 1, f = Math.min(1.5, 0.75 + degats * 0.25), c = joueur.heurter(x / l, z / l, f); sang.gicler(c, Math.min(1, degats / 2)); son.blesse(degats); peur.choc(0.08); if (vie <= 0) mourir(); }
     if (sansCoup > 6 && vie < VIE_MAX && etat === 'jeu') { vie++; sansCoup = 4.5; }
     { const z = joueur.p.z; son.zone = mode === 'mine' || mode === 'mer' || mode === 'ruines' ? (arc.clos ? 'clos' : 'oasis') : mode === 'sable' ? (Math.abs(arc.s - 916) < 36 ? 'oasis' : arc.clos ? 'clos' : 'desert') : mode === 'bac' ? 'ville' : z < SEUIL_NEF + 6 ? 'nef' : z < -118 ? 'mer' : z < -14 ? 'vallee' : 'ville'; son.tension = etat === 'jeu' ? Math.min(1, peur.niveau * 0.55 + Math.min(1, rythme.calme / 24) * 0.45 + (penchee.active ? 0.25 : 0)) : 0.15; }
-    son.avancer(dt, proche, ombres.vivantes);
+    son.avancer(dt, proche, ombres.vivantes); musique.avancer(dt, mode === 'ruines' && etat !== 'menu' ? arc4.musique * (etat === 'mort' ? 0.3 : 1) : 0);
     // leurs voix : espacées, jamais en chœur
     voixDans -= dt; if (voixDans < 0) { voixDans = 1.6 + Math.random() * 3.4; const l = ombres.liste.filter((o) => o.vivante && !o.irreelle && o.etat !== 'flaque' && o.etat !== 'cache' && o.etat !== 'mime' && o.etat !== 'emmure' && o.p.distanceTo(joueur.p) < 34), o = l[Math.floor(Math.random() * l.length)]; if (o && etat === 'jeu') ici(o.p, 38, () => son.ombre(o.graine, o.etat === 'mur' ? 'mur' : 'rode', 1, o.ech)); }
 
@@ -500,17 +503,19 @@ let ticFeu = 0, souffleFeu = 0;
   // ---------------------------------------------------------- commandes
   const vue = rendu.domElement; let capture = false, glisse = false, avantPause: Etat = 'jeu';
   const capturer = async () => { try { await vue.requestPointerLock(); } catch { console.warn('Souris non capturée : maintiens le clic pour regarder.'); } };
-  const pauser = () => { gachette = false; son.feu(0); avantPause = etat; joueur.touches.clear(); joueur.vise = false; changer('pause'); son.pause(); };
+  const pauser = () => { gachette = false; son.feu(0); avantPause = etat; joueur.touches.clear(); joueur.vise = false; changer('pause'); son.pause(); musique.pause(); };
   document.addEventListener('pointerlockchange', () => { const avait = capture; capture = document.pointerLockElement === vue; if (avait && !capture && (etat === 'jeu' || etat === 'cine')) pauser(); });
   $('jouer').onclick = () => { son.demarrer(); void capturer(); if (etat === 'pause') changer(avantPause); else commencer(); };
   $('arc2').onclick = () => { son.demarrer(); void capturer(); descendre(); };
   $('arc3').onclick = () => { son.demarrer(); void capturer(); embarquer(); };
+  $('carrefour').onclick = () => { son.demarrer(); void capturer(); auCarrefour(); };
+  const fichier = $<HTMLInputElement>('fichier'); $('musique').onclick = () => fichier.click(); fichier.onchange = () => { const f = fichier.files?.[0]; if (f) void musique.choisir(f); }; musique.surNom = () => { $('morceau').textContent = musique.nom ? '♪ ' + musique.nom : musique.prete ? '♪ musiques/boss.mp3' : ''; };
   $('arc4').onclick = () => { son.demarrer(); void capturer(); entrer(); };
   $('langue').onclick = changerLangue; surClavier.push(() => { traduirePage(); changer(etat); if (mode === 'bac') peindrePanneau(); });
   $('ville').onclick = () => { son.demarrer(); void capturer(); nouvellePartie(); };
   $('essai').onclick = () => { son.demarrer(); void capturer(); essayer(); };
   $<HTMLInputElement>('sens').oninput = (e) => { sens = +(e.target as HTMLInputElement).value; };
-  $<HTMLInputElement>('volume').oninput = (e) => son.regler(+(e.target as HTMLInputElement).value);
+  $<HTMLInputElement>('volume').oninput = (e) => { musique.volume = +(e.target as HTMLInputElement).value; son.regler(musique.volume); };
   $<HTMLInputElement>('invincible').onchange = (e) => { invincible = (e.target as HTMLInputElement).checked; };
   $<HTMLInputElement>('doux').onchange = (e) => { retro.doux = (e.target as HTMLInputElement).checked; };
   $<HTMLSelectElement>('finesse').onchange = (e) => { retro.hauteur = +(e.target as HTMLSelectElement).value; taille(); };
@@ -549,7 +554,7 @@ let ticFeu = 0, souffleFeu = 0;
   };
   // Prise pour les tests automatiques et pour la console du navigateur
   (window as unknown as Record<string, unknown>).jeu = {
-    betes, mine, arc2, arc1, arc3, arc4, cite, entrer, MOMENTS4, avanceR, lieuR, CHEMIN, N0, contenirRuines, ocean, PONTS, LAME, MOMENTS3, avanceO, axeO, contenirMer, embarquer, descendre, axeM, contenirM: contenirMine, axe, bord, hauteur, desert, get arc() { return arc; }, commencer, dire, get mode() { return mode; },
+    betes, mine, arc2, arc1, arc3, arc4, cite, entrer, auCarrefour, musique, MOMENTS4, avanceR, lieuR, CHEMIN, N0, contenirRuines, ocean, PONTS, LAME, MOMENTS3, avanceO, axeO, contenirMer, embarquer, descendre, axeM, contenirM: contenirMine, axe, bord, hauteur, desert, get arc() { return arc; }, commencer, dire, get mode() { return mode; },
     joueur, ombres, rendu, cam, avancer, image, tirer, changer, nouvellePartie, ciel, cine, surgir, passeur, lointain, part, retro, monde, vues, introduction, vallee, finale, peur, penchee, son, appat, EFFROIS, frapper, essayer, commandeBac, bac, plusTard, get execution() { return execution; }, set gachette(b: boolean) { gachette = b; }, get combat() { return combat; }, rythme, feu, sang, postes, objets, interagir, appuyer, get immun() { return immun; }, set vie(n: number) { vie = n; }, forcerLeurre: (x: number, z: number) => { pLeurre.set(x, hauteur(x, z), z); leurre = 0; appat.groupe.position.copy(pLeurre); appat.groupe.rotation.y = Math.PI; appat.groupe.visible = true; }, get leurre() { return leurre; },
     arreter: () => { manuel = true; }, get etat() { return etat; }, get vie() { return vie; },
   };
