@@ -19,7 +19,7 @@ export class Ciel {
   groupe = new THREE.Group();
   private uCiel = {
     uT: { value: 0 }, uBrume: { value: new THREE.Vector3() },
-    uEtoile: { value: 0 }, uVoile: { value: 0 }, uO: { value: DIR_OEIL }, uD: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3() },
+    uEtoile: { value: 0 }, uVoile: { value: 0 }, uSang: { value: 0 }, uO: { value: DIR_OEIL }, uD: { value: new THREE.Vector3() }, uH: { value: new THREE.Vector3() },
   };
   private uOeil = {
     uT: { value: 0 }, uRegard: { value: new THREE.Vector2() }, uPupille: { value: 0.17 },
@@ -41,7 +41,7 @@ export class Ciel {
       side: THREE.BackSide, depthWrite: false, uniforms: this.uCiel,
       vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vP; uniform float uT,uEtoile,uVoile; uniform vec3 uBrume,uO,uD,uH;
+        varying vec3 vP; uniform float uT,uEtoile,uVoile,uSang; uniform vec3 uBrume,uO,uD,uH;
         ${bruit}
         const float N=17.;
         float h1(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
@@ -121,6 +121,7 @@ export class Ciel {
           }
           c*=mix(vec3(.60,.86,.82),vec3(.92,.94,1.08),uEtoile);
           float hz=smoothstep(.27,-.01,d.y+.03*(fbm(d.xz*5.)-.5));
+          c=mix(c,vec3(dot(c,vec3(.35,.45,.2)))*vec3(1.75,.24,.2)+vec3(.05,0.,.004),uSang);
           c=mix(c,uBrume,max(hz,uVoile));
           c+=(h21(gl_FragCoord.xy+fract(uT))-.5)/200.;
           gl_FragColor=vec4(c,1.);
@@ -190,6 +191,8 @@ export class Ciel {
   }
 
   /** Couleur d'horizon, étoiles, et voile de poussière (0 à 1). */
+  /** Le ciel reflète la mer : il n'est plus bleu. */
+  saigner(k: number) { this.uCiel.uSang.value = k; }
   teinter(c: THREE.Color, etoiles: boolean, voile = 0) { const k = c.clone().convertLinearToSRGB(); this.uCiel.uBrume.value.set(k.r, k.g, k.b); this.uCiel.uEtoile.value = etoiles ? 1 : 0; this.uCiel.uVoile.value = voile; this.eclats.visible = voile < 0.4; }
 
   /** `alerte` : l'œil fixe le joueur et sa pupille se resserre. */

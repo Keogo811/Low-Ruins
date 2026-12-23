@@ -19,7 +19,9 @@ The game is in English by default. The **Français** button in the menu switches
 | Reload, clear a jam | R |
 | Mirror shard | E, hold |
 | Throw a flare (Arc I) | G |
-| Switch weapon (when carrying two) | Mouse wheel, or 1 and 2 |
+| Switch weapon (when carrying several) | Mouse wheel, or number keys |
+| Row, steer (Arc III) | W and S, A and D; Shift to row harder |
+| Drop the oars and draw (Arc III) | Left or right click |
 | Crouch, hide | Ctrl (tap: stay down; hold: stand up on release) |
 | Dodge | Double-tap a direction |
 | Melee | F |
@@ -49,9 +51,15 @@ Nearly two kilometers of desert, from a battlefield to a mine shaft. The story i
 
 More than a kilometer underground. It follows Arc I, and the menu can take you straight there. Your little sister walks ahead with a torch, your second source of light. A mine where statues dig out other statues, mirror crystals, a gigantic cavern where a colossus plays without ever looking at you, and a darkness to survive while she counts to a hundred.
 
+## Arc III: Open Sea
+
+More than five kilometers in a rowboat, about half an hour. Your sister sits at the bow and points at the safe way through. First come mirages, then the deep and whatever lives in it, then a fleet of ghost ships under flying whales. Two of the ships can be explored on foot. A blood storm leads to a harbor. The menu can take you straight there.
+
+Only the sister in the boat is real. The others have no torch.
+
 ## Bestiary
 
-Seven monsters. Arc II uses the Ringer, the Seamstress, the Glazier and the Echo; the others are still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
+Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses the Ringer, the Lure, the Peeker and the Spread. The Watcher and the Round are still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
 
 | Monster | Rule |
 |---|---|
@@ -62,6 +70,10 @@ Seven monsters. Arc II uses the Ringer, the Seamstress, the Glazier and the Echo
 | **The Echo** | You, in stone, a few seconds late. Its head never turns away from you. |
 | **The Round** | Six singing stone nuns closing in. Silence means they are about to strike. |
 | **The Lure** | A serpent in a corridor. Its tail looks like your little sister. |
+| **The Peeker** | Your sister's head, leaning out from a wall. Its neck is very long. |
+| **The Spread** | A dead fish that grows along floors and walls. Cut a branch and everything past it dies. |
+
+Six ranged monsters are in the sandbox only, waiting for approval: the Marksman, the Pinner, the Lamplighter, the Howler, the Harpooner and the Nest.
 
 ## Build
 

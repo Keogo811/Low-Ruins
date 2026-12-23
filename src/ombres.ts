@@ -6,6 +6,7 @@ import { contourner, traverse, type Foyer } from './feu';
 import type { Moment } from './son';
 import { axe, contenir, enSable } from './dunes';
 import { enMine } from './galeries';
+import { enMer } from './large';
 
 /** Taille de l'ombre géante, en fois une ombre ordinaire. */
 export const GEANTE = 5;
@@ -280,7 +281,7 @@ export class Ombres {
         if (brulant) { cap = Math.atan2(o.p.x - brulant.x, o.p.z - brulant.z); avance = 8; o.brule = Math.max(o.brule, 0.4); }
         else if (marche && this.feux.length && avance > 0 && !fuite) { const c = contourner(this.feux, o.p.x, o.p.z, cap, Math.sin(o.graine) > 0 ? 1 : -1, 0.55 * o.ech ** 0.5); if (c === null) avance = 0; else { cap = c; avance = Math.max(avance, 4.5); } } // elle cherche le passage
         if (fuite && !brulant && o.etat !== 'flaque') { cap = vers + Math.PI; avance = o.etat === 'geant' ? 2 : 9.5; }
-        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enSable(o.p.z) || enMine(o.p.z)) this.buter(o, dt);
+        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enSable(o.p.z) || enMine(o.p.z) || enMer(o.p.z)) this.buter(o, dt);
       }
       if (o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'projete' && o.etat !== 'toit' && o.etat !== 'emmure') o.p.y = hauteur(o.p.x, o.p.z);
       if (abri && d > 40) { o.vivante = false; o.mort = 1; }

@@ -12,6 +12,7 @@ import { geoCrane, lame, Personnage, volume, type P } from './perso';
 import { matiere, paliers, SORTIE } from './retro';
 import { fondre, mailler, os } from './sculpture';
 import { contenirMine, enMine } from './galeries';
+import { contenirMer, enMer } from './large';
 import { Penchee } from './penchee';
 
 export interface FicheMob { nom: string; idee: string; pv: number; vitesse: number; taille: number; degats: number; portee: number }
@@ -23,9 +24,11 @@ export const FICHES = {
   echo: { nom: 'L’Écho', idee: 'Toi, en pierre, quelques secondes plus tard. Il ne te quitte pas des yeux.', pv: 10, vitesse: 1, taille: 1, degats: 3, portee: 1 },
   ronde: { nom: 'La Ronde', idee: 'Six soeurs de pierre chantent autour de toi. Quand elles se taisent, fuis.', pv: 4, vitesse: 1.5, taille: 1, degats: 3, portee: 1.5 },
   appat: { nom: 'L’Appât', idee: 'Au fond du couloir, ta petite soeur t’attend. Regarde son dos.', pv: 16, vitesse: 1, taille: 1, degats: 3, portee: 1.35 },
-} satisfies Record<string, FicheMob>;
-export type NomMob = keyof typeof FICHES;
-export const MOBS = Object.keys(FICHES) as NomMob[];
+} as Record<string, FicheMob>;
+export type NomMob = string;
+export const MOBS: NomMob[] = Object.keys(FICHES);
+/** Ajoute un monstre venu d'un autre fichier. */
+export function inscrire(n: string, f: FicheMob, creer: (x: number, z: number, k: Couloir) => Mob) { FICHES[n] = f; CREER[n] = creer; if (!MOBS.includes(n)) MOBS.push(n); }
 
 /** Un couloir sans issue : `a` au milieu de l'entrée, `b` au milieu du fond, demi-largeur, hauteur sous plafond. */
 export interface Couloir { a: THREE.Vector3; b: THREE.Vector3; l: number; h: number }
@@ -34,7 +37,7 @@ export interface Scene {
   t: number; /** Position du joueur : un monstre peut la corriger pour lui barrer la route. */ j: THREE.Vector3; yeux: THREE.Vector3; regard: THREE.Vector3; vitesse: number; bruit: number; accroupi: boolean; lampe: boolean; obstacles: Obstacle[];
   couvert(a: THREE.Vector3, b: THREE.Vector3): boolean; son(nom: string, p: THREE.Vector3, gain: number, vitesse?: number): void; eteindre(s: number): void; peur(f: number): void; secouer(f: number): void; eclats(p: THREE.Vector3, couleur: string, n: number): void; dire(m: string, d: number): void;
 }
-type Cible = [THREE.Vector3, number, number];
+export type Cible = [THREE.Vector3, number, number];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0), lisse = THREE.MathUtils.smoothstep;
 const hz = (n: number) => { const s = Math.sin(n * 91.345) * 47453.5453; return s - Math.floor(s); };
 const cache = new Map<string, unknown>(), une = <T,>(n: string, f: () => T): T => { if (!cache.has(n)) cache.set(n, f()); return cache.get(n) as T; };
@@ -65,7 +68,7 @@ const oeil = (pupilles: 1 | 3) => une('oeil' + pupilles, () => {
 });
 
 /** Écarte un point des obstacles, et des parois quand il y en a. */
-export function pousser(p: THREE.Vector3, R: number, l: Obstacle[]) { if (enMine(p.z)) contenirMine(p); for (const b of l) { if (b.haut < p.y + 0.4 || b.bas > p.y + 1.5) continue; const X = p.x - b.x, Z = p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { p.x += (X / d) * (m - d); p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; p.x += du * C + dw * S; p.z += -du * S + dw * C; } }
+export function pousser(p: THREE.Vector3, R: number, l: Obstacle[]) { if (enMine(p.z)) contenirMine(p); if (enMer(p.z)) contenirMer(p); for (const b of l) { if (b.haut < p.y + 0.4 || b.bas > p.y + 1.5) continue; const X = p.x - b.x, Z = p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { p.x += (X / d) * (m - d); p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; p.x += du * C + dw * S; p.z += -du * S + dw * C; } }
 
 export abstract class Mob {
   /** Reste à l'origine du monde : ce qui suit le monstre est dans `corps`. */ groupe = new THREE.Group(); corps = new THREE.Group();
@@ -335,7 +338,11 @@ export class Bestiaire {
   ajouter<T extends Mob>(m: T) { this.liste.push(m); this.groupe.add(m.groupe); return m; }
   vider() { for (const m of this.liste) { if (m instanceof CouCasse) m.rendre(); this.groupe.remove(m.groupe); } this.liste = []; this.tenu = null; }
   avancer(dt: number, c: Scene) { let d = 0; const p = V(); for (const m of this.liste) { if (m.mort) continue; if (m instanceof Appat) m.voir(c.yeux); if (m === this.tenu) { p.copy(m.p); m.avancer(dt * 0.1, c); m.p.x = p.x; m.p.z = p.z; continue; } const k = m.avancer(dt, c); if (k) { d += k; this.source.copy(m.p); } } for (const m of this.liste) if (m.mort) this.groupe.remove(m.groupe); this.liste = this.liste.filter((m) => !m.mort); return d; }
+  /** Un jet de flammes passe : ce qui est dedans brûle. */
+  bruler(o: THREE.Vector3, d: THREE.Vector3, portee: number, n: number, c: Scene) { const v = V(); for (const m of [...this.liste]) for (const [i, [p, R]] of m.cibles().entries()) { v.subVectors(p, o); const l = v.length(); if (l > portee + R || v.dot(d) / (l || 1) < 0.93) continue; m.touche = i; m.toucher(n, c); break; } }
   viser(o: THREE.Vector3, d: THREE.Vector3, max: number) { let r: { mob: Mob; dist: number; k: number } | null = null; const v = V(); for (const m of this.liste) m.cibles().forEach(([p, R, k], i) => { v.subVectors(p, o); const l = v.dot(d); if (l < 0 || l > (r?.dist ?? max) || v.lengthSq() - l * l > R * R) return; r = { mob: m, dist: l, k }; m.touche = i; }); return r as { mob: Mob; dist: number; k: number } | null; }
   /** Le monstre à portée de poing le plus proche, devant le joueur. */
   proche(j: THREE.Vector3, rx: number, rz: number, max: number) { let r: { mob: Mob; p: THREE.Vector3; d: number } | null = null; for (const m of this.liste) m.cibles().forEach(([p, R], i) => { const x = p.x - j.x, z = p.z - j.z, c = Math.hypot(x, z) || 0.01, d = Math.max(0, c - Math.max(0, R - 0.5)); if (d > (r?.d ?? max) || (c > 1.4 && (x * rx + z * rz) / c < 0.35)) return; r = { mob: m, p, d }; m.touche = i; }); return r as { mob: Mob; p: THREE.Vector3; d: number } | null; }
 }
+
+export { chair, relier, membre, main_, une, hz, lisse, V, HAUT, DENT, NOIR, GORGE, oeil, nonne };

@@ -31,7 +31,7 @@
   #menu { background: linear-gradient(90deg, rgba(6, 10, 16, .82), rgba(6, 10, 16, .35) 45%, transparent 70%); }
   h1 { margin: 0; font-weight: 400; font-size: clamp(32px, 4.6vw, 58px); line-height: 1.05; }
   button { font: inherit; font-size: 21px; color: #0c1218; background: #cfd8da; border: 0; padding: 13px 30px; cursor: pointer; }
-  #choix { display: flex; flex-wrap: wrap; gap: 14px; } #arc2, #essai, #ville, #langue { background: transparent; color: #cfd8da; box-shadow: inset 0 0 0 1px #7d9094; } body[data-etat=pause] #langue, body[data-etat=pause] #arc2 { display: none; } #arc2:hover, #essai:hover, #ville:hover, #langue:hover { color: #0c1218; background: #fff; }
+  #choix { display: flex; flex-wrap: wrap; gap: 14px; } #arc2, #arc3, #essai, #ville, #langue { background: transparent; color: #cfd8da; box-shadow: inset 0 0 0 1px #7d9094; } body[data-etat=pause] #langue, body[data-etat=pause] #arc2, body[data-etat=pause] #arc3 { display: none; } #arc2:hover, #arc3:hover, #essai:hover, #ville:hover, #langue:hover { color: #0c1218; background: #fff; }
   #etat { position: fixed; left: 34px; bottom: 26px; font-size: 17px; opacity: 0; transition: opacity .5s; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #etat.visible { opacity: .75; }
   #sang, #douleur { position: fixed; inset: 0; pointer-events: none; } #sang canvas { opacity: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); } #douleur { opacity: 0; background: radial-gradient(ellipse at center, rgba(10, 0, 0, .25) 20%, rgba(8, 0, 0, .95) 100%); } body[data-etat=cine] #sang, body[data-etat=menu] #sang { display: none; }
   #invite { position: fixed; left: 50%; bottom: 27vh; transform: translateX(-50%); font-size: 19px; opacity: 0; transition: opacity .2s; text-shadow: 0 0 6px #000, 0 0 2px #000; white-space: nowrap; } body[data-etat=jeu] #invite.visible { opacity: 1; } #invite b { font-weight: 400; display: inline-block; min-width: 30px; text-align: center; padding: 2px 8px; margin-right: 10px; background: rgba(207, 216, 218, .92); color: #0c1218; text-shadow: none; }
@@ -63,7 +63,7 @@
 <div id="texte" role="status"></div>
 <div id="menu">
   <h1>Low Ruins</h1>
-  <div id="choix"><button id="jouer">Commencer</button><button id="arc2">Arc II : le puits</button><button id="essai">Bac à sable</button><button id="ville">Ancienne zone : la ville</button><button id="langue"></button></div>
+  <div id="choix"><button id="jouer">Commencer</button><button id="arc2">Arc II : le puits</button><button id="arc3">Arc III : le large</button><button id="essai">Bac à sable</button><button id="ville">Ancienne zone : la ville</button><button id="langue"></button></div>
   <dl>
     <dt>Marcher</dt><dd>ZQSD ou flèches</dd>
     <dt>Courir, sauter</dt><dd>Maj, Espace</dd>

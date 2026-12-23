@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
 import { contenir, enSable, FIN, Z0 } from './dunes';
 import { enMine } from './galeries';
+import { enMer } from './large';
 import { Arme } from './arme';
 import { Personnage } from './perso';
 import type { Souffle } from './synthese';
@@ -58,6 +59,8 @@ export class Joueur {
     cam.add(this.arme.groupe); cam.rotation.order = 'YXZ';
   }
 
+  /** L'arme est rangée : il tient les rames. */ range = false;
+  /** Assis dans la barque : sa place, et rien d'autre ne le déplace. */ abord: THREE.Vector3 | null = null;
   replacer(z: number, x = 0) { this.p.set(x, hauteur(x, z), z); this.v.set(0, 0, 0); this.lacet = this.lacetCorps = 0; this.tangage = 0.02; this.arme.remplir(); this.stress = 0; this.accroupi = false; }
 
   tourner(dx: number, dy: number, s: number) {
@@ -73,7 +76,7 @@ export class Joueur {
 
   /** Esquive dans une direction du clavier (droite, arrière). */
   esquiver(ax: number, az: number) {
-    if (this.reposElan > 0 || this.pris || !this.auSol) return false; const s = Math.sin(this.lacet), c = Math.cos(this.lacet); this.dirElan.set(ax * c + az * s, 0, -ax * s + az * c); this.elan = 0.25; this.reposElan = 0.8; this.accroupi = false; this.vFlexion -= 0.75; this.vCoupY -= ax * 0.35; this.vCoup += az * 0.35; this.bruit = Math.max(this.bruit, 0.4); this.essouffle = Math.min(1, this.essouffle + 0.07); return true;
+    if (this.reposElan > 0 || this.pris || this.abord || !this.auSol) return false; const s = Math.sin(this.lacet), c = Math.cos(this.lacet); this.dirElan.set(ax * c + az * s, 0, -ax * s + az * c); this.elan = 0.25; this.reposElan = 0.8; this.accroupi = false; this.vFlexion -= 0.75; this.vCoupY -= ax * 0.35; this.vCoup += az * 0.35; this.bruit = Math.max(this.bruit, 0.4); this.essouffle = Math.min(1, this.essouffle + 0.07); return true;
   }
   /** Encaisse un coup venu de (dx, dz) : il recule, la tête part, l'arme aussi. */
   heurter(dx: number, dz: number, f: number) {
@@ -81,7 +84,7 @@ export class Joueur {
   }
 
   avancer(dt: number, t: number, libre: boolean) {
-    const k = (c: string) => libre && !this.pris && this.touches.has(c) ? 1 : 0;
+    const k = (c: string) => libre && !this.pris && !this.abord && this.touches.has(c) ? 1 : 0;
     const ax = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), az = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
     const vise = this.vise && libre && !this.miroir, n = Math.hypot(ax, az) || 1, course = !!(k('ShiftLeft') || k('ShiftRight')) && az < 0 && !vise; if (course) this.accroupi = false;
     const eau = dansEau(this.p.z, this.p.x), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1); this.sonne -= dt; this.reposElan -= dt;
@@ -95,11 +98,11 @@ export class Joueur {
     this.p.addScaledVector(this.v, dt);
 
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
-    const L = this.limites ?? (enMine(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
     if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
       this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); contenir(this.p);
     }
-    if (enMine(this.p.z)) contenir(this.p);
+    if (enMine(this.p.z) || (enMer(this.p.z) && !this.abord)) contenir(this.p);
     let sol = hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;
@@ -126,6 +129,7 @@ export class Joueur {
     else if (this.p.y - sol > 0.05) this.auSol = false;
     if (etaitEnLair && this.auSol && chute > 2) { this.vFlexion -= Math.min(2.4, chute * 0.32); this.surChute(chute); }
 
+    if (this.abord) { this.p.copy(this.abord); this.v.set(0, 0, 0); this.auSol = true; this.accroupi = false; }
     // ---- la peur et le souffle
     this.essouffle = Math.max(0, Math.min(1, this.essouffle + dt * (course && this.vitesse > 4 ? 0.16 : -0.12)));
     const effort = Math.min(1, Math.max(this.stress, this.essouffle * 0.8));
@@ -166,8 +170,8 @@ export class Joueur {
     if (vh > 0.5 || Math.abs(dif) > 0.7) this.lacetCorps += dif * (1 - Math.exp(-dt * 8)); dif = 0;
     const bas = THREE.MathUtils.smoothstep(-this.tangage, 0.3, 1.1), rec = 0.2 + bas * 0.03;
     this.corps.groupe.position.set(this.p.x + Math.sin(this.lacetCorps) * rec, this.p.y + this.flexion * 0.5 - (DEBOUT - this.yeux) * 0.75, this.p.z + Math.cos(this.lacetCorps) * rec); this.corps.groupe.rotation.y = this.lacetCorps + Math.PI;
-    this.corps.animer(t, { v: this.auSol ? vh * (az > 0 ? 0.8 : 1) : 1.5, phase: this.auSol ? this.pas : 0.28, vent: 0.6 }); this.corps.groupe.visible = libre;
+    this.corps.animer(t, { v: this.auSol ? vh * (az > 0 ? 0.8 : 1) : 1.5, phase: this.auSol ? this.pas : 0.28, vent: 0.6 }); this.corps.groupe.visible = libre && !this.abord;
     if (this.ruade >= 0) { const q = this.ruade, a = THREE.MathUtils.smoothstep(q, 0, 0.3), b = THREE.MathUtils.smoothstep(q, 0.3, 0.46), z = THREE.MathUtils.smoothstep(q, 0.6, 1); this.corps.hanches[0].rotation.set((-1.75 - 0.12 * b) * a * (1 - z), 0, 0.05); this.corps.genoux[0].rotation.set((1.9 * a - 1.85 * b) * (1 - z), 0, 0); this.corps.pieds[0].rotation.x = -0.4 * b * (1 - z); this.corps.groupe.position.y += 0.34 * a * (1 - z); const av_ = 0.22 * b * (1 - z); this.corps.groupe.position.x -= Math.sin(this.lacet) * av_; this.corps.groupe.position.z -= Math.cos(this.lacet) * av_; this.cam.rotation.x -= 0.2 * b * (1 - z); this.cam.rotation.z += 0.05 * b * (1 - z); }
-    this.arme.groupe.visible = libre || this.cam.userData.main === true;
+    this.arme.groupe.visible = (libre && !this.range) || this.cam.userData.main === true;
   }
 }

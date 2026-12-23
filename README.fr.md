@@ -19,7 +19,9 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Lancer une fusée (arc I) | G |
 | S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
 | Esquiver | Deux appuis rapides sur une direction |
-| Changer d'arme (quand on en porte deux) | Molette, ou 1 et 2 |
+| Changer d'arme (quand on en porte plusieurs) | Molette, ou touches 1, 2, 3 |
+| Ramer, tourner (arc III) | Z et S, Q et D ; Maj pour forcer |
+| Lâcher les rames et sortir l'arme (arc III) | Clic gauche ou droit |
 | Corps à corps | F |
 | Interagir, ramasser une arme | A |
 | Lampe, inspecter l'arme | L, T |
@@ -80,15 +82,28 @@ Plus d'un kilomètre sous terre. Il suit l'arc I, et le menu permet d'y aller di
 1. **Descente**, **gare**, **salle des pendus** : les vêtements des mineurs hissés au plafond, et ce qui s'y cache.
 2. **Les tailleurs** : des statues qui en sortent d'autres de la roche. **La carrière** : le Sonneur, à passer en silence ou à affronter.
 3. **Les cristaux** : la Winchester, les Vitriers endormis parmi les éclats, de vrais miroirs, puis l'Écho.
-4. **La grande caverne** : une statue immense qui joue et ne te regarde jamais. Étang, champ de fleurs et lance-flammes à visiter dans l'ordre voulu ; ensuite la sortie s'ouvre.
-5. **Le vide** : tenir pendant qu'elle compte jusqu'à cent. Couseuses et cous cassés.
-6. **Le rivage**.
+4. **La grande caverne** : une statue immense qui joue et ne te regarde jamais. Étang, champ de fleurs, manège, école et lance-flammes à visiter dans l'ordre voulu ; ensuite la sortie s'ouvre. Il lance parfois sa balle : elle écrase tout, toi compris.
+5. **Les galeries pleines** : dortoir et fosse, au lance-flammes, contre des hordes d'ombres.
+6. **Le vide** : tenir pendant qu'elle compte jusqu'à cent. Couseuses et cous cassés.
+7. **Le rivage** : une barque, deux rames.
 
 Tracé : `src/galeries.ts` (tableau `PROFIL`). Décor : `src/mine.ts`. Déroulé, scènes et textes : `src/arc2.ts` (`MOMENTS`, `COMPTE`).
 
+## Arc III : le large
+
+Plus de cinq kilomètres en barque, environ une demi-heure. La petite soeur est assise à la proue et montre du doigt où passer. Seule celle de la barque est vraie : les autres n'ont pas de torche.
+
+1. **Les mirages** : maison, fleurs, avenue, train, église, foule, port. Ils se défont quand on approche.
+2. **Les fonds** : récifs, anguilles géantes, bras, marcheur (ne plus ramer quand il écoute), oeil sous la coque, chose à ne pas regarder derrière soi (le miroir, lui, a le droit), bouche à contourner.
+3. **La flotte fantôme** : une vingtaine de navires, des baleines dans le ciel, et deux navires à traverser à pied. Le cuirassé (treuil, Mosin) et le paquebot (bal, cabines, piscine, corne de brume).
+4. **La pluie de sang**, puis ce qui se lève à l'horizon.
+5. **Le port**, au pied d'une ville moderne en ruine.
+
+Route, houle et plans des deux navires en lettres : `src/large.ts`. Décor et créatures : `src/ocean.ts`. Déroulé, scènes et textes : `src/arc3.ts` (`MOMENTS`, `REPRISES`, `BRAS`, `RAME` pour la vitesse).
+
 ## Bestiaire
 
-Sept monstres. L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho ; les autres attendent. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
+L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utilise le Sonneur, l'Appât, la Guetteuse et la Marée. Le Veilleur et la Ronde attendent. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
 
 | Monstre | Règle |
 |---|---|
@@ -99,6 +114,10 @@ Sept monstres. L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho ;
 | **L'Écho** | Le joueur en pierre, qui refait son chemin avec retard. Sa tête le fixe toujours. |
 | **La Ronde** | Six soeurs de pierre qui chantent et resserrent leur cercle. Quand elles se taisent, elles vont frapper. |
 | **L'Appât** | Un serpent caché dans un couloir. Sa queue imite la petite soeur. S'approcher ferme le passage ; tirer de loin déjoue le piège. |
+| **La Guetteuse** | La tête de la petite soeur, qui dépasse d'un mur et appelle. Parfois elle recule, parfois son cou s'allonge. |
+| **La Marée** | Un poisson mort dont la chair gagne sol et murs. Couper une branche tue tout ce qui suit ; tuer la carcasse tue tout. |
+
+**En attente de validation**, au bac à sable seulement : le Tireur, l'Épingleuse, le Lampiste, le Crieur, le Harponneur et le Nid (`src/bestiaire2.ts`, tout en bas).
 
 Pour les modifier : tableau `FICHES` en haut de `src/bestiaire.ts` (vie, vitesse, taille, dégâts, portée). Les réglages faits au bac à sable ne sont pas enregistrés : reporter les bons chiffres dans ce tableau. L'Appât a besoin d'un couloir (`Couloir` : entrée, fond, largeur, hauteur) ; celui du bac à sable est dans `src/bac.ts`.
 
@@ -131,7 +150,8 @@ npm run construire   # recrée dist/jeu.html
 | `src/arme.ts` | L'arme en main : tir, recul, visée, miroir |
 | `src/bac.ts` | Le bac à sable |
 | `src/galeries.ts`, `src/mine.ts`, `src/arc2.ts` | L'arc II : tracé, décor, déroulé |
-| `src/bestiaire.ts` | Les sept monstres, et le Cou cassé |
+| `src/large.ts`, `src/ocean.ts`, `src/arc3.ts` | L'arc III : route, décor, déroulé |
+| `src/bestiaire.ts`, `src/bestiaire2.ts` | Les monstres |
 | `src/langue.ts` | Anglais et français : toutes les phrases du jeu |
 | `src/feu.ts` | Flammes au sol, traces, contournement |
 | `src/sang.ts` | Sang qui grimpe depuis le bas de l'écran et voile sombre après un coup |

@@ -7,6 +7,7 @@ import { sculpter, mailler, type NomPose } from './sculpture';
 import { BRUME } from './ciel';
 import { paliers, SORTIE } from './retro';
 import { dansOasis, dune, enSable } from './dunes';
+import { enMer, solMer } from './large';
 import { dansEtang, enMine, RIVE, solMine, M0 } from './galeries';
 import { geoCrane, geoCheveux, teteCauchemar, type Coiffure } from './perso';
 
@@ -21,7 +22,7 @@ export const dansEau = (z: number, x = 1e9) => (z < -134 && z > -238) || (enSabl
 
 /** Relief : la plaine, puis un ravin, puis une mer sans fond apparent. */
 export function hauteur(x: number, z: number) {
-  if (enSable(z)) return dune(x, z); if (enMine(z)) return solMine(x, z);
+  if (enSable(z)) return dune(x, z); if (enMine(z)) return solMine(x, z); if (enMer(z)) return solMer(x, z);
   if (z > 400) return 0; // salle d'essai
   const ax = Math.abs(x), loin = Math.min(1, Math.max(0, (ax - 14) / 60)), mer = fenetre(z, -120, -134, -238, -250), ravin = fenetre(z, -12, -34, -96, -114);
   const pente = Math.min(1, Math.max(0, (ax - 15) / 24));
