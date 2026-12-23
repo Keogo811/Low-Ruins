@@ -73,9 +73,22 @@ Presque deux kilomètres de désert, sous un ciel étoilé mais brisé, du champ
 - **La fausse soeur** revient rarement ; un de ses lieux change à chaque partie (`PIEGES`).
 - Relief et tracé : `src/dunes.ts`. Lieux ouverts : `src/desert.ts`. Lieux fermés, dessinés en plans de lettres : `src/lieux.ts`. Déroulé : `src/arc1.ts`.
 
-## Bestiaire en réserve
+## Arc II : le puits
 
-Sept monstres prêts, absents de l'arc I. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
+Plus d'un kilomètre sous terre. Il suit l'arc I, et le menu permet d'y aller directement. La petite soeur marche devant avec une torche : c'est la deuxième source de lumière.
+
+1. **Descente**, **gare**, **salle des pendus** : les vêtements des mineurs hissés au plafond, et ce qui s'y cache.
+2. **Les tailleurs** : des statues qui en sortent d'autres de la roche. **La carrière** : le Sonneur, à passer en silence ou à affronter.
+3. **Les cristaux** : la Winchester, les Vitriers endormis parmi les éclats, de vrais miroirs, puis l'Écho.
+4. **La grande caverne** : une statue immense qui joue et ne te regarde jamais. Étang, champ de fleurs et lance-flammes à visiter dans l'ordre voulu ; ensuite la sortie s'ouvre.
+5. **Le vide** : tenir pendant qu'elle compte jusqu'à cent. Couseuses et cous cassés.
+6. **Le rivage**.
+
+Tracé : `src/galeries.ts` (tableau `PROFIL`). Décor : `src/mine.ts`. Déroulé, scènes et textes : `src/arc2.ts` (`MOMENTS`, `COMPTE`).
+
+## Bestiaire
+
+Sept monstres. L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho ; les autres attendent. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
 
 | Monstre | Règle |
 |---|---|
@@ -117,7 +130,8 @@ npm run construire   # recrée dist/jeu.html
 | `src/arsenal.ts` | Les six armes : modèles, réglages, animations de recharge et d'enrayage |
 | `src/arme.ts` | L'arme en main : tir, recul, visée, miroir |
 | `src/bac.ts` | Le bac à sable |
-| `src/bestiaire.ts` | Les sept monstres en réserve |
+| `src/galeries.ts`, `src/mine.ts`, `src/arc2.ts` | L'arc II : tracé, décor, déroulé |
+| `src/bestiaire.ts` | Les sept monstres, et le Cou cassé |
 | `src/langue.ts` | Anglais et français : toutes les phrases du jeu |
 | `src/feu.ts` | Flammes au sol, traces, contournement |
 | `src/sang.ts` | Sang qui grimpe depuis le bas de l'écran et voile sombre après un coup |

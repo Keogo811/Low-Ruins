@@ -105,6 +105,8 @@ export class Arc1 {
   /** Vrai quand cet arc est à l'écran. */
   actif = false;
   get s() { return avance(this.r.joueur.p.z); }
+  /** Secondes de calme avant un frisson. */
+  get intervalle(): [number, number] { return this.s > 1646 && this.s < 1750 ? [9, 18] : this.clos ? [17, 32] : [24, 44]; }
   /** Lieu fermé : l'ambiance et les frissons changent. */
   get clos() { const s = this.s; return entre(s, LIEU.tranchee) || entre(s, LIEU.train) || entre(s, LIEU.village) || entre(s, LIEU.gorge) || entre(s, LIEU.boyaux) || entre(s, LIEU.blockhaus); }
   hud() { const l = this.armes; return (l.length > 1 ? l.map((n, i) => `${i + 1} ${n === 'c96' ? 'Mauser' : 'StG 44'}`).join('   ') : '') + (this.fusees ? `   ✶ ${this.fusees}` : ''); }

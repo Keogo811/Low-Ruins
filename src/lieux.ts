@@ -19,7 +19,7 @@ export interface PlaqueSol { p: THREE.Vector3; nom: string; recit: string; o: TH
 
 const BOIS = '#5d4836', BOIS2 = '#48372a', FER = '#2b2a28', ROUILLE = '#6a4030', TERRE = '#96805f', CREPI = '#a8977a', BETON = '#77756c', TOILE = '#8a7d62';
 /** Affiche ou inscription peinte. */
-function peint(l_: string[], c: string, L = 256, H = 128, taille = 30, fond = '') {
+export function peint(l_: string[], c: string, L = 256, H = 128, taille = 30, fond = '') {
   const l = l_.map(tr), large = Math.max(...l.map((m) => m.length)); taille = Math.min(taille, (L * 0.94) / (large * 0.72)); // l'anglais n'a pas la même longueur
   const e = document.createElement('canvas'); e.width = L; e.height = H; const x = e.getContext('2d')!; if (fond) { x.fillStyle = fond; x.fillRect(4, 4, L - 8, H - 8); } x.fillStyle = c; x.font = `bold ${taille}px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; l.forEach((m, i) => { const y = H / 2 + (i - (l.length - 1) / 2) * taille * 1.12; x.save(); x.translate(L / 2, y); x.rotate(Math.sin(i * 7 + m.length) * 0.03); x.fillText(m, 0, 0); x.restore(); if (!fond) for (let k = 0; k < 7; k++) x.fillRect(L * (0.15 + 0.7 * Math.abs(Math.sin(k * 5.1 + i))), y, 2, 10 + 26 * Math.abs(Math.sin(k * 3.3))); });
   x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 420; i++) { const s = Math.sin(i * 91.3) * 4375.5, q = Math.sin(i * 47.1) * 9173.2; x.globalAlpha = 0.6; x.fillRect((s - Math.floor(s)) * L, (q - Math.floor(q)) * H, 1 + (i % 5), 1 + (i % 3)); }

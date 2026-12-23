@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
 import { contenir, enSable, FIN, Z0 } from './dunes';
+import { enMine } from './galeries';
 import { Arme } from './arme';
 import { Personnage } from './perso';
 import type { Souffle } from './synthese';
@@ -94,10 +95,11 @@ export class Joueur {
     this.p.addScaledVector(this.v, dt);
 
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
-    const L = this.limites ?? (enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    const L = this.limites ?? (enMine(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
     if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
       this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); contenir(this.p);
     }
+    if (enMine(this.p.z)) contenir(this.p);
     let sol = hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;

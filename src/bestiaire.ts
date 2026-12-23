@@ -11,6 +11,8 @@ import { hauteur, type Obstacle } from './monde';
 import { geoCrane, lame, Personnage, volume, type P } from './perso';
 import { matiere, paliers, SORTIE } from './retro';
 import { fondre, mailler, os } from './sculpture';
+import { contenirMine, enMine } from './galeries';
+import { Penchee } from './penchee';
 
 export interface FicheMob { nom: string; idee: string; pv: number; vitesse: number; taille: number; degats: number; portee: number }
 export const FICHES = {
@@ -62,6 +64,9 @@ const oeil = (pupilles: 1 | 3) => une('oeil' + pupilles, () => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return matiere('#ffffff', { map: t, emissiveMap: t, emissive: '#4a4238', flatShading: false });
 });
 
+/** Écarte un point des obstacles, et des parois quand il y en a. */
+export function pousser(p: THREE.Vector3, R: number, l: Obstacle[]) { if (enMine(p.z)) contenirMine(p); for (const b of l) { if (b.haut < p.y + 0.4 || b.bas > p.y + 1.5) continue; const X = p.x - b.x, Z = p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { p.x += (X / d) * (m - d); p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; p.x += du * C + dw * S; p.z += -du * S + dw * C; } }
+
 export abstract class Mob {
   /** Reste à l'origine du monde : ce qui suit le monstre est dans `corps`. */ groupe = new THREE.Group(); corps = new THREE.Group();
   p = V(); pv: number; mort = false; cap = 0; /** Quelle cible la balle ou le poing a trouvée. */ touche = 0;
@@ -82,7 +87,7 @@ export abstract class Mob {
   /** Marche vers un point, au sol. Renvoie la distance qui reste. */
   protected aller(dt: number, x: number, z: number, v: number, tourne = 5) { const dx = x - this.p.x, dz = z - this.p.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz); this.cap += Math.atan2(Math.sin(a - this.cap), Math.cos(a - this.cap)) * Math.min(1, dt * tourne); const k = this.recul > 0 ? -0.5 : 1; if (d > 0.05) { this.p.x += Math.sin(this.cap) * v * k * dt; this.p.z += Math.cos(this.cap) * v * k * dt; } this.p.y = hauteur(this.p.x, this.p.z); return d; }
   /** Il ne traverse pas les murs. */
-  protected buter(c: Scene, R: number) { for (const b of c.obstacles) { if (b.haut < this.p.y + 0.4 || b.bas > this.p.y + 1.5) continue; const X = this.p.x - b.x, Z = this.p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { this.p.x += (X / d) * (m - d); this.p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; this.p.x += du * C + dw * S; this.p.z += -du * S + dw * C; } }
+  protected buter(c: Scene, R: number) { pousser(this.p, R, c.obstacles); }
   protected poser() { this.corps.position.copy(this.p); this.corps.rotation.y = this.cap; this.corps.scale.setScalar(this.f.taille); }
   protected debut(dt: number) { this.s += dt; this.repos -= dt; this.recul -= dt; this.sonne -= dt; if (this.elan.lengthSq() > 0.01) { this.p.addScaledVector(this.elan, dt); this.elan.multiplyScalar(Math.exp(-dt * 3.6)); } }
 }
@@ -187,8 +192,8 @@ class Couseuse extends Mob {
 }
 
 /** Un homme en tessons de ciel. Il attend que tu fasses un pas. */
-class Vitrier extends Mob {
-  private bouts: { o: THREE.Mesh; p: THREE.Vector3; r: THREE.Euler }[] = []; private pas = 0; private sourire = new THREE.Group();
+export class Vitrier extends Mob {
+  private bouts: { o: THREE.Mesh; p: THREE.Vector3; r: THREE.Euler }[] = []; private pas = 0; private sourire = new THREE.Group(); /** Dans les cristaux, il attend, éteint, parmi les autres éclats. */ dort = false;
   constructor(x: number, z: number) {
     super(FICHES.vitrier, x, z); const k = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vW; float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))), r=reflect(normalize(vW-cameraPosition),n); vec3 c=mix(vec3(.26,.32,.58),vec3(.03,.05,.13),clamp(abs(r.y)+.1,0.,1.)); c+=vec3(.8,.87,1.)*step(.95,h(floor(r.xz*34.+r.y*31.))); c+=vec3(.6,.7,.9)*pow(max(dot(r,normalize(vec3(.1,.42,-1.))),0.),9.); gl_FragColor=vec4(c,1.);\n${SORTIE}\n}` });
     const os: [P, P, number, number][] = [[[0, 0.95, 0], [0, 1.5, 0], 0.17, 20], [[-0.22, 1.47, 0], [0.22, 1.47, 0], 0.07, 8], [[-0.2, 1.45, 0], [-0.42, 0.85, 0.05], 0.05, 9], [[0.2, 1.45, 0], [0.42, 0.85, 0.05], 0.05, 9], [[-0.42, 0.85, 0.05], [-0.4, 0.35, 0.22], 0.045, 9], [[0.42, 0.85, 0.05], [0.4, 0.35, 0.22], 0.045, 9], [[-0.1, 0.95, 0], [-0.15, 0.05, 0], 0.06, 14], [[0.1, 0.95, 0], [0.15, 0.05, 0], 0.06, 14], [[0, 1.62, 0], [0, 1.9, 0.02], 0.08, 13]]; let q = 0; for (const [a, b, r, n] of os) for (let i = 0; i < n; i++) { q++; const u = (i + 0.5) / n, s = (f: number) => { const v = Math.sin(q * f) * 4375.5; return v - Math.floor(v) - 0.5; }, e = 0.11 + Math.abs(s(3.1)) * 0.17, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-e * 0.5, -e * 0.7, 0, e * 0.55, -e * 0.3, 0.02, s(7) * e, e, 0, -e * 0.5, -e * 0.7, 0, e * 0.55, -e * 0.3, 0.02, s(5) * e, -e * 1.1, 0.02], 3)); const p = V(a[0] + (b[0] - a[0]) * u + s(1.7) * r * 2, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u + s(2.3) * r * 2), ro = new THREE.Euler(s(4.1) * 2, s(5.3) * 6, s(6.7) * 2), o = this.m(g, k, this.corps, p.x, p.y, p.z); o.rotation.copy(ro); this.bouts.push({ o, p, r: ro }); }
@@ -198,6 +203,7 @@ class Vitrier extends Mob {
     for (const c of [-1, 1]) at.m(S, new THREE.SphereGeometry(0.02, 8, 6), blanc, c * 0.068, 0.165, -0.015).m(S, new THREE.SphereGeometry(0.0065, 6, 5), NOIR(), c * 0.068, 0.165, 0.004); at.finir();
   }
   avancer(dt: number, c: Scene) {
+    this.sourire.visible = !this.dort; if (this.dort) { this.debut(dt); this.poser(); if (Math.hypot(c.j.x - this.p.x, c.j.z - this.p.z) < 6.5 || this.recul > 0) { this.dort = false; this.repos = 0.9; c.son('verre', this.p, 1.1, 0.6); c.son('cristal', this.p, 1, 0.7); c.peur(0.2); } return 0; }
     this.debut(dt); const d = Math.hypot(c.j.x - this.p.x, c.j.z - this.p.z), k = this.sonne > 0 ? 0 : Math.min(1, c.vitesse / 3.6), v = this.f.vitesse * k; if (d > 0.9) this.aller(dt, c.j.x, c.j.z, v, 6 * k); this.buter(c, 0.35 * this.f.taille); const a = Math.floor(this.pas); this.pas += v * dt * 0.8; if (Math.floor(this.pas) > a) c.son('verre', this.p, 0.35, 1.5); const w = Math.sin(this.pas * Math.PI); this.bouts.forEach((b, i) => { const j = b.p.y < 0.95 ? (b.p.x > 0 ? 1 : -1) * w * (0.95 - b.p.y) * 0.7 : 0; b.o.position.set(b.p.x, b.p.y, b.p.z + j); if (k > 0.05) b.o.rotation.set(b.r.x + Math.sin(this.s * 9 + i) * 0.25 * k, b.r.y + this.pas * 0.2, b.r.z); }); this.poser(); this.corps.updateMatrixWorld(); const cou = V(0, 1.7, 0).applyMatrix4(this.corps.matrixWorld), va = c.yeux.clone().sub(cou), ang = Math.atan2(va.x, va.z) - this.cap; this.sourire.position.set(Math.sin(ang) * 0.19, 1.7, Math.cos(ang) * 0.19); this.sourire.lookAt(c.yeux); this.sourire.rotateZ(0.12); /* où que tu sois, c'est à toi qu'il sourit */ if (d < this.f.portee * this.f.taille && k > 0.15 && this.repos < 0) { this.repos = 1.5; c.son('verre', this.p, 1); return this.f.degats; } return 0;
   }
   protected mourir(c: Scene) { c.son('verre', this.p, 1.3, 0.7); c.eclats(this.p.clone().setY(this.p.y + 1), '#8fb0ff', 180); }
@@ -303,13 +309,31 @@ class Appat extends Mob {
   voir(y: THREE.Vector3) { this.regarde.copy(y); }
 }
 
+/** Le Cou cassé : une Penchée de plus. Elles sont plusieurs, et tu n'as que deux yeux. */
+export class CouCasse extends Mob {
+  private static libres: Penchee[] = []; private q: Penchee; private mord = false;
+  constructor(x: number, z: number) { super({ nom: 'Le Cou cassé', idee: '', pv: 9, vitesse: 1, taille: 1, degats: 2, portee: 1.7 }, x, z); this.corps.visible = false; this.q = CouCasse.libres.pop() ?? new Penchee(); this.groupe.add(this.q.groupe); this.q.apparaitre(x, z); this.p = this.q.p; this.lourd = true; }
+  /** Prépare des corps d'avance : les sculpter prend du temps. */
+  static preparer(n: number) { while (CouCasse.libres.length < n) CouCasse.libres.push(new Penchee()); }
+  rendre() { this.q.disparaitre(); if (!CouCasse.libres.includes(this.q)) CouCasse.libres.push(this.q); }
+  avancer(dt: number, c: Scene) {
+    this.debut(dt); const q = this.q, d = Math.hypot(c.j.x - q.p.x, c.j.z - q.p.z); q.ev = { craque: (p) => c.son('os', p, 0.9, 0.8), glisse: (p) => c.son(['gorge', 'dents', 'avale'][Math.floor(Math.random() * 3)], p, 0.8, 0.8), saisie: () => { this.mord = true; }, fin: () => {}, touchee: (p) => { c.son('os', p, 1, 0.7); c.eclats(p, '#030405', 20); } }; q.treve = this.repos > 0 || this.sonne > 0; q.masquee = c.couvert(q.oeil(), c.yeux); q.avancer(this.sonne > 0 ? dt * 0.05 : dt, c.t, c.j, c.regard, false, 0.4); contenirMine(q.p); c.peur(dt * 0.05 * Math.max(0, 1 - d / 14)); if (this.mord) { this.mord = false; this.repos = 3.2; c.son('cri', q.p, 0.9, 1.1); return this.f.degats; } return 0;
+  }
+  toucher(n: number, c: Scene) { this.pv -= n; this.q.toucher(false, Math.min(n, 1)); c.son('os', this.p, 0.9, 0.7); if (this.pv <= 0) { this.mort = true; c.eclats(this.p.clone().setY(this.p.y + 1.6), '#030405', 200); c.son('cri', this.p, 1, 0.6); this.rendre(); } }
+  frapper(n: number, dx: number, dz: number, force: number, c: Scene) { void force; this.sonne = 0.5; this.q.repousser(dx, dz); this.toucher(n * 1.4, c); }
+  amener() { /* trop grande pour ça */ }
+  cibles(): Cible[] { const o = this.q.oeil(); return [[o, 0.24, 2], [V(this.p.x, this.p.y + 1.5, this.p.z), 0.42, 1], [V(this.p.x, this.p.y + 0.7, this.p.z), 0.32, 0.8]]; }
+}
+
 const CREER: Record<NomMob, (x: number, z: number, k: Couloir) => Mob> = { veilleur: (x, z) => new Veilleur(x, z), sonneur: (x, z) => new Sonneur(x, z), couseuse: (x, z) => new Couseuse(x, z), vitrier: (x, z) => new Vitrier(x, z), echo: (x, z) => new Echo(x, z), ronde: (x, z) => new Ronde(x, z), appat: (_x, _z, k) => new Appat(k) };
 
 /** Tous les monstres du bestiaire présents à l'écran. */
 export class Bestiaire {
   groupe = new THREE.Group(); liste: Mob[] = []; source = V(); /** Celui que le joueur est en train de frapper. */ tenu: Mob | null = null;
   naitre(n: NomMob, x: number, z: number, k: Couloir) { if (n === 'appat') for (const m of this.liste) if (m instanceof Appat) m.mort = true; const m = CREER[n](x, z, k); this.liste.push(m); this.groupe.add(m.groupe); return m; }
-  vider() { for (const m of this.liste) this.groupe.remove(m.groupe); this.liste = []; this.tenu = null; }
+  /** Ajoute un monstre fabriqué ailleurs. */
+  ajouter<T extends Mob>(m: T) { this.liste.push(m); this.groupe.add(m.groupe); return m; }
+  vider() { for (const m of this.liste) { if (m instanceof CouCasse) m.rendre(); this.groupe.remove(m.groupe); } this.liste = []; this.tenu = null; }
   avancer(dt: number, c: Scene) { let d = 0; const p = V(); for (const m of this.liste) { if (m.mort) continue; if (m instanceof Appat) m.voir(c.yeux); if (m === this.tenu) { p.copy(m.p); m.avancer(dt * 0.1, c); m.p.x = p.x; m.p.z = p.z; continue; } const k = m.avancer(dt, c); if (k) { d += k; this.source.copy(m.p); } } for (const m of this.liste) if (m.mort) this.groupe.remove(m.groupe); this.liste = this.liste.filter((m) => !m.mort); return d; }
   viser(o: THREE.Vector3, d: THREE.Vector3, max: number) { let r: { mob: Mob; dist: number; k: number } | null = null; const v = V(); for (const m of this.liste) m.cibles().forEach(([p, R, k], i) => { v.subVectors(p, o); const l = v.dot(d); if (l < 0 || l > (r?.dist ?? max) || v.lengthSq() - l * l > R * R) return; r = { mob: m, dist: l, k }; m.touche = i; }); return r as { mob: Mob; dist: number; k: number } | null; }
   /** Le monstre à portée de poing le plus proche, devant le joueur. */

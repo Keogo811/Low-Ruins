@@ -45,9 +45,13 @@ The menu also has picture sharpness, an invincible mode for testing, and “Soft
 
 Nearly two kilometers of desert, from a battlefield to a mine shaft. The story is never explained: it is left in the scenery.
 
+## Arc II: The Shaft
+
+More than a kilometer underground. It follows Arc I, and the menu can take you straight there. Your little sister walks ahead with a torch, your second source of light. A mine where statues dig out other statues, mirror crystals, a gigantic cavern where a colossus plays without ever looking at you, and a darkness to survive while she counts to a hundred.
+
 ## Bestiary
 
-Seven monsters, ready but not used in Arc I. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
+Seven monsters. Arc II uses the Ringer, the Seamstress, the Glazier and the Echo; the others are still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
 
 | Monster | Rule |
 |---|---|
