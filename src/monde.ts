@@ -1,11 +1,15 @@
 // La plaine, les ruines et les statues.
 import * as THREE from 'three';
+import { tr } from './langue';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { sculpter, mailler, type NomPose } from './sculpture';
 import { BRUME } from './ciel';
 import { paliers, SORTIE } from './retro';
 import { dansOasis, dune, enSable } from './dunes';
+import { enMer, solMer } from './large';
+import { enRuines, solRuines } from './ruines';
+import { dansEtang, enMine, RIVE, solMine, M0 } from './galeries';
 import { geoCrane, geoCheveux, teteCauchemar, type Coiffure } from './perso';
 
 export function creerAlea(g: number) {
@@ -15,11 +19,11 @@ export function creerAlea(g: number) {
 const fenetre = (z: number, a: number, b: number, c: number, d: number) => { const m = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }; return m((a - z) / (a - b)) * m((z - d) / (c - d)); };
 /** Niveau de l'eau dans la mer de verre. */
 export const EAU = -0.02;
-export const dansEau = (z: number, x = 1e9) => (z < -134 && z > -238) || (enSable(z) && dansOasis(x, z));
+export const dansEau = (z: number, x = 1e9) => (z < -134 && z > -238) || (enSable(z) && dansOasis(x, z)) || (enMine(z) && (dansEtang(x, z) || M0 - z > RIVE));
 
 /** Relief : la plaine, puis un ravin, puis une mer sans fond apparent. */
 export function hauteur(x: number, z: number) {
-  if (enSable(z)) return dune(x, z);
+  if (enSable(z)) return dune(x, z); if (enMine(z)) return solMine(x, z); if (enMer(z)) return solMer(x, z); if (enRuines(z)) return solRuines(x, z);
   if (z > 400) return 0; // salle d'essai
   const ax = Math.abs(x), loin = Math.min(1, Math.max(0, (ax - 14) / 60)), mer = fenetre(z, -120, -134, -238, -250), ravin = fenetre(z, -12, -34, -96, -114);
   const pente = Math.min(1, Math.max(0, (ax - 15) / 24));
@@ -617,7 +621,7 @@ export class Monde {
   private foyers: THREE.PointLight[] = [];
   /** Enseignes encore allumées, lampadaires malades, fenêtres habitées par personne. */
   private lumieres() {
-    const ecrit = (mot: string, c: string) => { const k = document.createElement('canvas'), x = k.getContext('2d')!; k.width = 512; k.height = 96; x.font = '700 66px "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.letterSpacing = '9px'; x.strokeStyle = c; x.lineWidth = 9; x.globalAlpha = 0.3; x.strokeText(mot, 256, 50, 480); x.globalAlpha = 1; x.lineWidth = 3.4; x.strokeText(mot, 256, 50, 480); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const ecrit = (mot_: string, c: string) => { const mot = tr(mot_), k = document.createElement('canvas'), x = k.getContext('2d')!; k.width = 512; k.height = 96; x.font = '700 66px "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.letterSpacing = '9px'; x.strokeStyle = c; x.lineWidth = 9; x.globalAlpha = 0.3; x.strokeText(mot, 256, 50, 480); x.globalAlpha = 1; x.lineWidth = 3.4; x.strokeText(mot, 256, 50, 480); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; };
     const poser = (mots: string[], x: number, y: number, z: number, l: number, ry: number, rz: number, c = '#ff4a38') => {
       const m = new THREE.MeshBasicMaterial({ map: ecrit(mots[0], c), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, blending: THREE.AdditiveBlending }), o = new THREE.Mesh(new THREE.PlaneGeometry(l, l * 0.1875), m); o.position.set(x, y, z); o.rotation.set(0, ry, rz, 'YXZ'); this.groupe.add(o); this.neons.push({ m, p: o.position, mots: [m.map!, ...mots.slice(1).map((w) => ecrit(w, c))], base: 2.2, i: 0, vu: false });
     };

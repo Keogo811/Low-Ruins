@@ -9,6 +9,8 @@ import { axe, bord, BOUCHE, COLS, colU, D, OASIS, RANG_BOUCHE, RANGS, rangS, rel
 import { coque } from './costumes';
 import { batir, type Cassable, type Fouille, type Lumiere, type PlaqueSol, type Porte } from './lieux';
 import type { Perchoir } from './monde';
+import type { Toit } from './ombres';
+import type { Colosse } from './lointain';
 import { creerAlea, hauteur, type Monde, type Obstacle } from './monde';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -89,7 +91,9 @@ export class Ver {
 interface Lot { pres: THREE.InstancedMesh; loin: THREE.InstancedMesh; tous: THREE.Matrix4[] }
 interface Troncon { g: THREE.Group; s0: number; s1: number }
 /** Dalles de pierre : le ver n'y entend pas les pas. */
-export const DALLES: [number, number][] = [[1272, 2], [1287, -5], [1302, 3], [1318, -4], [1334, 5], [1350, -1], [1366, 4], [1382, -4], [1397, 1]];
+export const DALLES: [number, number][] = [[1272, 2], [1287, -5], [1302, 3], [1318, -4], [1334, 3]];
+/** Gestes des colosses : [bras gauche avant, écart, coude], [bras droit…], buste. */
+const GESTES = [[-0.2, 0.08, -0.3, -0.2, -0.08, -0.3, 0.1], [-1.9, 0.35, -0.5, -0.3, -0.1, -0.6, 0.35], [-2.5, 0.3, -1.4, -2.5, -0.3, -1.4, 0.3], [-1.3, 0.1, -0.15, -1.3, -0.1, -0.15, 0.62], [-0.6, 0.9, -1.2, -2.8, -0.35, -0.2, -0.05]];
 export const LIEUX = { c96: 662, stg: 1440, puits: BOUCHE };
 
 export class Desert {
@@ -101,7 +105,7 @@ export class Desert {
   /** Le soldat de pierre qui suit, puis tend son arme. */
   suiveur = new Personnage('heros'); /** Celui qui a tenu jusqu'au bout. */ dernier = new Personnage('heros'); mauser = new THREE.Group(); stg = new THREE.Group();
   vers = [new Ver(0.5), new Ver(0.5)]; /** Celui qu'on croise de près. */ monstre = new Ver(0.8);
-  portes: Porte[] = []; lumieres: Lumiere[] = []; cassables: Cassable[] = []; fouilles: Fouille[] = []; plaques: PlaqueSol[] = []; perchoirs: Perchoir[] = []; mimes: { s: number; u: number; ou: string }[] = []; manivelles: THREE.Vector3[] = []; fusibles: THREE.Vector3[] = []; dedansCases = new Set<string>();
+  portes: Porte[] = []; lumieres: Lumiere[] = []; cassables: Cassable[] = []; fouilles: Fouille[] = []; plaques: PlaqueSol[] = []; perchoirs: Perchoir[] = []; toits: Toit[] = []; /** Rochers de la gorge, qui attendent la crue. */ chutes: { s: number; o: THREE.Mesh; sol: THREE.Vector3; b: Obstacle; r: number; t: number }[] = []; colosses: { c: Colosse; p: THREE.Vector3; s: number; t: number; g: number }[] = []; mimes: { s: number; u: number; ou: string }[] = []; manivelles: THREE.Vector3[] = []; fusibles: THREE.Vector3[] = []; dedansCases = new Set<string>();
   demandes: { n: NomPose; s: number; u: number; ry: number; bas?: number; civil?: boolean; rx?: number; force?: boolean }[] = []; repere: Record<string, THREE.Vector3> = {}; anime: ((dt: number, t: number, j: THREE.Vector3) => void)[] = []; lampes: THREE.PointLight[] = [];
   /** La crue de l'oasis. */ flot!: { mesh: THREE.Mesh; poser: (front: number, haut: number) => void };
   bosse: THREE.Mesh; 
@@ -109,7 +113,7 @@ export class Desert {
   pyramides: { g: THREE.Object3D; y: number; v: number }[] = []; balance!: THREE.Group; drapeau!: THREE.Mesh;
   pas: { im: THREE.InstancedMesh; n: number }; piste: THREE.InstancedMesh; pisteS = 0; r: () => number;
 
-  constructor(private monde: Monde) {
+  constructor(public monde: Monde) {
     const al = creerAlea(77); this.r = al; this.sol(); batir(this); this.bataille(); this.collines(); this.renversees(); this.oasis(); this.mer(); this.dalles(); this.camp(); this.montagne(); this.soldats(); this.rochers(); this.ciel(); this.grains();
     // empreintes : celles du joueur, et celles d'une enfant qui marche devant
     const trace = (l: number, w: number, n: number, c: string) => { const s = new THREE.Shape(); s.absellipse(0, l * 0.22, w, l * 0.33, 0, 6.283, false, 0); const t = new THREE.Shape(); t.absellipse(0, -l * 0.36, w * 0.75, l * 0.16, 0, 6.283, false, 0); const g = mergeGeometries([new THREE.ShapeGeometry(s, 5), new THREE.ShapeGeometry(t, 4)]).rotateX(-Math.PI / 2), im = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), n); im.count = 0; im.frustumCulled = false; this.groupe.add(im); return im; };
@@ -264,14 +268,13 @@ export class Desert {
   dalles() {
     const g = this.section(1200, 1430), t = new Tas(); for (const [s, u] of DALLES) { const p = ici(s, u), w = this.entre(-0.4, 0.4); t.base = T(p.x, p.y, p.z, this.entre(-0.04, 0.04), w, this.entre(-0.05, 0.05)); t.b(5.4, 1.4, 4.2, '#8d8677', 0, -0.4, 0).b(4.6, 0.2, 3.4, '#7b7467', 0, 0.32, 0); for (let i = 0; i < 4; i++) t.b(0.9, 0.05, 0.5, '#57524a', -1.5 + i, 0.43, i % 2 ? 0.6 : -0.6); this.obstacles.push({ x: p.x, z: p.z, dx: 2.5, dz: 1.9, lacet: w, bas: p.y - 6, haut: p.y + 0.4 }); }
     // ce qu'il recrache : bottes de pierre, roues, ossements polis
-    for (let i = 0; i < 30; i++) { const p = ici(this.entre(1262, 1410), this.entre(-17, 17)); t.base = T(p.x, p.y, p.z, this.r(), this.r() * 6, this.r()); if (i % 3 === 0) t.a(tube([[0, 0, 0], [0.3, 0.9, 0], [0.1, 1.9, 0.3]], 0.14, 0.05, 7, 5), '#c9bfa8'); else if (i % 3 === 1) t.a(new THREE.TorusGeometry(0.42, 0.07, 5, 14), '#3c3630'); else t.b(0.5, 0.3, 0.8, '#5a5e45'); }
+    for (let i = 0; i < 30; i++) { const p = ici(this.entre(1262, 1348), this.entre(-17, 17)); t.base = T(p.x, p.y, p.z, this.r(), this.r() * 6, this.r()); if (i % 3 === 0) t.a(tube([[0, 0, 0], [0.3, 0.9, 0], [0.1, 1.9, 0.3]], 0.14, 0.05, 7, 5), '#c9bfa8'); else if (i % 3 === 1) t.a(new THREE.TorusGeometry(0.42, 0.07, 5, 14), '#3c3630'); else t.b(0.5, 0.3, 0.8, '#5a5e45'); }
     this.poser(t.fin(objet2), g);
   }
 
   // ---------------------------------------------------------------- 740–830 : le camp
   camp() {
     const g = this.section(1380, 1600), t = new Tas(), c = ici(LIEUX.stg, 0);
-    for (let i = 0; i < 9; i++) { if (i === 4) continue; const w = i * 0.62 + 0.75, p = ici(LIEUX.stg + Math.cos(w) * 8.2, Math.sin(w) * 8.2); this.sacs(t, p.x, p.y - 0.05, p.z, w + Math.PI, 7, 4); this.boite(p, 1.9, 0.28, w + Math.PI, 0.85); }
     { const p = ici(LIEUX.stg + 5, -4.4); t.base = T(p.x, p.y, p.z, 0, 0.6); const q = (l: number[], k: string) => { const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(l, 3)); t.a(h, k); }; for (const s of [-1, 1]) q([0, 2.2, -2, s * 1.7, 0, -2, s * 1.7, 0, 2, 0, 2.2, -2, s * 1.7, 0, 2, 0, 2.0, 2], s > 0 ? '#6e6b50' : '#605d46'); q([0, 2.2, -2, -1.7, 0, -2, 1.7, 0, -2], '#55523e'); t.r(0.04, 0.04, 2.3, '#4a3c2e', 0, 1.1, 2); this.boite(p, 1.4, 1.8, 0.6, 1.7); }
     for (const [s, u, r, k] of [[1.6, 2.6, 0.4, 1], [2.4, 3.4, 1.2, 0], [-3, -3.6, 0.2, 0], [0, 0.1, 0.05, 0]]) { const p = ici(LIEUX.stg + s, u); this.caisse(t, p.x, p.y - 0.03, p.z, r, 1.05, !!k); this.boite(p, 0.52, 0.28, r, 0.44); }
     { const p = ici(LIEUX.stg - 0.2, 1.0); t.base = T(p.x, p.y, p.z); t.b(0.22, 0.03, 0.22, '#2b2a28', 0, 0.02, 0).b(0.22, 0.03, 0.22, '#2b2a28', 0, 0.36, 0); for (const [x, z] of [[-0.09, -0.09], [0.09, -0.09], [-0.09, 0.09], [0.09, 0.09]]) t.r(0.008, 0.008, 0.34, '#2b2a28', x, 0.19, z); const f = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6).scale(1, 1.7, 1), new THREE.MeshBasicMaterial({ color: '#ffc169', fog: false })); f.position.set(p.x, p.y + 0.16, p.z); g.add(f); this.lumieres.push({ p: p.clone().add(V(0, 0.5, 0)), c: '#ffa552', i: 15, r: 16, on: true }); }
@@ -324,6 +327,8 @@ mettre('accable', 6.2, -1.9, 0.6); mettre('implorant', 14, 3.2, O); mettre('fuya
     const p = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: this.uT, uJ: this.uJ, uK: this.uGrain, uC: this.uCol }, vertexShader: 'uniform float uT,uK; uniform vec3 uJ; varying float vA; void main(){ float v=6.+uK*22.; vec3 q=position*vec3(44.,15.,44.); q.x+=uT*v*(.7+.6*position.y); q.z+=uT*2.*position.x+sin(uT*1.7+position.x*40.)*.8; q.y+=sin(uT*2.3+position.z*50.)*.7; vec3 p=mod(q-uJ-vec3(22.,0.,22.),vec3(44.,15.,44.))+uJ-vec3(22.,1.8,22.); p.y=uJ.y-1.8+mod(q.y,15.)*mix(.25,1.,uK); vec4 m=modelViewMatrix*vec4(p,1.); vA=step(position.y*.999,uK*1.1+.08)*smoothstep(24.,8.,-m.z); gl_Position=projectionMatrix*m; gl_PointSize=clamp((14.+90.*uK)/-m.z,1.,3.+15.*uK); }', fragmentShader: `varying float vA; uniform vec3 uC; uniform float uK; void main(){ if(vA<.02||abs(gl_PointCoord.y-.5)>mix(.5,.09,smoothstep(.2,.8,uK))) discard; gl_FragColor=vec4(uC,vA*.6);\n#include <colorspace_fragment>\n}` })); p.frustumCulled = false; this.groupe.add(p);
   }
 
+  /** Un colosse change de geste ; un rocher touche le sol. */
+  surColosse: (p: THREE.Vector3) => void = () => {}; surChute: (p: THREE.Vector3, r: number) => void = () => {};
   // ---------------------------------------------------------------- vie
   /** Une empreinte de botte sous le joueur. */
   marquer(x: number, z: number, lacet: number) { const im = this.pas.im, i = this.pas.n++ % 90, c = this.pas.n % 2 ? 0.13 : -0.13; const X = x + Math.cos(lacet) * c, Z = z - Math.sin(lacet) * c; im.setMatrixAt(i, T(X, hauteur(X, Z) + 0.012, Z, 0, lacet)); im.count = Math.min(90, this.pas.n); im.instanceMatrix.needsUpdate = true; }
@@ -342,6 +347,8 @@ mettre('accable', 6.2, -1.9, 0.6); mettre('implorant', 14, 3.2, O); mettre('fuya
     this.balance.rotation.set(Math.sin(t * 1.3) * 0.12, 0, Math.sin(t * 1.7) * 0.2); const f = 0.82 + 0.12 * Math.sin(t * 13) + 0.1 * Math.sin(t * 7.3); void f; // quatre lampes pour toutes les flammes : on éclaire les plus proches
     { const l = this.lumieres.filter((q) => q.on).sort((a, b) => a.p.distanceToSquared(j) - b.p.distanceToSquared(j)); this.lampes.forEach((o, i) => { const q = l[i]; if (!q || q.p.distanceTo(j) > 60) { o.intensity = 0; return; } const h = q.p.x * 3.1 + q.p.z; o.position.copy(q.p); o.color.set(q.c); o.distance = q.r; o.intensity = q.i * (q.casse ? (Math.sin(t * 31 + h) + Math.sin(t * 7.7 + h) > 0.2 ? 1 : 0.08) : 0.82 + 0.12 * Math.sin(t * 13 + h) + 0.1 * Math.sin(t * 7.3 + h)); }); }
     for (const a of this.anime) a(dt, t, j);
+    for (const q of this.colosses) { const vu = Math.abs(q.s - s) < 330; q.c.groupe.visible = vu; if (!vu) continue; q.t -= dt; if (q.t < 0) { q.t = 13 + this.r() * 12; q.g = (q.g + 1 + Math.floor(this.r() * (GESTES.length - 1))) % GESTES.length; this.surColosse(q.p); } q.c.poser(dt, GESTES[q.g], j); }
+    for (const c of this.chutes) if (c.t >= 0 && c.t < 1.7) { c.t += dt; const k = Math.max(0, c.t - 0.75); c.o.visible = c.t > 0.3; const y = c.sol.y + 15 - 0.5 * 34 * k * k; c.o.position.set(c.sol.x, Math.max(c.sol.y + c.r * 0.45, y), c.sol.z); c.o.rotation.set(c.t * 2.2, c.s, c.t * 1.7); if (y <= c.sol.y + c.r * 0.45) { c.t = 2; c.b.bas = c.sol.y - 5; this.surChute(c.sol, c.r); } }
     for (const v of [...this.vers, this.monstre]) v.avancer(dt, t);
   }
 }

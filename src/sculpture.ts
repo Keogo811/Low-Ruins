@@ -209,3 +209,12 @@ export function sculpterMain(bras = true) {
   };
   return mailler(d, [-0.06, -0.2, -0.07], [0.09, 0.05, 0.36], 0.0085);
 }
+
+/** Fond ensemble les sommets trop proches : le même modèle, en bien plus léger. `pas` : finesse, en mètres. */
+export function alleger(g: THREE.BufferGeometry, pas: number) {
+  const noms = Object.keys(g.attributes), P = g.attributes.position, I = g.index, n = I ? I.count : P.count, cle = new Map<number, number>(), rep = new Int32Array(P.count), K = 1 / pas;
+  for (let i = 0; i < P.count; i++) { const k = (Math.round(P.getX(i) * K) + 4096) * 67108864 + (Math.round(P.getY(i) * K) + 4096) * 8192 + Math.round(P.getZ(i) * K) + 4096, r = cle.get(k); if (r === undefined) { cle.set(k, i); rep[i] = i; } else rep[i] = r; }
+  const l: number[] = []; for (let i = 0; i + 2 < n; i += 3) { const a = rep[I ? I.getX(i) : i], b = rep[I ? I.getX(i + 1) : i + 1], c = rep[I ? I.getX(i + 2) : i + 2]; if (a !== b && b !== c && a !== c) l.push(a, b, c); }
+  const o = new THREE.BufferGeometry(); for (const m of noms) { const A = g.attributes[m], t = A.itemSize, v = new Float32Array(l.length * t); l.forEach((i, k) => { for (let j = 0; j < t; j++) v[k * t + j] = A.getComponent(i, j); }); o.setAttribute(m, new THREE.BufferAttribute(v, t)); }
+  if (o.attributes.normal && l.length) o.computeVertexNormals(); return o;
+}

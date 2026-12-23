@@ -1,0 +1,83 @@
+// Les géants au sourire fixe : ceux qui marchent derrière la ville, et celui qui vient te chercher.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Boucle, Cite, Tir } from './cite';
+import { Colosse, ENJAMBEE, marbre } from './lointain';
+import { teteCauchemar } from './perso';
+import { matiere } from './retro';
+import { CORPS, N0, solRuines } from './ruines';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lisse = THREE.MathUtils.smoothstep, angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), BAS = V(0, -1, 0);
+let tetes: THREE.BufferGeometry[] | undefined;
+/** Le crâne au sourire, soudé en trois pièces : peau, trous, dents. */
+function sourire() { if (tetes) return tetes; const m = ['a', 'b', 'c'].map((n) => { const k = new THREE.MeshBasicMaterial(); k.name = n; return k; }), g = teteCauchemar(m[0], m[1], m[2]); g.updateMatrixWorld(true); const l: THREE.BufferGeometry[][] = [[], [], []]; g.traverse((o) => { const q = o as THREE.Mesh; if (!q.isMesh) return; const h = (q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone()).applyMatrix4(q.matrixWorld); for (const k of Object.keys(h.attributes)) if (k !== 'position') h.deleteAttribute(k); l[m.indexOf(q.material as THREE.MeshBasicMaterial)].push(h); }); return tetes = l.map((q) => { const h = mergeGeometries(q).scale(74, 74, 74); h.computeVertexNormals(); return h; }); }
+
+/** Une statue qui marche, avec la tête de ceux de l'ancienne ville. */
+export class Souriant extends Colosse {
+  face = new THREE.Group();
+  private boules: THREE.Mesh[] = [];
+  constructor(mat: THREE.Material, loin = 0.5) { super(mat); const B = new THREE.IcosahedronGeometry(1, 2); for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(B, mat); o.frustumCulled = false; this.groupe.add(o); this.boules.push(o); } this.tete.children[0].visible = false; const n = new THREE.MeshBasicMaterial({ color: '#050305', fog: loin > 0.7 }), d = matiere('#e8dfc8', { emissive: '#4a3c30', side: THREE.DoubleSide }); if (loin < 0.7) d.fog = false; sourire().forEach((g, i) => { const o = new THREE.Mesh(g, [mat, n, d][i]); o.frustumCulled = false; this.face.add(o); }); this.face.position.set(0, 4.5, 0); this.tete.add(this.face); }
+  /** Hanche, genou, cheville : des boules de pierre ferment les articulations. */
+  protected jambe(k: number, h: THREE.Vector3, p: THREE.Vector3, L = 25.2) { super.jambe(k, h, p, L); if (!this.boules) return; const c = p.clone().setY(p.y + 3), d = h.distanceTo(c), m = h.clone().add(c).multiplyScalar(0.5); m.x += Math.sqrt(Math.max(0, L * L - (d * d) / 4)) * 0.9; [h, m, c].forEach((q, i) => { const o = this.boules[k * 3 + i]; o.position.copy(q); o.scale.setScalar([6.2, 4.7, 2.7][i]); }); }
+  /** Oriente la marche vers (dx, dz). */
+  vers(dx: number, dz: number, dt = 1e3, vite = 0.5) { const a = Math.atan2(-dz, dx), k = 1 - Math.exp(-dt * vite); this.groupe.rotation.y += angle(a - this.groupe.rotation.y) * k; return Math.abs(angle(a - this.groupe.rotation.y)); }
+}
+
+/** Un géant à l'horizon : il va, puis le temps le ramène. */
+export interface Passage { s0: number; s1: number; a: [number, number]; b: [number, number]; e: number; v: number; k?: number }
+export class Horizon {
+  l: { g: Souriant; q: Passage; k: number; sens: number; pause: number }[] = []; groupe = new THREE.Group(); surPas: (p: THREE.Vector3, e: number) => void = () => {};
+  constructor(passages: Passage[]) { const m = marbre(0.42); for (const q of passages) { const g = new Souriant(m, 0.42); g.groupe.scale.setScalar(q.e); g.groupe.visible = false; g.surPas = (x, z) => this.surPas(V(x, 0, z), q.e); this.groupe.add(g.groupe); this.l.push({ g, q, k: q.k ?? 0, sens: 1, pause: 0 }); } }
+  avancer(dt: number, s: number, yeux: THREE.Vector3) {
+    for (const o of this.l) { const { q, g } = o, on = s > q.s0 && s < q.s1; g.groupe.visible = on; if (!on) continue; const dx = q.b[0] - q.a[0], dn = q.b[1] - q.a[1], L = Math.hypot(dx, dn); if (o.pause > 0) { o.pause -= dt; g.marcher(dt, 0, 1, yeux); } else { const v = q.v * o.sens; o.k += (dt * v * ENJAMBEE * q.e) / L; g.marcher(dt, v, 0, yeux); if (o.k > 1 || o.k < 0) { o.k = Math.min(1, Math.max(0, o.k)); o.sens *= -1; o.pause = 5; } } g.vers(dx, -dn); g.groupe.position.set(q.a[0] + dx * o.k, -2, N0 - q.a[1] - dn * o.k); }
+  }
+}
+
+// ------------------------------------------------------------------ celui du bout
+export type EtatGeant = 'dort' | 'arrive' | 'marche' | 'pied' | 'main' | 'balaie' | 'lance' | 'broie' | 'rit' | 'touche' | 'phase' | 'meurt' | 'mort';
+export interface EvGeant { pas(p: THREE.Vector3): void; menace(p: THREE.Vector3, r: number, d: number): void; choc(p: THREE.Vector3, r: number, d: number): void; broyer(q: Tir): void; casser(b: Cite['blocs'][number]): void; rire(p: THREE.Vector3): void; gronde(p: THREE.Vector3): void; jet(p: THREE.Vector3, v: THREE.Vector3): void }
+export class Geant extends Souriant {
+  static E = 0.72; p = V(); etat: EtatGeant = 'dort'; t = 0; pv = 14; max = 14; private repos = 3; private cible = V(); private fait = false; private bras = 0; private vise: Tir | null = null; private h = 47; private pench = 0; private choc = V(); ev!: EvGeant; phase_ = 1; private mainP = [V(), V()]; private dernier = ''; private tangue = 0; private sang = 0;
+  constructor(private cite: Cite) { super(marbre(0.85), 0.9); this.groupe.scale.setScalar(Geant.E); this.groupe.visible = false; this.surPas = (x, z) => this.ev.pas(V(x, 0, z)); this.groupe.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; }); }
+  placer(x: number, n: number, dx: number, dn: number) { this.p.set(x, 0, N0 - n); this.groupe.position.copy(this.p); this.groupe.rotation.set(0, 0, 0); this.vers(dx, -dn); this.groupe.visible = true; this.h = 47; this.pench = 0; this.epaules.forEach((e) => e.visible = true); this.marcher(0.01, 0); this.tete.rotation.set(0, 0, 0); }
+  passer(e: EtatGeant) { this.etat = e; this.t = 0; this.fait = false; }
+  /** Où l'obus peut le trouver : centre, rayon, dégâts. */
+  zones(): [THREE.Vector3, number, number][] { const E = Geant.E, w = (o: THREE.Object3D, x: number, y: number, z: number) => o.localToWorld(V(x, y, z)); this.groupe.updateMatrixWorld(true); return [[w(this.tete, 0, 5, 0), 11 * E, 2], [w(this.corps, 0, 22, 0), 14 * E, 1], [w(this.corps, 0, 4, 0), 12.5 * E, 1], [w(this.corps, 0, -14, 0), 11 * E, 1], [this.os[1].getWorldPosition(V()).add(V(0, -9 * E, 0)), 6.5 * E, 1], [this.os[4].getWorldPosition(V()).add(V(0, -9 * E, 0)), 6.5 * E, 1]]; }
+  phaseDe(pv: number) { return pv <= this.max * 0.36 ? 3 : pv <= this.max * 0.7 ? 2 : 1; }
+  /** Encaisse un obus. */
+  encaisser(n: number, d: THREE.Vector3) { if (this.etat === 'meurt' || this.etat === 'mort' || this.etat === 'dort' || this.etat === 'arrive') return false; this.pv -= n; this.choc.copy(d).setY(0).normalize(); this.tangue = 1; if (this.pv <= 0) this.passer('meurt'); else { const ph = this.phaseDe(this.pv); if (ph > this.phase_) { this.phase_ = ph; this.passer('phase'); } else this.passer('touche'); } return true; }
+  /** Les balles ne le blessent pas, mais il n'aime pas qu'on vise ses yeux. */
+  aveugler() { this.sang++; if (this.sang > 16 && this.etat === 'marche') { this.sang = 0; this.passer('touche'); this.t = 0.8; } }
+  /** Pose une main à un endroit du monde. */
+  private tendre(i: number, but: THREE.Vector3, k: number) { const e = this.epaules[i], c = this.coudes[i], b = this.corps.worldToLocal(but.clone()).sub(e.position), L1 = 21.5, L2 = 27, d = Math.min(L1 + L2 - 0.4, Math.max(12, b.length())), u = b.normalize(), cote = i ? 1 : -1, w = V(cote * 0.8, 0.3, -0.5), plan = w.addScaledVector(u, -w.dot(u)).normalize(), x = (d * d + L1 * L1 - L2 * L2) / (2 * d), y = Math.sqrt(Math.max(0, L1 * L1 - x * x)), m = u.clone().multiplyScalar(x).addScaledVector(plan, y), Q = new THREE.Quaternion().setFromUnitVectors(BAS, m.clone().normalize()), r = u.clone().multiplyScalar(d).sub(m).normalize().applyQuaternion(Q.clone().invert()), R = new THREE.Quaternion().setFromUnitVectors(BAS, r); e.quaternion.slerp(Q, k); c.quaternion.slerp(R, k); }
+  /** Se plie vers le sol sans bouger les pieds. */
+  private plier(h: number, pench: number, dt: number, v = 3) { const k = 1 - Math.exp(-dt * v); this.h += (h - this.h) * k; this.pench += (pench - this.pench) * k; this.corps.position.y = this.h; this.corps.rotation.set(this.pench, Math.PI / 2, 0, 'YXZ'); for (const i of [0, 1]) { this.pose[i].y *= 1 - k; this.jambe(i, V(0, this.h, i ? 5.1 : -5.1), this.pose[i]); } }
+  avancer(dt: number, j: THREE.Vector3, yeux: THREE.Vector3, abord: Tir | null) {
+    if (this.etat === 'dort' || this.etat === 'mort') return; this.t += dt; this.repos -= dt; this.tangue *= Math.exp(-dt * 1.6); this.sang = Math.max(0, this.sang - dt * 1.5); const E = Geant.E, dx = j.x - this.p.x, dz = j.z - this.p.z, d = Math.hypot(dx, dz), vite = 1 + (this.phase_ - 1) * 0.22; this.groupe.position.copy(this.p); const pas = (v: number, x: number, z: number, tourne = 0.8) => { const a = this.vers(x, z, dt, tourne), q = v * Math.max(0.15, 1 - a * 0.8); this.marcher(dt, q, 0, yeux); this.h = this.corps.position.y; this.pench = 0.04; const c = this.groupe.rotation.y; this.p.x += Math.cos(c) * q * ENJAMBEE * E * dt; this.p.z -= Math.sin(c) * q * ENJAMBEE * E * dt; this.p.x = Math.min(236, Math.max(74, this.p.x)); this.p.z = Math.min(N0 - 1690, Math.max(N0 - 1874, this.p.z)); for (const b of this.cite.blocs) if (b.pv > 0 && Math.hypot(b.o.x - this.p.x, b.o.z - this.p.z) < 9) this.ev.casser(b); };
+    const libre = (q: number) => { this.passer('marche'); this.repos = q / vite; };
+    switch (this.etat) {
+      case 'arrive': pas(0.42, dx, dz, 1); break;
+      case 'marche': {
+        this.epaules.forEach((e) => { e.quaternion.slerp(new THREE.Quaternion(), Math.min(1, dt * 3)); }); const q = this.vise && this.vise.casse <= 0 ? this.vise : null; const X = q ? q.p.x - this.p.x : dx, Z = q ? q.p.z - this.p.z : dz, D = Math.hypot(X, Z); if (D > 17) pas(0.4 * vite, X, Z); else pas(0.12, X, Z, 1.4);
+        if (q && D < 27) { this.cible.copy(q.p); this.ev.menace(this.cible, 8, 1.5 / vite); this.passer('broie'); break; }
+        if (this.repos < 0) { const l = d < 14 ? ['pied', 'pied', 'main'] : d < 31 ? ['main', 'main', 'balaie', ...(this.phase_ > 1 ? ['rit'] : [])] : d < 90 ? ['lance', ...(this.phase_ > 1 ? ['lance', 'rit'] : []), ''] : ['']; const n = l[Math.floor(Math.random() * l.length)]; if (!n || (n === this.dernier && Math.random() < 0.6)) { this.repos = 0.8; break; } this.dernier = n; this.bras = this.epaules[1].visible && Math.random() < 0.5 ? 1 : 0; this.cible.copy(j).setY(solRuines(j.x, j.z)); this.passer(n as EtatGeant); if (n === 'pied') this.ev.menace(this.cible, 7.5, 1.35 / vite); if (n === 'main') this.ev.menace(this.cible, 7, 1.5 / vite); if (n === 'balaie') this.ev.menace(this.cible, 11, 1.7 / vite); if (n === 'rit') this.ev.rire(this.tete.getWorldPosition(V())); } break; }
+      case 'pied': { const D = 1.35 / vite, k = this.t; this.vers(this.cible.x - this.p.x, this.cible.z - this.p.z, dt, 2); this.plier(45, 0.1, dt); const b = this.groupe.worldToLocal(this.cible.clone()), h = k < D * 0.75 ? lisse(k, 0, D * 0.6) * 30 : 30 * (1 - lisse(k, D * 0.75, D)); this.pose[1].set(THREE.MathUtils.lerp(this.pose[1].x, Math.min(22, b.x), 0.12), h, THREE.MathUtils.lerp(this.pose[1].z, Math.max(-14, Math.min(14, b.z)), 0.12)); this.jambe(1, V(0, this.h, 5.1), this.pose[1]); if (!this.fait && k > D) { this.fait = true; this.ev.choc(this.cible, 7.5, 4); } if (k > D + 1.1) libre(1.6); break; }
+      case 'main': case 'broie': { const D = 1.5 / vite, k = this.t, i = this.bras; this.vers(this.cible.x - this.p.x, this.cible.z - this.p.z, dt, 2.2); this.plier(k < D * 0.55 ? 40 : 21, k < D * 0.55 ? -0.1 : 0.86, dt, k < D * 0.55 ? 3 : 7); this.corps.updateWorldMatrix(true, false); const haut = this.p.clone().lerp(this.cible, 0.35).setY(74 * E * 1.2); this.mainP[i].lerp(k < D * 0.6 ? haut : this.cible, Math.min(1, dt * (k < D * 0.6 ? 4 : 14))); this.tendre(i, this.mainP[i], Math.min(1, dt * 9)); if (!this.fait && k > D) { this.fait = true; this.ev.choc(this.cible, 7.2, 4); if (this.etat === 'broie' && this.vise) { this.ev.broyer(this.vise); this.vise = null; } } if (k > D + 1.7) libre(1.5); this.suivre(dt, yeux); break; }
+      case 'balaie': { const D = 1.7 / vite, k = this.t, i = this.bras; this.plier(22, 0.82, dt, 4); this.corps.updateWorldMatrix(true, false); const c = Math.atan2(this.cible.x - this.p.x, this.cible.z - this.p.z) + (i ? 1 : -1) * (1.1 - 2.2 * lisse(k, D, D + 0.7)), R = 27, q = V(this.p.x + Math.sin(c) * R, 2, this.p.z + Math.cos(c) * R); this.mainP[i].lerp(q, Math.min(1, dt * (k < D ? 4 : 14))); this.tendre(i, this.mainP[i], Math.min(1, dt * 10)); if (k > D && k < D + 0.75) this.ev.choc(this.mainP[i].clone().setY(0), 5, 3); if (k > D + 1.6) libre(1.4); break; }
+      case 'lance': { const D = 1.6 / vite, k = this.t, i = this.bras; this.vers(dx, dz, dt, 1.6); this.plier(k < 0.8 ? 26 : 45, k < 0.8 ? 0.8 : k < D ? -0.22 : 0.3, dt, 5); this.corps.updateWorldMatrix(true, false); const c = this.groupe.rotation.y, f = V(Math.cos(c), 0, -Math.sin(c)), sol = this.p.clone().addScaledVector(f, 14).setY(2), haut = this.p.clone().addScaledVector(f, -8).setY(88 * E), av = this.p.clone().addScaledVector(f, 24).setY(60 * E); this.mainP[i].lerp(k < 0.8 ? sol : k < D ? haut : av, Math.min(1, dt * (k < D ? 6 : 16))); this.tendre(i, this.mainP[i], Math.min(1, dt * 9)); if (!this.fait && k > D + 0.12) { this.fait = true; const b = this.mainP[i].clone(); for (let n = 0; n < this.phase_ + 1; n++) { const but = V(j.x + (n ? (Math.random() - 0.5) * 22 : 0), 0, j.z + (n ? (Math.random() - 0.5) * 22 : 0)), T = 1.7; this.ev.menace(but, 4.6, T); this.ev.jet(b, V((but.x - b.x) / T, (but.y - b.y) / T + 0.5 * 22 * T, (but.z - b.z) / T)); } } if (k > D + 1.2) libre(2); break; }
+      case 'rit': { this.plier(34, 0.42, dt, 2); this.tete.rotation.z = 0.12 * Math.sin(this.t * 17); this.suivre(dt * 4, yeux); if (this.t > 3) { this.tete.rotation.z = 0; libre(1.2); } break; }
+      case 'touche': { this.plier(43, -0.3 * this.tangue, dt, 5); this.corps.rotation.z = 0.14 * this.tangue * Math.sin(this.t * 6); if (this.t > 2.1) { this.corps.rotation.z = 0; this.vise = abord ?? this.vise; libre(0.8); } break; }
+      case 'phase': { const k = this.t; this.plier(k < 3 ? 27 : 45, k < 3 ? 0.62 : -0.25, dt, 2.4); this.corps.updateWorldMatrix(true, false); if (this.phase_ === 2) { const h = this.tete.getWorldPosition(V()); this.tendre(0, h.clone().add(V(-7, 2, 0)), Math.min(1, dt * 4)); this.tendre(1, h.clone().add(V(7, 2, 0)), Math.min(1, dt * 4)); } if (!this.fait && k > 1.6) { this.fait = true; if (this.phase_ === 3) this.epaules[1].visible = false; this.ev.gronde((this.phase_ === 3 ? this.epaules[1] : this.tete).getWorldPosition(V())); } if (k > 4.6) { this.vise = null; libre(1); } break; }
+      case 'meurt': break; // la suite est une scène
+    }
+    this.groupe.position.copy(this.p); if (this.tangue > 0.02) this.groupe.position.addScaledVector(this.choc, this.tangue * 1.6);
+  }
+  /** La chute : il tombe à genoux, puis de tout son long, vers toi. `k` de 0 à 1. */
+  tomber(k: number, dt: number) { const g = lisse(k, 0, 0.34), c = lisse(k, 0.45, 0.86) ** 2; this.groupe.rotation.set(0, -Math.PI / 2, 0, 'YZX'); this.groupe.position.copy(this.p); this.plier(47 - 17 * g, 0.12 + 0.2 * g - 0.4 * c, dt, 6); this.groupe.rotation.z = -c * 1.53; this.groupe.position.y = c * 3.4; for (const i of [0, 1]) { this.epaules[i].rotation.set(-0.3 - 2.55 * c * (i ? 0.3 : 1), 0, (i ? 1 : -1) * (0.1 + 0.25 * c)); this.coudes[i].rotation.set(-0.3 * (1 - c), 0, 0); } this.tete.rotation.set(-0.5 * c, 0.5 * c, 0); }
+  /** Couché : ses os deviennent la pente qu'on gravit. */
+  gisant() {
+    this.passer('mort'); this.tomber(1, 10); this.groupe.updateMatrixWorld(true); const E = Geant.E, os: typeof CORPS.os = [], w = (o: THREE.Object3D, x: number, y: number, z: number): [number, number, number] => { const p = o.localToWorld(V(x, y, z)); return [p.x, N0 - p.z, p.y]; }, a = (A: [number, number, number], B: [number, number, number], r: number, R: number) => os.push({ a: A, b: B, r: r * E, R: R * E });
+    a(w(this.coudes[0], 0, -27, 0), w(this.coudes[0], 0, 0, 0), 2, 3.2); a(w(this.coudes[0], 0, 0, 0), w(this.epaules[0], 0, 0, 0), 3.2, 4.4); a(w(this.corps, -14, 27, 0), w(this.corps, 14, 27, 0), 4.6, 4.6); a(w(this.corps, 0, 26, 0), w(this.corps, 0, 6, 0), 8.6, 6.8); a(w(this.corps, 0, 6, 0), w(this.corps, 0, -12, 0), 7.6, 9); a(w(this.tete, 0, -4, 0), w(this.tete, 0, 5, 0), 4, 7.2); CORPS.os = os; CORPS.on = true; return os;
+  }
+}
+export type { Boucle };
