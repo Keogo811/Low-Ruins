@@ -45,7 +45,7 @@ import { axe, bord, contenir, OASIS } from './dunes';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Une erreur doit toujours se voir. */
-function erreur(m: string) { const e = $('erreur'); e.hidden = false; e.textContent = tr('Le jeu a rencontré une erreur :') + ' ' + m; console.error(m); }
+function erreur(m: string) { const e = $('erreur'); e.hidden = false; e.textContent = /WebGL/.test(m) ? tr('Ton navigateur n’a pas accès à la carte graphique. Active l’accélération matérielle dans ses réglages, ou essaie Chrome, Edge ou Firefox.') : tr('Le jeu a rencontré une erreur :') + ' ' + m; console.error(m); }
 addEventListener('error', (e) => erreur(e.message));
 addEventListener('unhandledrejection', (e) => erreur(String(e.reason)));
 
