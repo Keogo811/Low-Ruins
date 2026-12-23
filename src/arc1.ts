@@ -8,6 +8,7 @@ import { avance, DALLES, ici as lieu, LIEUX, type Desert } from './desert';
 import { axe, bord, BOUCHE, LIEU, OASIS, Z0 } from './dunes';
 import type { Brasiers, Foyer } from './feu';
 import type { Joueur } from './joueur';
+import type { Airs } from './musique';
 import type { Lumiere } from './lieux';
 import { hauteur } from './monde';
 import type { Objet, Poste } from './objets';
@@ -70,7 +71,7 @@ export class Arc1 {
     voir('balancoire', R.balancoire, 'Arrêter la balançoire', () => { r.son.silence(5); r.plusTard(1.6, () => r.ici(r.joueur.p.clone().addScaledVector(r.regard, -2.5).add(V(0, 1, 0)), 20, () => r.son.enfant('rire', 1.2))); }, 3);
     voir('puitsV', R.puitsVillage, 'Jeter une pierre', () => { r.son.silence(8); r.plusTard(3.2, () => r.dire('Rien. Pas de fond.', 2.6)); r.plusTard(6.8, () => { const p = r.joueur.p.clone().addScaledVector(r.regard, 1.2); r.son.impact(); r.son.pierre(1.4); r.sursaut(0.2); this.gerbe(p, 30, 0.1, 1.8, 0.5); r.dire('Elle est revenue.', 3.5); }); }, 3);
     this.objets.push({ p: R.cabine, portee: 2.6, texte: () => 'Décrocher', actif: () => this.actif && this.sonne > 0 && !this.lus.has('cabine'), faire: () => { this.lus.add('cabine'); r.son.mecanique('sec'); r.son.silence(9); r.plusTard(1.6, () => { r.son.chuchoter(1.4); r.dire('« Tu as mis longtemps. »', 3.6); }); r.plusTard(6, () => { r.son.chuchoter(1.1); r.dire('« Ce n’est pas moi, sur la dune. »', 4.5); }); r.plusTard(10.8, () => { r.son.parasite(0.4); r.peur.choc(0.15); }); } });
-    this.objets.push({ p: R.gramophone, portee: 2.2, texte: () => 'Remonter le gramophone', actif: () => this.actif && this.musique <= 0, faire: () => { this.musique = 24; r.son.mecanique('visse'); r.dire('Elles viendront écouter.', 3.5); } });
+    this.objets.push({ p: R.gramophone, portee: 2.2, texte: () => 'Remonter le gramophone', actif: () => this.actif && this.musique <= 0, faire: () => { this.musique = 34; r.son.mecanique('visse'); r.dire('Elles viendront écouter.', 3.5); } });
     // l'éclat de ciel
     { const s = new THREE.Shape([[-0.26, -0.3], [0.2, -0.34], [0.3, 0.12], [0.06, 0.52], [-0.2, 0.3]].map(([x, y]) => new THREE.Vector2(x, y))); this.eclat = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: '#cfe2ff', fog: false })); this.eclat.visible = false; d.groupe.add(this.eclat); }
     this.objets.push({ p: this.pEclat, portee: 2.6, texte: () => 'Ramasser l’éclat de ciel', actif: () => this.actif && !r.joueur.aMiroir && this.eclatT > 2.6, faire: () => this.prendreEclat() });
@@ -256,6 +257,13 @@ export class Arc1 {
     if (this.passe('puits')) { r.calmer(); r.changer('fin'); r.soeur.groupe.visible = false; r.cine.jouer(this.entree(), () => r.fin()); }
   }
   /** Frissons possibles, selon l'endroit : jamais pendant l'oasis, la crue, le ver ou la fin. */
+  /** La musique que réclame l'endroit. Presque partout : aucune. */
+  airs(): Airs {
+    const s = this.s, a: Airs = {}, d = this.r.desert.repere.gramophone.distanceTo(this.r.joueur.p);
+    if (this.musique > 0) a.bal = 0.85 * Math.max(0, 1 - d / 48); // le vieux disque : on l'entend de loin
+    if (this.siege > 6 && this.siege < 72) a.tenir = 0.85; else if (this.crue < 0 && s > 868 && s < 936) a.main = 0.8; else if (entre(s, [287, 432]) || s > 1822) a.sables = 0.8;
+    return a;
+  }
   frayeurs() {
     const s = this.s; if (s < 40 || (s > 868 && s < 1204) || (s > 1250 && s < 1356) || s > 1764 || this.siege >= 0 && this.siege < 74) return []; const noir = entre(s, LIEU.blockhaus), l = ['pas', 'pierre', 'vide'], su = (n: string) => this.connus.includes(n); if (s > 108) l.push('halete', 'course', 'appel'); if (this.clos) l.push('claque', 'verre', 'lampe', 'mur'); else l.push('silhouette'); for (const n of ['homme', 'sirene', 'tambour', 'nourrisson']) if (su(n)) l.push(n); if (s > 300) l.push('rire', 'suiveuse'); if (s > 480) l.push('diversion', 'dents', 'foule'); if (s > 640) l.push('apparition', 'guet', 'tapie', 'perchee', 'emmuree'); if (noir) l.push('pleurs', 'archet', 'foule', 'halete', 'dents', 'nourrisson');
     return l;
@@ -321,7 +329,7 @@ export class Arc1 {
     for (const c of r.desert.cassables) if (!c.casse && Math.abs(c.p.z - r.joueur.p.z) < 1 && Math.hypot(c.p.x - r.joueur.p.x, c.p.z - r.joueur.p.z) < (c.ombre ? 0.5 : 0.42) && c.p.y < r.joueur.p.y + (c.ombre ? 1.3 : 0.8) && v > 1) this.casser(c, true);
     { const q = r.desert.plaques.find((x) => x.o.visible && x.p.distanceTo(r.joueur.p) < 13); if (q && Math.floor(r.temps() / 2.6) > Math.floor((r.temps() - dt) / 2.6)) r.ici(q.p, 18, () => r.son.douille(1.3)); }
     if (this.sonne > 0 || (s > 304 && s < 312 && !this.lus.has('cabine'))) { this.sonne = Math.max(this.sonne, 0.01); if (s > 366 || this.lus.has('cabine')) this.sonne = 0; else { const a = Math.floor(this.sonne / 3.1); this.sonne += dt; if (Math.floor(this.sonne / 3.1) > a || this.sonne < 0.02 + dt) r.ici(r.desert.repere.cabine, 90, () => r.son.cri_('sonnerie', 0.8, 1, 0.5)); } }
-    if (this.musique > 0) { const a = Math.floor(this.musique / 5.5); this.musique -= dt; r.ombres.appat = r.desert.repere.gramophone; if (Math.floor(this.musique / 5.5) < a) r.ici(r.desert.repere.gramophone, 60, () => r.son.cri_('chant', 0.8, 0.72, 0.5)); }
+    if (this.musique > 0) { this.musique -= dt; r.ombres.appat = r.desert.repere.gramophone; }
   }
   /** Dans le miroir, elle n'y est pas. Mais si ce n'est pas elle, on voit ce que c'est. */
   refleter(dedans: boolean) { const q = STATIONS[this.station]; this.vrai.visible = dedans && !!(q?.piege || q?.s === this.piege_) && this.vision.e === 1; if (this.vrai.visible) { this.vrai.position.copy(this.vision.p); this.vrai.rotation.y = this.r.soeur.groupe.rotation.y; } }

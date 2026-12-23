@@ -81,7 +81,7 @@ type Etat = 'absente' | 'guette' | 'saisit' | 'fuit' | 'meurt' | 'recule';
 export interface EvPenchee { craque(p: THREE.Vector3): void; glisse(p: THREE.Vector3): void; saisie(): void; fin(p: THREE.Vector3): void; touchee(p: THREE.Vector3): void }
 
 export class Penchee {
-  groupe = new THREE.Group(); etat: Etat = 'absente'; pv = 14; p = this.groupe.position; tete = new THREE.Group();
+  groupe = new THREE.Group(); taille = 1.2; etat: Etat = 'absente'; pv = 14; p = this.groupe.position; tete = new THREE.Group();
   ev: EvPenchee = { craque() {}, glisse() {}, saisie() {}, fin() {}, touchee() {} };
   /** Flammes au sol, et trêve pendant un corps à corps. */
   feux: Foyer[] = []; treve = false;
@@ -118,7 +118,7 @@ export class Penchee {
   }
 
   get active() { return this.etat !== 'absente'; }
-  apparaitre(x: number, z: number) { this.p.set(x, hauteur(x, z), z); this.etat = 'guette'; this.pv = 14; this.s = 0; this.incl = 1.1; this.regardee = 0; this.brule = 0; this.perte = 0; this.groupe.scale.setScalar(1.2); this.groupe.visible = true; this.su.copy(this.p); }
+  apparaitre(x: number, z: number) { this.p.set(x, hauteur(x, z), z); this.etat = 'guette'; this.pv = 14; this.s = 0; this.incl = 1.1; this.regardee = 0; this.brule = 0; this.perte = 0; this.groupe.scale.setScalar(this.taille); this.groupe.visible = true; this.su.copy(this.p); }
   disparaitre() { this.etat = 'absente'; this.groupe.visible = false; }
   oeil(v = new THREE.Vector3()) { return this.tete.getWorldPosition(v); }
 
@@ -150,7 +150,7 @@ export class Penchee {
       case 'saisit': { this.groupe.rotation.y = Math.atan2(dx, dz);  this.incl = 1.5 + Math.sin(t * 40) * 0.12; if (this.s > 1.35) { this.etat = 'fuit'; this.s = 0; } break; }
       case 'recule': { const f = Math.max(0, 1 - this.s / 0.7) * 9 * dt; this.p.x += this.dir.x * f; this.p.z += this.dir.z * f; this.p.y = hauteur(this.p.x, this.p.z); if (this.s > 1.4) this.etat = 'guette'; break; }
       case 'fuit': if (this.s > 0.28) { const a = Math.atan2(regard.x, regard.z) + Math.PI + (Math.random() - 0.5) * 1.6, r = 21 + Math.random() * 8; this.p.set(j.x + Math.sin(a) * r, 0, j.z + Math.cos(a) * r); this.etat = 'guette'; this.perte = 0; this.incl = 1.2; this.recul = 4; } break;
-      case 'meurt': this.groupe.scale.set(1.2 * (1 + this.s), 1.2 * Math.max(0.02, 1 - this.s * 1.1), 1.2); if (this.s > 0.9) { this.disparaitre(); return 0; } break;
+      case 'meurt': this.groupe.scale.set(this.taille * (1 + this.s), this.taille * Math.max(0.02, 1 - this.s * 1.1), this.taille); if (this.s > 0.9) { this.disparaitre(); return 0; } break;
     }
     if (this.etat !== 'saisit' && this.etat !== 'recule') { let c: number | null = cap; if (v > 0 && this.feux.length) { const b = this.feux.find((f) => Math.hypot(f.x - this.p.x, f.z - this.p.z) < f.r + 0.3); c = b ? Math.atan2(this.p.x - b.x, this.p.z - b.z) : contourner(this.feux, this.p.x, this.p.z, cap, Math.sin(this.s) > 0 ? 1 : -1, 0.6); if (c === null) v = 0; } const pas = v * dt; this.p.x += Math.sin(c ?? cap) * pas; this.p.z += Math.cos(c ?? cap) * pas; if (this.etat !== 'meurt') this.p.y = hauteur(this.p.x, this.p.z); this.groupe.rotation.y = cap; this.phase += pas * 2; }
     // posture : raide sous le regard, désarticulée quand elle avance

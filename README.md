@@ -9,6 +9,8 @@ Built with TypeScript and Three.js on a budget of €0. Models and textures are 
 
 Download `dist/jeu.html` and double-click it (Chrome, Edge or Firefox). Nothing to install, no connection needed.
 
+The title screen opens on a click or a key press: browsers need that before they allow music. Use the mouse, or arrow keys and Enter. Settings are remembered.
+
 The game is in English by default. The **Français** button in the menu switches language; the keys shown follow your keyboard (QWERTY or AZERTY).
 
 | Action | Control |
@@ -26,16 +28,19 @@ The game is in English by default. The **Français** button in the menu switches
 | Crouch, hide | Ctrl (tap: stay down; hold: stand up on release) |
 | Dodge | Double-tap a direction |
 | Melee | F |
+| Hold back time (Arc V) | C: seven seconds, then forty to recover |
 | Interact, pick up | Q |
 | Flashlight, inspect weapon | L, T |
 | Skip a scene | Enter |
 | Pause | Esc |
 
-The menu also has picture sharpness, an invincible mode for testing, and “Soft effects”, which tones down flashes and distortion.
+Settings include music volume, picture sharpness, an invincible mode for testing, and “Soft effects”, which tones down flashes and distortion.
 
-**Sandbox** (second button in the menu): a closed yard with six weapons, every monster, and slow motion. The keys are listed on screen.
+**Sandbox** : a closed yard with six weapons, every monster, and slow motion. The keys are listed on screen.
 
 **Warning:** jump scares, loud sounds and flashes.
+
+**Demo**: a short, self-contained run for anyone who has no time for the five arcs. A ruined city, a valley of bones, a sea of glass and a nave, with three weapons and nine of the monsters.
 
 ## Fear
 
@@ -64,13 +69,21 @@ More than two kilometers through a collapsed modern city under a red sky. Its pe
 
 It ends against a smiling giant that breaks the scenery to reach you. Bullets do nothing: use the tanks and field guns. Aim for the head, leave the gun before it gets crushed, and wait for time to repair it.
 
-**Boss music:** the menu lets you pick an audio file of your own. The browser remembers it, and it plays during the final fight. You can also put it next to the page as `musiques/boss.mp3`. No copyrighted music ships with the game.
-
 None of the little girls in the city is your sister. None of them has a torch.
+
+## Arc V: The Eye
+
+The last one. Nearly two kilometers of stone islands on the other side of the sky, face to face with the Eye. Broken cloisters, a stopped clock, a garden of glass, a drowned cathedral. Every monster is here, two to five times larger, and some Watchers are far bigger than that. There is a machine gun on an altar, and a watch that can hold back time.
+
+Falling does not kill you: you come back from above, wounded. At the end there is a choice, and two endings. The game never says what to trust.
+
+## Music
+
+Ten original themes (see `themes/SOURCES.md`). They are rare on purpose: most of the time there is only wind and noise. For the final fight, the settings also let you pick an audio file of your own; the browser remembers it, and clicking its name brings the original theme back. No copyrighted music ships with the game.
 
 ## Bestiary
 
-Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses the Ringer, the Lure, the Peeker and the Spread. Arc IV uses the Watcher (four times larger), the Lure, the Peeker, the Marksman, the Pinner and the Howler. The Round is still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
+Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses the Ringer, the Lure, the Peeker and the Spread. Arc IV uses the Watcher (four times larger), the Lure, the Peeker, the Marksman, the Pinner and the Howler. Arc V brings them all together. The demo brings back nine of them. The Round is still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
 
 | Monster | Rule |
 |---|---|

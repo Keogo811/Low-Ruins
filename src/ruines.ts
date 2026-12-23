@@ -3,7 +3,7 @@
 const lisse = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const hz = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const bruit = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g); return (hz(i, j) * (1 - a) + hz(i + 1, j) * a) * (1 - b) + (hz(i, j + 1) * (1 - a) + hz(i + 1, j + 1) * a) * b; };
-export const N0 = 8000, enRuines = (z: number) => z > 5000, avanceN = (z: number) => N0 - z;
+export const N0 = 8000, enRuines = (z: number) => z > 5000 && z < 9500, avanceN = (z: number) => N0 - z;
 
 /** Une pièce du passage. `y1` : l'autre bout, plus haut ou plus bas, le long de `axe`. `ext` : à ciel ouvert, sol défoncé. */
 export interface Piece { nom: string; x0: number; x1: number; n0: number; n1: number; y: number; y1?: number; axe?: 'x' | 'n'; ext?: boolean }

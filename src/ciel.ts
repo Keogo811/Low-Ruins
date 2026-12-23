@@ -27,7 +27,7 @@ export class Ciel {
   };
   private eclats: THREE.InstancedMesh;
   private donnees: { p: THREE.Vector3; axe: THREE.Vector3; s: number; v: number; w: number }[] = [];
-  private regardCible = new THREE.Vector2();
+  private regardCible = new THREE.Vector2(); /** Ce qu'il suit, à l'accueil. */ suivi: THREE.Vector2 | null = null;
   private prochainRegard = 4;
 
   constructor(alea: () => number) {
@@ -192,7 +192,7 @@ export class Ciel {
 
   /** Couleur d'horizon, étoiles, et voile de poussière (0 à 1). */
   /** Le ciel reflète la mer : il n'est plus bleu. */
-  /** L'oeil, qui grossit quand on monte vers lui. */ private oeil!: THREE.Mesh; approcher(k: number) { this.oeil.scale.setScalar(k); this.oeil.renderOrder = k > 1.02 ? -7 : -9; }
+  /** L'oeil, qui grossit quand on monte vers lui. */ private oeil!: THREE.Mesh; approcher(k: number, loin = 1) { this.oeil.position.copy(DIR_OEIL).multiplyScalar(1000 * loin); this.oeil.scale.setScalar(k * loin); this.oeil.renderOrder = k > 1.02 ? -7 : -9; }
   saigner(k: number) { this.uCiel.uSang.value = k; }
   teinter(c: THREE.Color, etoiles: boolean, voile = 0) { const k = c.clone().convertLinearToSRGB(); this.uCiel.uBrume.value.set(k.r, k.g, k.b); this.uCiel.uEtoile.value = etoiles ? 1 : 0; this.uCiel.uVoile.value = voile; this.eclats.visible = voile < 0.4; }
 
@@ -206,7 +206,8 @@ export class Ciel {
       if (alerte || this.regardCible.lengthSq() > 0) { this.regardCible.set(0, 0); this.prochainRegard = 4 + Math.random() * 6; }
       else { this.regardCible.set((Math.random() - 0.5) * 1.8, -Math.random() * 0.7 + 0.1); this.prochainRegard = 0.6 + Math.random() * 1.2; }
     }
-    this.uOeil.uRegard.value.lerp(this.regardCible, 1 - Math.exp(-dt * 14));
+    if (this.suivi) { this.regardCible.copy(this.suivi); this.prochainRegard = 1.5; }
+    this.uOeil.uRegard.value.lerp(this.regardCible, 1 - Math.exp(-dt * (this.suivi ? 7 : 14)));
     this.uOeil.uPupille.value += ((alerte ? 0.085 : 0.17 + Math.sin(t * 0.7) * 0.012) - this.uOeil.uPupille.value) * Math.min(1, dt * 3);
     // tremblement minuscule, comme un œil vivant
     this.uOeil.uRegard.value.x += (Math.random() - 0.5) * 0.006; this.uOeil.uRegard.value.y += (Math.random() - 0.5) * 0.006;

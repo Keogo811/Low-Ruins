@@ -262,14 +262,14 @@ export class Son {
   coup() { this.geste('choc', 0.9); this.souffle(120, 0.7, 0.9, 0.35, 'lowpass', 0.3); }
 
   /** Quelques notes lentes et lointaines, réservées aux moments forts. */
-  notes(suite: number[], ecart = 1.5) {
+  notes(suite: number[], ecart = 1.5, force = 1) {
     if (!this.c) return;
     const c = this.c;
     suite.forEach((m, i) => {
       const t = c.currentTime + 0.1 + i * ecart, f = 440 * 2 ** ((m - 69) / 12);
       for (const [k, a] of [[1, 0.1], [2, 0.03], [3.01, 0.012]]) {
         const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * k;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * force, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
         o.connect(g); g.connect(this.sortie); g.connect(this.echo); o.start(t); o.stop(t + 3.8);
       }
     });

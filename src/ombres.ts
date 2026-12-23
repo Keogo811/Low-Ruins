@@ -8,6 +8,7 @@ import { axe, contenir, enSable } from './dunes';
 import { enMine } from './galeries';
 import { enMer } from './large';
 import { enRuines } from './ruines';
+import { enCieux } from './iles';
 
 /** Taille de l'ombre géante, en fois une ombre ordinaire. */
 export const GEANTE = 5;
@@ -70,7 +71,7 @@ export interface Ombre {
   /** Elle a le droit d'attaquer ; les autres rôdent. */
   assaut: boolean;
   brule: number;
-  /** Combien de fois sa taille, une fois géante. */ grand?: number;
+  /** Combien de fois sa taille, une fois géante. */ grand?: number; /** Soulevée du sol par celui qui la frappe. */ porte?: number;
 }
 /** Bord de toit ou de parapet : `n` regarde le vide. */
 export interface Toit { p: THREE.Vector3; n: THREE.Vector3 }
@@ -102,6 +103,7 @@ export class Ombres {
   /** Le joueur est intouchable : elles n'essaient même pas. */
   treve = false;
   /** Yeux des mimes : le miroir seul les montre. */ yeuxCaches!: THREE.InstancedMesh;
+  /** Leur taille, ici. */ carrure = 1; private ou = new THREE.Vector3();
   /** Où se percher. */ toits: Toit[] = [];
   private repit = 0; private tour = 0;
   private fantomes: { p: THREE.Vector3; h: number; vie: number; v: number }[] = [];
@@ -127,7 +129,7 @@ export class Ombres {
     if (this.liste.length >= MAX) return;
     const o: Ombre = {
       vivante: true, mort: 0, pv: 1, etat, p: new THREE.Vector3(x, hauteur(x, z), z), q: new THREE.Quaternion(), corps: debout(0, 0).map((c) => new THREE.Vector3(...c)),
-      cap: 0, v: 0, chrono: Math.random() * 0.5, duree: 1, phase: Math.random() * 9, graine: Math.random() * 100, taille: 0.95 + Math.random() * 0.25, recul: 0,
+      cap: 0, v: 0, chrono: Math.random() * 0.5, duree: 1, phase: Math.random() * 9, graine: Math.random() * 100, taille: (0.95 + Math.random() * 0.25) * this.carrure, recul: 0,
       bug: 0, typeBug: 0, image: -1, rythme: 7 + Math.random() * 7, de: new THREE.Vector3(), vers: new THREE.Vector3(), apres: 'court',
       tete: new THREE.Vector3(x, 1.7, z), centre: new THREE.Vector3(x, 1, z), ech: 1, irreelle: false, rusee: Math.random() > 0.22, colle: 0, su: new THREE.Vector3(0, 0, 0), perte: 0, assaut: false, brule: 0,
     };
@@ -165,7 +167,9 @@ export class Ombres {
   vider() { this.liste = []; this.fantomes = []; }
   /** Les murs arrêtent aussi les ombres, sauf quand elles sautent une image. */
   private buter(o: Ombre, dt: number) {
-    if (contenir(o.p)) { o.cap = Math.PI + Math.sin(o.graine) * 0.6; o.chrono = 0.3; } const R = 0.24 * Math.min(1.6, o.ech); for (const b of this.obstacles) {
+    const hors = contenir(o.p); if (hors && enCieux(o.p.z) && o.etat !== 'geant' && o.etat !== 'traque' && !o.irreelle && Math.random() < 0.25) { // d'une île à l'autre, elles sautent
+      const c = this.ou.clone().sub(o.p).setY(0), d = c.length(); if (d > 3) { c.multiplyScalar(Math.min(9, d) / d).add(o.p); contenir(c); c.y = hauteur(c.x, c.z); if (c.distanceTo(o.p) > 1.6) { this.sauter(o, c, 0.55 + c.distanceTo(o.p) * 0.04, 'rampe'); return; } } }
+    if (hors) { o.cap = Math.PI + Math.sin(o.graine) * 0.6; o.chrono = 0.3; } const R = 0.24 * Math.min(1.6, o.ech); for (const b of this.obstacles) {
       const dx = o.p.x - b.x, dz = o.p.z - b.z; if (b.mou || Math.abs(dx) > 11 || Math.abs(dz) > 11 || b.haut < o.p.y + 0.7 || b.bas > o.p.y + 1.5) continue; let nx = 0, nz = 0;
       if (b.r !== undefined) { const d = Math.hypot(dx, dz) || 0.01, m = b.r * 0.9 + R; if (d >= m) continue; nx = dx / d; nz = dz / d; o.p.x = b.x + nx * m; o.p.z = b.z + nz * m; }
       else { const c = Math.cos(b.lacet!), s = Math.sin(b.lacet!); let lx = dx * c - dz * s, lz = dx * s + dz * c; const ex = b.dx! + R - Math.abs(lx), ez = b.dz! + R - Math.abs(lz); if (ex <= 0 || ez <= 0) continue; const ax = ex < ez ? Math.sign(lx || 1) : 0, az = ax ? 0 : Math.sign(lz || 1); lx += ax * ex; lz += az * ez; nx = ax * c + az * s; nz = -ax * s + az * c; o.p.x = b.x + lx * c + lz * s; o.p.z = b.z - lx * s + lz * c; }
@@ -283,11 +287,11 @@ export class Ombres {
         if (brulant) { cap = Math.atan2(o.p.x - brulant.x, o.p.z - brulant.z); avance = 8; o.brule = Math.max(o.brule, 0.4); }
         else if (marche && this.feux.length && avance > 0 && !fuite) { const c = contourner(this.feux, o.p.x, o.p.z, cap, Math.sin(o.graine) > 0 ? 1 : -1, 0.55 * o.ech ** 0.5); if (c === null) avance = 0; else { cap = c; avance = Math.max(avance, 4.5); } } // elle cherche le passage
         if (fuite && !brulant && o.etat !== 'flaque') { cap = vers + Math.PI; avance = o.etat === 'geant' ? 2 : 9.5; }
-        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enSable(o.p.z) || enMine(o.p.z) || enMer(o.p.z) || enRuines(o.p.z)) this.buter(o, dt);
+        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enSable(o.p.z) || enMine(o.p.z) || enMer(o.p.z) || enRuines(o.p.z) || enCieux(o.p.z)) { this.ou.copy(j); this.buter(o, dt); }
       }
-      if (o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'projete' && o.etat !== 'toit' && o.etat !== 'emmure') o.p.y = hauteur(o.p.x, o.p.z);
+      if (o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'projete' && o.etat !== 'toit' && o.etat !== 'emmure') o.p.y = hauteur(o.p.x, o.p.z) + (o.porte ?? 0);
       if (abri && d > 40) { o.vivante = false; o.mort = 1; }
-      const portee = 1.15 * (o.etat === 'geant' ? 2.9 * ((o.grand ?? GEANTE) / GEANTE) ** 0.7 : 1);
+      const portee = 1.15 * Math.max(1, o.taille * 0.62) * (o.etat === 'geant' ? 2.9 * ((o.grand ?? GEANTE) / GEANTE) ** 0.7 : 1);
       if (this.repit <= 0 && !this.treve && !fuite && !o.irreelle && (o.assaut || o.etat === 'saute') && d < portee && Math.abs(j.y - o.p.y) < 2 && o.etat !== 'mue' && o.etat !== 'cache' && o.etat !== 'flaque' && o.etat !== 'traque' && o.etat !== 'mime' && o.etat !== 'toit' && o.etat !== 'emmure' && o.etat !== 'fuite') { degats += o.etat === 'geant' ? 2 : 1; o.recul = 1.7; this.repit = 1.35; this.source.copy(o.p); for (const a of this.liste) if (a !== o && a.p.distanceTo(j) < 6) a.recul = Math.max(a.recul, 0.6); } // après un coup, elles te laissent respirer
       this.poser(o, t, cap, j);
     }

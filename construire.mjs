@@ -7,5 +7,6 @@ const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
 const page = await readFile('src/page.html', 'utf8');
 if (!page.includes('/*JEU*/')) throw new Error('Repère /*JEU*/ absent de src/page.html');
 await mkdir('dist', { recursive: true });
-await writeFile('dist/jeu.html', page.replace('/*JEU*/', () => js));
+const police = (await readFile('polices/im-fell-double-pica.woff2')).toString('base64');
+await writeFile('dist/jeu.html', page.replace('/*POLICE*/', police).replace('/*JEU*/', () => js));
 console.log(`dist/jeu.html : ${Math.round((js.length + page.length) / 1024)} Ko`);
