@@ -6,9 +6,12 @@ export const EAUX = { mirages: [180, 1480], fonds: [1480, 2760], flotte: [2760, 
 /** La route : c'est elle que la petite soeur montre du doigt. */
 export const axeO = (s: number) => (70 * Math.sin(s * 0.0021) + 24 * Math.sin(s * 0.0067 + 1)) * lisse(120, 420, s) * (1 - lisse(5250, 5540, s));
 /** Force de la houle, selon l'endroit. */
-export const force = (s: number) => 0.16 + 0.12 * lisse(1100, 1500, s) + 0.42 * lisse(1560, 1800, s) * (1 - lisse(2380, 2480, s)) - 0.2 * lisse(2440, 2500, s) * (1 - lisse(2640, 2720, s)) + 1.25 * lisse(4500, 4800, s) * (1 - lisse(5330, 5480, s));
+export const force = (s: number) => 0.38 + 0.3 * lisse(150, 420, s) + 0.27 * lisse(1100, 1500, s) + 0.5 * lisse(1520, 1720, s) * (1 - lisse(2380, 2480, s)) - 0.75 * lisse(2430, 2500, s) * (1 - lisse(2600, 2690, s)) + 1.05 * lisse(4480, 4760, s) * (1 - lisse(5330, 5480, s)) - 0.6 * lisse(5380, 5540, s);
 /** Hauteur de l'eau. La même formule est dans le nuanceur de la mer. */
-export const houle = (x: number, z: number, t: number, a: number) => a * (Math.sin(x * 0.045 + t * 0.62) + 0.8 * Math.sin(z * 0.061 - t * 0.71 + x * 0.018) + 0.5 * Math.sin((x + z) * 0.11 + t * 1.13));
+export const houle = (x: number, z: number, t: number, a: number) => a * (Math.sin(x * 0.045 + t * 0.62) + 0.8 * Math.sin(z * 0.061 - t * 0.71 + x * 0.018) + 0.5 * Math.sin((x + z) * 0.11 + t * 1.13) + 0.34 * Math.sin(z * 0.17 - x * 0.07 + t * 1.75) + 0.16 * Math.sin(x * 0.29 + z * 0.13 + t * 2.4)) + lame(x, z);
+/** Une lame de fond : un mur d'eau qui avance d'un bloc. Direction, position du front, hauteur. */
+export const LAME = { dx: 0, dz: 1, p: 0, h: 0 };
+const lame = (x: number, z: number) => { if (LAME.h <= 0) return 0; const q = x * LAME.dx + z * LAME.dz - LAME.p; return LAME.h * Math.exp(-(q * q) / (q > 0 ? 46 : 260)); };
 
 /** Les deux navires où l'on monte : un plan en lettres, une case fait deux mètres. */
 export interface Pont { nom: string; s: number; x: number; y: number; plan: string[] }

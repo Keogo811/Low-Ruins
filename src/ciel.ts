@@ -131,7 +131,7 @@ export class Ciel {
     dome.renderOrder = -10; dome.frustumCulled = false;
 
     // L'œil : une sphère réelle, qui dépasse du trou
-    const oeil = new THREE.Mesh(new THREE.SphereGeometry(196, 64, 48), new THREE.ShaderMaterial({
+    const oeil = this.oeil = new THREE.Mesh(new THREE.SphereGeometry(196, 64, 48), new THREE.ShaderMaterial({
       uniforms: this.uOeil,
       vertexShader: `varying vec3 vN; void main(){ vN=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: /* glsl */ `
@@ -192,6 +192,7 @@ export class Ciel {
 
   /** Couleur d'horizon, étoiles, et voile de poussière (0 à 1). */
   /** Le ciel reflète la mer : il n'est plus bleu. */
+  /** L'oeil, qui grossit quand on monte vers lui. */ private oeil!: THREE.Mesh; approcher(k: number) { this.oeil.scale.setScalar(k); this.oeil.renderOrder = k > 1.02 ? -7 : -9; }
   saigner(k: number) { this.uCiel.uSang.value = k; }
   teinter(c: THREE.Color, etoiles: boolean, voile = 0) { const k = c.clone().convertLinearToSRGB(); this.uCiel.uBrume.value.set(k.r, k.g, k.b); this.uCiel.uEtoile.value = etoiles ? 1 : 0; this.uCiel.uVoile.value = voile; this.eclats.visible = voile < 0.4; }
 

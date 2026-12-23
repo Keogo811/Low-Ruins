@@ -4,6 +4,7 @@ import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
 import { contenir, enSable, FIN, Z0 } from './dunes';
 import { enMine } from './galeries';
 import { enMer } from './large';
+import { enRuines } from './ruines';
 import { Arme } from './arme';
 import { Personnage } from './perso';
 import type { Souffle } from './synthese';
@@ -76,7 +77,7 @@ export class Joueur {
 
   /** Esquive dans une direction du clavier (droite, arrière). */
   esquiver(ax: number, az: number) {
-    if (this.reposElan > 0 || this.pris || this.abord || !this.auSol) return false; const s = Math.sin(this.lacet), c = Math.cos(this.lacet); this.dirElan.set(ax * c + az * s, 0, -ax * s + az * c); this.elan = 0.25; this.reposElan = 0.8; this.accroupi = false; this.vFlexion -= 0.75; this.vCoupY -= ax * 0.35; this.vCoup += az * 0.35; this.bruit = Math.max(this.bruit, 0.4); this.essouffle = Math.min(1, this.essouffle + 0.07); return true;
+    if (this.reposElan > 0 || this.pris || this.abord || !this.auSol) return false; const s = Math.sin(this.lacet), c = Math.cos(this.lacet); this.dirElan.set(ax * c + az * s, 0, -ax * s + az * c); this.elan = 0.27; this.reposElan = 0.8; this.accroupi = false; this.vFlexion -= 0.75; this.vCoupY -= ax * 0.35; this.vCoup += az * 0.35; this.bruit = Math.max(this.bruit, 0.4); this.essouffle = Math.min(1, this.essouffle + 0.07); return true;
   }
   /** Encaisse un coup venu de (dx, dz) : il recule, la tête part, l'arme aussi. */
   heurter(dx: number, dz: number, f: number) {
@@ -92,17 +93,17 @@ export class Joueur {
     const vx = ((ax * c + az * s) / n) * vit, vz = ((-ax * s + az * c) / n) * vit;
     const acc = 1 - Math.exp(-dt * (this.auSol ? 8.5 : 1.8));
     this.v.x += (vx - this.v.x) * acc; this.v.z += (vz - this.v.z) * acc;
-    if (this.elan > 0) { this.elan -= dt; const e = 15.5 * (0.45 + 0.55 * Math.min(1, this.elan / 0.1)); this.v.x = this.dirElan.x * e; this.v.z = this.dirElan.z * e; }
+    if (this.elan > 0) { this.elan -= dt; const e = 19.5 * (0.45 + 0.55 * Math.min(1, this.elan / 0.1)); this.v.x = this.dirElan.x * e; this.v.z = this.dirElan.z * e; }
     if (k('Space') && this.auSol) { if (this.accroupi) this.accroupi = false; else { this.v.y = 5.1; this.auSol = false; this.vFlexion = 0.6; } this.touches.delete('Space'); }
     this.v.y -= 13.5 * dt;
     this.p.addScaledVector(this.v, dt);
 
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
-    const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
+    const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) || enRuines(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
     if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
       this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); contenir(this.p);
     }
-    if (enMine(this.p.z) || (enMer(this.p.z) && !this.abord)) contenir(this.p);
+    if (enMine(this.p.z) || ((enMer(this.p.z) || enRuines(this.p.z)) && !this.abord)) contenir(this.p);
     let sol = hauteur(this.p.x, this.p.z);
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;

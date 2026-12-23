@@ -22,6 +22,7 @@ Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firef
 | Changer d'arme (quand on en porte plusieurs) | Molette, ou touches 1, 2, 3 |
 | Ramer, tourner (arc III) | Z et S, Q et D ; Maj pour forcer |
 | Lâcher les rames et sortir l'arme (arc III) | Clic gauche ou droit |
+| Servir un canon ou un char, en descendre (arc IV) | A ; la souris oriente, clic gauche pour tirer ; une touche de marche pour descendre |
 | Corps à corps | F |
 | Interagir, ramasser une arme | A |
 | Lampe, inspecter l'arme | L, T |
@@ -91,7 +92,7 @@ Tracé : `src/galeries.ts` (tableau `PROFIL`). Décor : `src/mine.ts`. Déroulé
 
 ## Arc III : le large
 
-Plus de cinq kilomètres en barque, environ une demi-heure. La petite soeur est assise à la proue et montre du doigt où passer. Seule celle de la barque est vraie : les autres n'ont pas de torche.
+Plus de cinq kilomètres en barque, sur une mer agitée : des lames de fond à prendre de face, et des formes géantes, à peine visibles, juste sous la surface. La petite soeur est assise à la proue et montre du doigt où passer. Seule celle de la barque est vraie : les autres n'ont pas de torche.
 
 1. **Les mirages** : maison, fleurs, avenue, train, église, foule, port. Ils se défont quand on approche.
 2. **Les fonds** : récifs, anguilles géantes, bras, marcheur (ne plus ramer quand il écoute), oeil sous la coque, chose à ne pas regarder derrière soi (le miroir, lui, a le droit), bouche à contourner.
@@ -101,9 +102,26 @@ Plus de cinq kilomètres en barque, environ une demi-heure. La petite soeur est 
 
 Route, houle et plans des deux navires en lettres : `src/large.ts`. Décor et créatures : `src/ocean.ts`. Déroulé, scènes et textes : `src/arc3.ts` (`MOMENTS`, `REPRISES`, `BRAS`, `RAME` pour la vitesse).
 
+## Arc IV : la ville
+
+Plus de deux kilomètres dans une ville moderne effondrée, sous le ciel rouge. Aucune des petites filles n'est la vraie : aucune n'a de torche. Le temps s'y reprend : ce qui tombe se relève.
+
+1. **L'avenue** : les habitants changés en pierre en courant vers le port. Premier Tireur.
+2. **La rue des barricades** : les soldats de pierre, la StG 44, un siège à tenir.
+3. **Les étages ouverts** sur les géants qui marchent, puis un toit où la sortie retombe.
+4. **La grande place** : deux Veilleurs quatre fois plus grands, à éviter.
+5. **Le boulevard des chars**, et la tour qui tombe en travers puis se relève, en boucle.
+6. **La galerie marchande** (Appâts, Guetteuses), puis l'atrium de l'Épingleuse.
+7. **Les toits** : tireurs, ombre géante, Crieur. Puis le couloir qui revient.
+8. **Le carrefour** : un siège, avec un canon.
+9. **Le géant au sourire** : il casse le décor. Seuls les chars et les canons le blessent (deux fois plus à la tête). Ce qu'il écrase se répare tout seul.
+10. **La montée** : son corps, la dalle, l'oeil.
+
+Tracé, cratères et relief : `src/ruines.ts` (`PIECES`, `CHEMIN`, `CRATERES`). Décor : `src/cite.ts`. Géants et boss : `src/geant.ts` (`Geant.E` pour sa taille, `pv` pour sa résistance). Déroulé, scènes, sièges et textes : `src/arc4.ts` (`MOMENTS`, `REPRISES`).
+
 ## Bestiaire
 
-L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utilise le Sonneur, l'Appât, la Guetteuse et la Marée. Le Veilleur et la Ronde attendent. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
+L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utilise le Sonneur, l'Appât, la Guetteuse et la Marée. L'arc IV utilise le Veilleur (quatre fois plus grand), l'Appât, la Guetteuse, le Tireur, l'Épingleuse et le Crieur. La Ronde attend. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
 
 | Monstre | Règle |
 |---|---|
@@ -116,8 +134,9 @@ L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utili
 | **L'Appât** | Un serpent caché dans un couloir. Sa queue imite la petite soeur. S'approcher ferme le passage ; tirer de loin déjoue le piège. |
 | **La Guetteuse** | La tête de la petite soeur, qui dépasse d'un mur et appelle. Parfois elle recule, parfois son cou s'allonge. |
 | **La Marée** | Un poisson mort dont la chair gagne sol et murs. Couper une branche tue tout ce qui suit ; tuer la carcasse tue tout. |
-
-**En attente de validation**, au bac à sable seulement : le Tireur, l'Épingleuse, le Lampiste, le Crieur, le Harponneur et le Nid (`src/bestiaire2.ts`, tout en bas).
+| **Le Tireur** | Le joueur, gribouillé. Il se couvre, esquive et change de place. Quand son fil blanchit, esquiver. |
+| **L'Épingleuse** | Quatre mètres et demi de peau cousue. Aiguilles, crochet qui ramène (tirer sur le fil ou esquiver), fils tendus en pièges. |
+| **Le Crieur** | Ouvert de la gorge au ventre. Il crie, vomit des ombres, et une main sort de lui. Tirer dans la bouche ouverte. |
 
 Pour les modifier : tableau `FICHES` en haut de `src/bestiaire.ts` (vie, vitesse, taille, dégâts, portée). Les réglages faits au bac à sable ne sont pas enregistrés : reporter les bons chiffres dans ce tableau. L'Appât a besoin d'un couloir (`Couloir` : entrée, fond, largeur, hauteur) ; celui du bac à sable est dans `src/bac.ts`.
 
@@ -151,6 +170,7 @@ npm run construire   # recrée dist/jeu.html
 | `src/bac.ts` | Le bac à sable |
 | `src/galeries.ts`, `src/mine.ts`, `src/arc2.ts` | L'arc II : tracé, décor, déroulé |
 | `src/large.ts`, `src/ocean.ts`, `src/arc3.ts` | L'arc III : route, décor, déroulé |
+| `src/ruines.ts`, `src/cite.ts`, `src/geant.ts`, `src/arc4.ts` | L'arc IV : tracé, décor, géants, déroulé |
 | `src/bestiaire.ts`, `src/bestiaire2.ts` | Les monstres |
 | `src/langue.ts` | Anglais et français : toutes les phrases du jeu |
 | `src/feu.ts` | Flammes au sol, traces, contournement |

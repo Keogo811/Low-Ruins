@@ -7,6 +7,7 @@ import type { Moment } from './son';
 import { axe, contenir, enSable } from './dunes';
 import { enMine } from './galeries';
 import { enMer } from './large';
+import { enRuines } from './ruines';
 
 /** Taille de l'ombre géante, en fois une ombre ordinaire. */
 export const GEANTE = 5;
@@ -14,7 +15,7 @@ const MAX = 60, FANTOMES = 24, VARIANTES = 6, MEMBRES = 11;
 type P = [number, number, number];
 
 /** Un trait de crayon en zigzag qui remplit une silhouette humaine (hauteur 1, axe y). */
-function gribouillis(graine: number): THREE.BufferGeometry {
+export function gribouillis(graine: number): THREE.BufferGeometry {
   const r = (k: number) => { const s = Math.sin(graine * 91.7 + k * 37.3) * 43758.5; return s - Math.floor(s); };
   const pts: [number, number][] = [], n = 34;
   const largeur = (y: number) => y > 0.84 ? 0.085 : y > 0.78 ? 0.04 : y > 0.45 ? 0.15 + (y > 0.68 ? 0.05 : 0) : 0.13;
@@ -69,6 +70,7 @@ export interface Ombre {
   /** Elle a le droit d'attaquer ; les autres rôdent. */
   assaut: boolean;
   brule: number;
+  /** Combien de fois sa taille, une fois géante. */ grand?: number;
 }
 /** Bord de toit ou de parapet : `n` regarde le vide. */
 export interface Toit { p: THREE.Vector3; n: THREE.Vector3 }
@@ -173,11 +175,11 @@ export class Ombres {
 
   private sauter(o: Ombre, cible: THREE.Vector3, duree: number, apres: Etat) { if (this.feux.length && traverse(this.feux, o.p.x, o.p.z, cible.x, cible.z)) { o.etat = 'rampe'; o.chrono = 0.3; return; } o.etat = 'saute'; o.de.copy(o.p); o.vers.copy(cible); o.duree = o.chrono = duree; o.apres = apres; this.ev.bond(o); }
 
-  grandir(o: Ombre) { o.etat = 'mue'; o.chrono = o.duree = 2.6; o.pv = 9; o.mur = o.planque = undefined; this.ev.mue(o); }
+  grandir(o: Ombre, g = GEANTE) { o.grand = g; o.etat = 'mue'; o.chrono = o.duree = 2.6; o.pv = 9 * (g / GEANTE) ** 1.4; o.mur = o.planque = undefined; this.ev.mue(o); }
 
   /** Renvoie les dégâts infligés au joueur. `regard` : direction de la caméra. */
   avancer(dt: number, t: number, j: THREE.Vector3, regard: THREE.Vector3): number {
-    let degats = 0; const abri = j.z < SEUIL_NEF, vit = 1.14 + this.peur * 0.3; let trouble = 0; this.repit -= dt; this.tour++;
+    let degats = 0; const abri = j.z < SEUIL_NEF && j.z > -1000, vit = 1.14 + this.peur * 0.3; let trouble = 0; this.repit -= dt; this.tour++;
     const oeil = new THREE.Vector3(j.x, j.y + this.cible.yeux, j.z), a0 = new THREE.Vector3(); this.cachee_ = true;
     // qui a le droit d'attaquer : les plus proches parmi celles qui te voient
     const file = this.liste.filter((o) => { o.assaut = o.etat === 'geant'; return o.vivante && !o.irreelle && (o.etat === 'court' || o.etat === 'rampe') && o.perte < 1.3; }).sort((a, b) => a.p.distanceToSquared(j) - b.p.distanceToSquared(j)); for (let i = 0; i < Math.min(this.jetons, file.length); i++) file[i].assaut = true;
@@ -275,17 +277,17 @@ export class Ombres {
           const a = Math.floor(o.phase / Math.PI); o.phase += dt * 2.7; if (Math.floor(o.phase / Math.PI) > a) this.ev.pas(o); break;
         }
       }
-      const cible = o.etat === 'mue' ? 1 + (GEANTE - 1) * (1 - o.chrono / o.duree) : o.etat === 'geant' ? GEANTE : 1; o.ech = o.etat === 'mue' || o.etat === 'geant' ? cible : o.ech;
+      const cible = o.etat === 'mue' ? 1 + ((o.grand ?? GEANTE) - 1) * (1 - o.chrono / o.duree) : o.etat === 'geant' ? (o.grand ?? GEANTE) : 1; o.ech = o.etat === 'mue' || o.etat === 'geant' ? cible : o.ech;
       if (o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'cache' && o.etat !== 'projete' && o.etat !== 'fige' && o.etat !== 'mime' && o.etat !== 'toit' && o.etat !== 'emmure') {
         const marche = o.etat === 'court' || o.etat === 'rampe' || o.etat === 'traque' || o.etat === 'geant', brulant = marche && this.feux.find((f) => Math.hypot(f.x - o.p.x, f.z - o.p.z) < f.r + 0.15);
         if (brulant) { cap = Math.atan2(o.p.x - brulant.x, o.p.z - brulant.z); avance = 8; o.brule = Math.max(o.brule, 0.4); }
         else if (marche && this.feux.length && avance > 0 && !fuite) { const c = contourner(this.feux, o.p.x, o.p.z, cap, Math.sin(o.graine) > 0 ? 1 : -1, 0.55 * o.ech ** 0.5); if (c === null) avance = 0; else { cap = c; avance = Math.max(avance, 4.5); } } // elle cherche le passage
         if (fuite && !brulant && o.etat !== 'flaque') { cap = vers + Math.PI; avance = o.etat === 'geant' ? 2 : 9.5; }
-        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enSable(o.p.z) || enMine(o.p.z) || enMer(o.p.z)) this.buter(o, dt);
+        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enSable(o.p.z) || enMine(o.p.z) || enMer(o.p.z) || enRuines(o.p.z)) this.buter(o, dt);
       }
       if (o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'projete' && o.etat !== 'toit' && o.etat !== 'emmure') o.p.y = hauteur(o.p.x, o.p.z);
       if (abri && d > 40) { o.vivante = false; o.mort = 1; }
-      const portee = 1.15 * (o.etat === 'geant' ? 2.9 : 1);
+      const portee = 1.15 * (o.etat === 'geant' ? 2.9 * ((o.grand ?? GEANTE) / GEANTE) ** 0.7 : 1);
       if (this.repit <= 0 && !this.treve && !fuite && !o.irreelle && (o.assaut || o.etat === 'saute') && d < portee && Math.abs(j.y - o.p.y) < 2 && o.etat !== 'mue' && o.etat !== 'cache' && o.etat !== 'flaque' && o.etat !== 'traque' && o.etat !== 'mime' && o.etat !== 'toit' && o.etat !== 'emmure' && o.etat !== 'fuite') { degats += o.etat === 'geant' ? 2 : 1; o.recul = 1.7; this.repit = 1.35; this.source.copy(o.p); for (const a of this.liste) if (a !== o && a.p.distanceTo(j) < 6) a.recul = Math.max(a.recul, 0.6); } // après un coup, elles te laissent respirer
       this.poser(o, t, cap, j);
     }

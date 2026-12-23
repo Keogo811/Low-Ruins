@@ -1,5 +1,6 @@
 import { contenirMine, enMine } from './galeries';
 import { contenirMer, enMer } from './large';
+import { contenirRuines, enRuines } from './ruines';
 // Le relief du désert (arc I). `s` : mètres parcourus depuis le réveil ; `u` : écart au chemin.
 const lisse = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const cloche = (s: number, c: number, l: number) => Math.exp(-(((s - c) / l) ** 2));
@@ -13,7 +14,7 @@ export const LIEU = { tranchee: [118, 244], train: [490, 634], village: [698, 83
 /** Décalage des lieux ouverts, par rapport à leur dessin d'origine. */
 export const D = { collines: 140, oasis: 396, mer: 610, montagne: 876 };
 export const Z0 = 3000, BOUCHE = 1876, FIN = 1878, OASIS = { s: 916, u: 6, r: 12.5, y: 0.36 }, PLAT = 0.45;
-export const enSable = (z: number) => z > 1000;
+export const enSable = (z: number) => z > 1000 && z < 5000;
 /** Fenêtre douce : 1 dans le lieu, 0 dehors. */
 const dans = (s: number, l: readonly [number, number], bord = 8) => lisse(l[0] - bord, l[0], s) * (1 - lisse(l[1], l[1] + bord, s));
 
@@ -65,4 +66,4 @@ export function dune(x: number, z: number) {
 }
 export const dansOasis = (x: number, z: number) => Math.hypot(x - axe(OASIS.s) - OASIS.u, Z0 - z - OASIS.s) < OASIS.r - 0.6;
 /** Ramène un point dans le passage. Renvoie l'écart corrigé. */
-export function contenir(p: { x: number; z: number }) { if (enMine(p.z)) return contenirMine(p); if (enMer(p.z)) return contenirMer(p); const s = Z0 - p.z, c = axe(s), u = p.x - c, l = bord(s, u < 0 ? -1 : 1); if (Math.abs(u) <= l) return 0; p.x = c + Math.sign(u) * l; return Math.abs(u) - l; }
+export function contenir(p: { x: number; z: number }) { if (enMine(p.z)) return contenirMine(p); if (enMer(p.z)) return contenirMer(p); if (enRuines(p.z)) return contenirRuines(p); const s = Z0 - p.z, c = axe(s), u = p.x - c, l = bord(s, u < 0 ? -1 : 1); if (Math.abs(u) <= l) return 0; p.x = c + Math.sign(u) * l; return Math.abs(u) - l; }

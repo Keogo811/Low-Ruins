@@ -22,6 +22,7 @@ The game is in English by default. The **Français** button in the menu switches
 | Switch weapon (when carrying several) | Mouse wheel, or number keys |
 | Row, steer (Arc III) | W and S, A and D; Shift to row harder |
 | Drop the oars and draw (Arc III) | Left or right click |
+| Man a gun or a tank, climb down (Arc IV) | Q; the mouse aims, left click fires; any movement key to climb down |
 | Crouch, hide | Ctrl (tap: stay down; hold: stand up on release) |
 | Dodge | Double-tap a direction |
 | Melee | F |
@@ -53,13 +54,21 @@ More than a kilometer underground. It follows Arc I, and the menu can take you s
 
 ## Arc III: Open Sea
 
-More than five kilometers in a rowboat, about half an hour. Your sister sits at the bow and points at the safe way through. First come mirages, then the deep and whatever lives in it, then a fleet of ghost ships under flying whales. Two of the ships can be explored on foot. A blood storm leads to a harbor. The menu can take you straight there.
+More than five kilometers in a rowboat, on a rough sea. Rogue waves have to be taken head-on, and huge shapes pass just under the surface. Your sister sits at the bow and points at the safe way through. First come mirages, then the deep and whatever lives in it, then a fleet of ghost ships under flying whales. Two of the ships can be explored on foot. A blood storm leads to a harbor. The menu can take you straight there.
 
 Only the sister in the boat is real. The others have no torch.
 
+## Arc IV: The City
+
+More than two kilometers through a collapsed modern city under a red sky. Its people turned to stone while running for the harbor; its soldiers are still holding their barricades. Giants with a fixed smile walk behind the towers, and huge Watchers float above them. Time slips here: towers fall, stand up again and fall in a loop, and sometimes you are taken back a few seconds. The StG 44 is waiting in a stone soldier's hands. Gutted floors open onto the void, a square to cross without being seen, a tank boulevard, a shopping arcade, rooftops, a corridor that keeps coming back.
+
+It ends against a smiling giant that breaks the scenery to reach you. Bullets do nothing: use the tanks and field guns. Aim for the head, leave the gun before it gets crushed, and wait for time to repair it.
+
+None of the little girls in the city is your sister. None of them has a torch.
+
 ## Bestiary
 
-Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses the Ringer, the Lure, the Peeker and the Spread. The Watcher and the Round are still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
+Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses the Ringer, the Lure, the Peeker and the Spread. Arc IV uses the Watcher (four times larger), the Lure, the Peeker, the Marksman, the Pinner and the Howler. The Round is still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
 
 | Monster | Rule |
 |---|---|
@@ -72,8 +81,9 @@ Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses t
 | **The Lure** | A serpent in a corridor. Its tail looks like your little sister. |
 | **The Peeker** | Your sister's head, leaning out from a wall. Its neck is very long. |
 | **The Spread** | A dead fish that grows along floors and walls. Cut a branch and everything past it dies. |
-
-Six ranged monsters are in the sandbox only, waiting for approval: the Marksman, the Pinner, the Lamplighter, the Howler, the Harpooner and the Nest.
+| **The Marksman** | You, scribbled over. Takes cover, dashes, changes position. When its thread turns white, dodge. |
+| **The Pinner** | Fifteen feet of sewn skin. Needles, a hook that reels you in (shoot the thread or dodge), threads stretched as traps. |
+| **The Howler** | Its mouth runs from throat to belly. It screams, vomits shadows, and a hand comes out of it. Shoot into the open mouth. |
 
 ## Build
 

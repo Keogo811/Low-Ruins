@@ -13,6 +13,7 @@ import { matiere, paliers, SORTIE } from './retro';
 import { fondre, mailler, os } from './sculpture';
 import { contenirMine, enMine } from './galeries';
 import { contenirMer, enMer } from './large';
+import { contenirRuines, enRuines } from './ruines';
 import { Penchee } from './penchee';
 
 export interface FicheMob { nom: string; idee: string; pv: number; vitesse: number; taille: number; degats: number; portee: number }
@@ -36,6 +37,7 @@ export interface Couloir { a: THREE.Vector3; b: THREE.Vector3; l: number; h: num
 export interface Scene {
   t: number; /** Position du joueur : un monstre peut la corriger pour lui barrer la route. */ j: THREE.Vector3; yeux: THREE.Vector3; regard: THREE.Vector3; vitesse: number; bruit: number; accroupi: boolean; lampe: boolean; obstacles: Obstacle[];
   couvert(a: THREE.Vector3, b: THREE.Vector3): boolean; son(nom: string, p: THREE.Vector3, gain: number, vitesse?: number): void; eteindre(s: number): void; peur(f: number): void; secouer(f: number): void; eclats(p: THREE.Vector3, couleur: string, n: number): void; dire(m: string, d: number): void;
+  /** Direction exacte du regard. */ axe: THREE.Vector3; /** Le joueur épaule. */ vise: boolean; /** Il vient de tirer. */ tire: boolean; /** Il esquive : rien ne le touche. */ elan: boolean; /** Un coup de fusil. */ tir(p: THREE.Vector3): void; /** Une ombre de plus. */ naitre(x: number, z: number): void;
 }
 export type Cible = [THREE.Vector3, number, number];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0), lisse = THREE.MathUtils.smoothstep;
@@ -68,7 +70,7 @@ const oeil = (pupilles: 1 | 3) => une('oeil' + pupilles, () => {
 });
 
 /** Écarte un point des obstacles, et des parois quand il y en a. */
-export function pousser(p: THREE.Vector3, R: number, l: Obstacle[]) { if (enMine(p.z)) contenirMine(p); if (enMer(p.z)) contenirMer(p); for (const b of l) { if (b.haut < p.y + 0.4 || b.bas > p.y + 1.5) continue; const X = p.x - b.x, Z = p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { p.x += (X / d) * (m - d); p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; p.x += du * C + dw * S; p.z += -du * S + dw * C; } }
+export function pousser(p: THREE.Vector3, R: number, l: Obstacle[]) { if (enMine(p.z)) contenirMine(p); if (enMer(p.z)) contenirMer(p); if (enRuines(p.z)) contenirRuines(p); for (const b of l) { if (b.haut < p.y + 0.4 || b.bas > p.y + 1.5) continue; const X = p.x - b.x, Z = p.z - b.z; if (b.r !== undefined) { const d = Math.hypot(X, Z), m = b.r + R; if (d < m && d > 1e-4) { p.x += (X / d) * (m - d); p.z += (Z / d) * (m - d); } continue; } const C = Math.cos(b.lacet!), S = Math.sin(b.lacet!), u = X * C - Z * S, w = X * S + Z * C, ex = b.dx! + R - Math.abs(u), ez = b.dz! + R - Math.abs(w); if (ex <= 0 || ez <= 0) continue; const du = ex < ez ? Math.sign(u || 1) * ex : 0, dw = ex < ez ? 0 : Math.sign(w || 1) * ez; p.x += du * C + dw * S; p.z += -du * S + dw * C; } }
 
 export abstract class Mob {
   /** Reste à l'origine du monde : ce qui suit le monstre est dans `corps`. */ groupe = new THREE.Group(); corps = new THREE.Group();
@@ -107,7 +109,8 @@ const aile = () => une('aile', () => {
 });
 
 /** Un ange comme on n'ose pas les peindre : trois roues couvertes d'yeux, six ailes, une prunelle triple. Tous les yeux te cherchent. */
-class Veilleur extends Mob {
+export class Veilleur extends Mob {
+  /** Sa ronde : il ne suit plus personne, il balaie le sol devant lui. */ ronde: THREE.Vector3[] | null = null; private pasRonde = 0; /** Décor : il flotte au loin et ne voit rien. */ aveugle = false;
   private anneaux: THREE.Group[] = []; private oeil = new THREE.Group(); private cone: THREE.Mesh; private vise = V(); private fixe = 0; private vu_ = false; private alt = 5.4;
   private ailes: { g: THREE.Group; s: number; k: number }[] = []; private petits: { o: THREE.Object3D; p: THREE.Vector3; r: number }[] = []; private yeux: THREE.InstancedMesh; private halo: THREE.Mesh; private mat = oeil(1).clone();
   constructor(x: number, z: number) {
@@ -122,11 +125,11 @@ class Veilleur extends Mob {
     this.halo = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), lueur('vec2 q=vU*2.-1.; float r=length(q),a=atan(q.y,q.x); float ra=.5+.5*sin(a*24.+sin(a*7.+t*.4)*2.); gl_FragColor=vec4(mix(vec3(.75,.52,.2),vec3(.9,.06,.03),k)*(smoothstep(1.,.2,r)*smoothstep(.12,.3,r)*(.1+.22*ra))*(.5+k),1.);')); this.halo.position.z = -0.9; this.halo.frustumCulled = false; this.corps.add(this.halo);
   }
   avancer(dt: number, c: Scene) {
-    this.debut(dt); const T = this.f.taille, d = Math.hypot(c.j.x - this.p.x, c.j.z - this.p.z), a = Math.atan2(c.j.x - this.p.x, c.j.z - this.p.z); if (this.sonne <= 0) { if (d > 11) this.aller(dt, c.j.x, c.j.z, this.f.vitesse, 1.4); else this.cap += Math.atan2(Math.sin(a - this.cap), Math.cos(a - this.cap)) * Math.min(1, dt * 1.4); } this.p.y = hauteur(this.p.x, this.p.z);
+    this.debut(dt); const T = this.f.taille, d = Math.hypot(c.j.x - this.p.x, c.j.z - this.p.z), a = Math.atan2(c.j.x - this.p.x, c.j.z - this.p.z); const R = this.ronde; if (this.sonne <= 0) { if (R) { const q = R[this.pasRonde % R.length]; if (this.fixe < 0.15 && this.aller(dt, q.x, q.z, this.f.vitesse, 0.9) < 3) this.pasRonde++; } else if (d > 11) this.aller(dt, c.j.x, c.j.z, this.f.vitesse, 1.4); else this.cap += Math.atan2(Math.sin(a - this.cap), Math.cos(a - this.cap)) * Math.min(1, dt * 1.4); } this.p.y = hauteur(this.p.x, this.p.z);
     this.alt += ((this.sonne > 0 ? 1.75 : 5.4 * T) - this.alt) * Math.min(1, dt * (this.sonne > 0 ? 12 : 1.2)); const h = this.p.clone().setY(this.p.y + this.alt + Math.sin(this.s * 1.1) * 0.25); this.poser(); this.corps.position.copy(h);
     this.anneaux.forEach((q, i) => { const w = (0.22 + i * 0.14) * (1 + this.fixe * 2.5) * (i % 2 ? -1 : 1); q.rotation.x += dt * w; q.rotation.y += dt * w * 0.7; });
-    const but = this.fixe > 0.1 ? c.yeux.clone() : V(c.j.x + Math.sin(this.s * 0.8) * 5, c.j.y, c.j.z + Math.cos(this.s * 0.57) * 5); this.vise.lerp(but, Math.min(1, dt * (this.fixe > 0.1 ? 3.2 : 1.6))); this.corps.updateMatrixWorld(); this.oeil.lookAt(this.vise);
-    const ax = this.vise.clone().sub(h).normalize(), v = c.yeux.clone().sub(h), l = v.length(), vu = this.sonne <= 0 && l < this.f.portee * T && v.normalize().dot(ax) > 0.975 && !c.couvert(h, c.yeux); if (vu && !this.vu_ && this.fixe < 0.1) c.son('hurle', h, 0.5, 0.45); this.vu_ = vu; this.fixe = Math.max(0, Math.min(1, this.fixe + (vu ? dt * 0.7 : -dt * 0.6)));
+    const but = this.fixe > 0.1 ? c.yeux.clone() : R ? V(this.p.x + Math.sin(this.cap + 0.75 * Math.sin(this.s * 0.55)) * 5.2 * T, this.p.y, this.p.z + Math.cos(this.cap + 0.75 * Math.sin(this.s * 0.55)) * 5.2 * T) : V(c.j.x + Math.sin(this.s * 0.8) * 5, c.j.y, c.j.z + Math.cos(this.s * 0.57) * 5); this.vise.lerp(but, Math.min(1, dt * (this.fixe > 0.1 ? 3.2 : 1.6))); this.corps.updateMatrixWorld(); this.oeil.lookAt(this.vise);
+    const ax = this.vise.clone().sub(h).normalize(), v = c.yeux.clone().sub(h), l = v.length(), vu = !this.aveugle && this.sonne <= 0 && l < this.f.portee * T && v.normalize().dot(ax) > 0.975 && !c.couvert(h, c.yeux); if (vu && !this.vu_ && this.fixe < 0.1) c.son('hurle', h, 0.5, 0.45); this.vu_ = vu; this.fixe = Math.max(0, Math.min(1, this.fixe + (vu ? dt * 0.7 : -dt * 0.6)));
     // au repos, deux ailes lui voilent la face ; quand il t'a trouvé, elles s'ouvrent toutes
     const o = lisse(this.fixe, 0, 0.7), bat = Math.sin(this.s * 1.5), [M0, M1, M2] = [[0.62, 1.05], [-0.12, 0.28], [-2.35, -1.05]]; for (const w of this.ailes) { const [r0, r1] = [M0, M1, M2][w.k], z = r0 + (r1 - r0) * o + bat * [0.1, 0.13, 0.03][w.k]; w.g.position.set(w.s * [0.9, 1.1, 1.25][w.k], [0.7, 0, 0.55][w.k], [-0.7, -0.75, 1.05 + w.s * 0.07][w.k]); w.g.scale.set(w.s, 1, 1).multiplyScalar([1.25, 1.35, 0.72][w.k]); w.g.rotation.set(0, w.s * ([0.3, 0.2, 0][w.k] - o * 0.25), w.s * z); }
     this.corps.updateMatrixWorld(true); const q = new THREE.Object3D(), w = V(), regarde = vu || this.fixe > 0.05 ? c.yeux : this.vise; this.petits.forEach((e, i) => { q.position.copy(w.copy(e.p).applyMatrix4(e.o.matrixWorld)); q.lookAt(regarde); const cil = Math.sin(this.s * 0.9 + i * 2.4) > 0.985 && !vu ? 0.12 : 1; q.scale.set(e.r, e.r * cil, e.r).multiplyScalar(T * (1 + this.fixe * 0.25)); q.updateMatrix(); this.yeux.setMatrixAt(i, q.matrix); }); this.yeux.instanceMatrix.needsUpdate = true; this.mat.emissive.setRGB(0.07 + 0.55 * this.fixe, 0.055 + 0.03 * this.fixe, 0.04);

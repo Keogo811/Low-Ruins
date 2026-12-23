@@ -145,7 +145,7 @@ export class Son {
   }
   /** Nappes continues, montées et baissées en douceur : pyramides, tempête, ver sous le sable, oasis. */
   private couches = new Map<string, GainNode>();
-  couche(nom: 'pyramide' | 'tempete' | 'ver' | 'oasis' | 'angoisse' | 'flot' | 'sourd' | 'mine' | 'cristaux' | 'caverne' | 'neant' | 'ressac' | 'large' | 'abysse' | 'orage', k: number) {
+  couche(nom: 'pyramide' | 'tempete' | 'ver' | 'oasis' | 'angoisse' | 'flot' | 'sourd' | 'mine' | 'cristaux' | 'caverne' | 'neant' | 'ressac' | 'large' | 'abysse' | 'orage' | 'ruines', k: number) {
     if (!this.pret) return; const c = this.c!; let g = this.couches.get(nom);
     if (!g) {
       if (k <= 0.001) return; g = c.createGain(); g.gain.value = 0; g.connect(this.sortie); this.couches.set(nom, g); const G = g;
@@ -163,10 +163,11 @@ export class Son {
       if (nom === 'large') { vent(260, 0.5, 0.9, 'lowpass', 0.17); vent(760, 0.9, 0.34, 'bandpass', 0.29); vent(2400, 0.7, 0.05, 'bandpass', 0.41); }
       if (nom === 'abysse') { osc(24.5, 0.8, 'sine', 0.06); osc(36.7, 0.5, 'triangle', 0.09); osc(38.1, 0.4, 'sine', 0.07); osc(155.6, 0.05, 'sine', 0.11); osc(164.8, 0.045, 'sine', 0.08); vent(85, 1.2, 1.3, 'lowpass', 0.05); g.connect(this.echo); }
       if (nom === 'orage') { vent(200, 0.6, 1.5, 'lowpass', 0.19); vent(900, 0.7, 0.6, 'bandpass', 0.37); vent(5200, 0.3, 0.28, 'highpass', 0.23); osc(32.7, 0.5, 'sine', 0.4); }
+      if (nom === 'ruines') { vent(170, 0.8, 0.9, 'lowpass', 0.07); vent(640, 5, 0.12, 'bandpass', 0.05); vent(1500, 9, 0.05, 'bandpass', 0.11); osc(30.9, 0.55, 'triangle', 0.05); osc(46.2, 0.3, 'triangle', 0.08); osc(65.4, 0.12, 'sawtooth', 0.03); osc(233, 0.02, 'sine', 0.07); osc(247, 0.018, 'sine', 0.09); g.connect(this.echo); }
       if (nom === 'flot') { vent(240, 0.5, 1.6, 'lowpass', 0.7); vent(900, 0.6, 0.6, 'bandpass', 1.1); vent(3200, 0.5, 0.2, 'highpass', 0.9); osc(43, 0.5, 'sine', 2.2); }
       if (nom === 'oasis') { for (const [f, a, l] of [[220, 0.3, 0.07], [277.2, 0.22, 0.11], [329.6, 0.2, 0.05], [493.9, 0.09, 0.13], [830.6, 0.03, 0.17]]) osc(f, a, 'sine', l); g.connect(this.echo); }
     }
-    const max = { pyramide: 0.3, tempete: 0.55, ver: 0.8, oasis: 0.09, angoisse: 0.2, flot: 0.75, sourd: 0.62, mine: 0.3, cristaux: 0.13, caverne: 0.15, neant: 0.4, ressac: 0.4, large: 0.34, abysse: 0.42, orage: 0.6 }[nom]; g.gain.setTargetAtTime(Math.max(0, Math.min(1, k)) * max, c.currentTime, 0.5);
+    const max = { pyramide: 0.3, tempete: 0.55, ver: 0.8, oasis: 0.09, angoisse: 0.2, flot: 0.75, sourd: 0.62, mine: 0.3, cristaux: 0.13, caverne: 0.15, neant: 0.4, ressac: 0.4, large: 0.34, abysse: 0.42, orage: 0.6, ruines: 0.34 }[nom]; g.gain.setTargetAtTime(Math.max(0, Math.min(1, k)) * max, c.currentTime, 0.5);
   }
   verre_() { this.cri_('verre', 0.75, 0.9 + Math.random() * 0.3, 0.35); }
   os() { this.craque(); }
