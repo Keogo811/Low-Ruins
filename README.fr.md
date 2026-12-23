@@ -33,7 +33,7 @@ Le jeu est en anglais par défaut. Le bouton **Français** du menu change la lan
 
 Le menu propose aussi la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
 
-**Bac à sable** (deuxième bouton du menu) : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, essayer le bestiaire, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
+**Bac à sable** : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, essayer le bestiaire, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
 
 **Avertissement :** sursauts, sons forts et flashs.
 
@@ -121,7 +121,7 @@ Tracé, cratères et relief : `src/ruines.ts` (`PIECES`, `CHEMIN`, `CRATERES`). 
 
 ## Bestiaire
 
-L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utilise le Sonneur, l'Appât, la Guetteuse et la Marée. L'arc IV utilise le Veilleur (quatre fois plus grand), l'Appât, la Guetteuse, le Tireur, l'Épingleuse et le Crieur. La Ronde attend. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
+L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utilise le Sonneur, l'Appât, la Guetteuse et la Marée. L'arc IV utilise le Veilleur (quatre fois plus grand), l'Appât, la Guetteuse, le Tireur, l'Épingleuse et le Crieur. La démo en reprend neuf. La Ronde attend. Bac à sable : `X` choisit, `C` appelle, `7` `8` taille, `9` `0` vitesse, `N` efface tout. Tous se combattent aussi au corps à corps (`F`).
 
 | Monstre | Règle |
 |---|---|
@@ -140,12 +140,24 @@ L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utili
 
 Pour les modifier : tableau `FICHES` en haut de `src/bestiaire.ts` (vie, vitesse, taille, dégâts, portée). Les réglages faits au bac à sable ne sont pas enregistrés : reporter les bons chiffres dans ce tableau. L'Appât a besoin d'un couloir (`Couloir` : entrée, fond, largeur, hauteur) ; celui du bac à sable est dans `src/bac.ts`.
 
-## L'ancienne zone (troisième bouton du menu)
+## La démo (bouton « Démo »)
 
-1. **La ville** : colonnes, immeubles éventrés, voie rapide rompue.
-2. **La vallée des ossements** : on traverse la cage thoracique puis le crâne d'une bête.
-3. **La mer de verre** : une eau miroir, une arche échouée, un géant qui passe.
-4. **La cathédrale** : l'autel et le ruban.
+Pour découvrir le jeu en quelques minutes, sans suivre les arcs. C'est l'ancienne ville, resserrée et repeuplée, avec trois armes.
+
+1. **La ville** : la Guetteuse, puis un abri éclairé d'où sort un vieux disque. La Winchester est dedans, et l'Appât aussi. Ombres, Vitrier, Penchée.
+2. **La vallée des ossements** : une barricade de soldats de pierre, le Sonneur, la Couseuse. La StG 44 est dans le crâne de la bête. À la sortie : un assaut et un Tireur.
+3. **La mer de verre** : l'Écho, un colosse qui passe, un Veilleur en ronde, une dernière horde et le Crieur.
+4. **La nef** : l'autel et le ruban.
+
+Déroulé, décor ajouté et reprises : `src/demo.ts` (`MOMENTS`, `REPRISES`). Géographie d'origine : `src/monde.ts`.
+
+## Musique
+
+Dix thèmes composés pour le jeu (`themes/SOURCES.md`). Ils sont rares exprès : la plupart du temps, il n'y a que le vent et les bruits. Chaque arc dit ce qu'il veut entendre dans sa fonction `airs()` ; `src/musique.ts` s'occupe des fondus. La plupart ne jouent qu'une fois par passage.
+
+Pour le combat final, le bouton « Musique du boss : choisir un fichier » remplace le thème du jeu par un fichier à soi. Le navigateur le garde en mémoire ; cliquer sur son nom revient au thème d'origine.
+
+`musiques/` est ignoré par Git : ne jamais publier de musique sous droits d'auteur dans ce dépôt.
 
 ## Modifier
 
@@ -171,6 +183,8 @@ npm run construire   # recrée dist/jeu.html
 | `src/galeries.ts`, `src/mine.ts`, `src/arc2.ts` | L'arc II : tracé, décor, déroulé |
 | `src/large.ts`, `src/ocean.ts`, `src/arc3.ts` | L'arc III : route, décor, déroulé |
 | `src/ruines.ts`, `src/cite.ts`, `src/geant.ts`, `src/arc4.ts` | L'arc IV : tracé, décor, géants, déroulé |
+| `src/demo.ts` | La démo : décor ajouté, déroulé |
+| `src/musique.ts`, `themes/` | Les musiques et leurs fondus |
 | `src/bestiaire.ts`, `src/bestiaire2.ts` | Les monstres |
 | `src/langue.ts` | Anglais et français : toutes les phrases du jeu |
 | `src/feu.ts` | Flammes au sol, traces, contournement |
@@ -188,10 +202,6 @@ npm run construire   # recrée dist/jeu.html
 | `src/son.ts` | Lecture des sons dans l'espace, voix des ombres, ambiances par zone |
 | `sons/banque.ogg` | Bruitages réels montés par `outils/montage.py` |
 
-Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, positions des événements dans `moments` et composition des embuscades dans `scenario`, surprises dans `EFFROIS` (`src/main.ts`), dégâts et recul des armes dans `ARSENAL` (`src/arsenal.ts`). Les néons sont gardés pour une autre zone : `ZONE_NEON` dans `src/monde.ts`.
+Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, surprises dans `EFFROIS` (`src/main.ts`), dégâts et recul des armes dans `ARSENAL` (`src/arsenal.ts`). Les néons sont gardés pour une autre zone : `ZONE_NEON` dans `src/monde.ts`.
 
 En cas de problème : ouvrir la console du navigateur (F12) et lire la ligne rouge.
-
-**Musique du boss** : dans le menu, « Musique du boss : choisir un fichier ». Le navigateur la garde en mémoire. Autre solution : la poser à côté de la page, sous le nom `musiques/boss.mp3` (`src/musique.ts`).
-
-`musiques/` est ignoré par Git : ne jamais publier de musique sous droits d'auteur dans ce dépôt.

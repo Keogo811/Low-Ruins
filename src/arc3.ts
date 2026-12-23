@@ -10,6 +10,7 @@ import { Atelier } from './costumes';
 import type { Foyer } from './feu';
 import { avanceO, axeO, contenirMer, dedans, enMer, force, LAME, O0, PONTS, PORT, pontSous, signe, type Pont } from './large';
 import { capO, DESSOUS, surMer, type Ocean } from './ocean';
+import type { Airs } from './musique';
 import type { Objet } from './objets';
 import { Personnage } from './perso';
 import { matiere } from './retro';
@@ -86,7 +87,7 @@ export class Arc3 {
   private ordre(n: string) { return ['1', '2', 'A', 'B', 'D', 'C', 'E', 'F', 'G', 'H', '3', '4'].indexOf(n.split(':')[1]); }
   /** La barque, sur la route, au repos. */
   private placer(s: number, u = 0) { const b = this.b, j = this.r.joueur, p = surMer(s, u); this.lieu = null; Object.assign(b, { x: p.x, z: p.z, v: 0, w: 0, a: capO(s) + Math.PI }); this.derive.set(0, 0, 0); this.tenir(0.016, 0); j.replacer(p.z, p.x); j.lacet = b.a; j.tangage = -0.05; j.abord = this.assise; j.range = true; this.sortie = 0; }
-  private remettre() { const r = this.r, o = r.ocean; r.betes.vider(); this.vers_ = []; o.ver.arreter(); for (const l of [o.bras.l, o.brasLoin.l]) for (const q of l) { q.but = 0; q.sort = 0; } for (const q of o.ecueils) { q.y = q.but = q.haut ? -11 : 0; } for (const q of this.poignes) { q.but = q.k = 0; } this.doubleS = this.plonge = this.ombreT = this.marche = this.dos = this.oeilT = this.gueuleT = this.couleT = this.grandeT = -1; this.vuT = 0; this.choc = 2; this.mainsDans = 14; this.lameT = -1; this.lameDans = 22; LAME.h = 0; for (const q of this.nageurs) { q.but = 0; q.f = 0; } o.marcheur.groupe.visible = o.grandOeil.visible = o.gueule.visible = o.derriere.visible = o.passant.visible = o.grande.visible = false; o.ouvert = 0; this.double.groupe.visible = false; if (this.reprise.s < 3715 && o.coule) { o.coule.y = -1; o.coule.o!.position.y = -1; } o.chaine.position.y = this.fait.has('cuirasse') ? -14 : 0; o.ile.position.y = this.fait.has('paquebot') ? -60 : -2; for (const e of o.ile.children) if (e.name === 'oeil') e.visible = false; if (this.reprise.s > 5100) this.grandeT = 30; r.soeur.groupe.visible = true; }
+  private remettre() { this.assaut = 0; const r = this.r, o = r.ocean; r.betes.vider(); this.vers_ = []; o.ver.arreter(); for (const l of [o.bras.l, o.brasLoin.l]) for (const q of l) { q.but = 0; q.sort = 0; } for (const q of o.ecueils) { q.y = q.but = q.haut ? -11 : 0; } for (const q of this.poignes) { q.but = q.k = 0; } this.doubleS = this.plonge = this.ombreT = this.marche = this.dos = this.oeilT = this.gueuleT = this.couleT = this.grandeT = -1; this.vuT = 0; this.choc = 2; this.mainsDans = 14; this.lameT = -1; this.lameDans = 22; LAME.h = 0; for (const q of this.nageurs) { q.but = 0; q.f = 0; } o.marcheur.groupe.visible = o.grandOeil.visible = o.gueule.visible = o.derriere.visible = o.passant.visible = o.grande.visible = false; o.ouvert = 0; this.double.groupe.visible = false; if (this.reprise.s < 3715 && o.coule) { o.coule.y = -1; o.coule.o!.position.y = -1; } o.chaine.position.y = this.fait.has('cuirasse') ? -14 : 0; o.ile.position.y = this.fait.has('paquebot') ? -60 : -2; for (const e of o.ile.children) if (e.name === 'oeil') e.visible = false; if (this.reprise.s > 5100) this.grandeT = 30; r.soeur.groupe.visible = true; }
   quitter() { const j = this.r.joueur; this.actif = false; j.abord = null; j.range = false; for (const c of ['large', 'abysse', 'orage', 'ressac', 'angoisse', 'sourd', 'caverne', 'oasis'] as const) this.r.son.couche(c, 0); this.r.son.repertoire = null; this.r.ciel.saigner(0); this.r.soeur.groupe.visible = false; }
   private atteindre(s: number) { if (s > this.reprise.s) this.reprise = { s, lieu: null, k: '' }; }
 
@@ -103,7 +104,7 @@ export class Arc3 {
     const r = this.r, c = r.ocean.chaine, p = c.position, w = r.ocean.repere.treuil; this.fait.add('cuirasse'); const j = r.joueur.p.clone();
     this.jouer([{ duree: 4, debut: () => { r.son.cri_('treuil', 1.1, 0.8); }, image: (k, s, dt) => { r.cine.acteur(r.cine.heros, w.x + 0.2, w.z + 1.25, Math.PI, r.temps(), dt, 0, 'marche'); r.cine.arme.visible = false; for (const i of [0, 1]) r.cine.heros.epaules[i].rotation.x = -1.2 + 0.4 * Math.sin(s * 6 + i); this.vue(V(w.x + 3.6 - k, w.y + 1.2, w.z + 3.2), V(w.x, w.y + 0.2, w.z), 52); void dt; } },
       { duree: 6.5, debut: () => { r.son.cri_('coque', 1.2, 0.6, 1); r.plusTard(1.5, () => { r.son.impact(); r.son.pierre(3); r.son.seisme(1); }); }, image: (k, s) => { p.y = -14 * lisse(s, 1.2, 3.4); c.rotation.z = 0.12 * lisse(s, 0.6, 1.4); if (s > 1.4 && s < 3.6) { r.joueur.secousse = 0.3; for (let i = 0; i < 3; i++) r.part.jet(V(p.x + (Math.random() - 0.5) * 60, 0.4, p.z), { n: 12, couleur: SANG, taille: 0.4, vie: 1.5, vitesse: 8, etale: 0.5, dir: HAUT, poids: 10, rayon: 1.5 }); } this.vue(V(p.x - 14 + k * 4, 8 + k * 4, p.z + 40), V(p.x, 1, p.z), 60); } }],
-    () => { Object.assign(this.b, { x: r.ocean.repere.cuirassedescend.x + 2.6, z: r.ocean.repere.cuirassedescend.z }); r.joueur.replacer(j.z, j.x); r.dire('Le bruit est descendu très bas. Quelque chose l’a entendu.', 5); r.plusTard(2.5, () => { r.son.cri_('abysse', 1.2); r.son.cri_('tambour', 0.9); r.rythmer(6, 3); r.surgir({ courent: 9, cachees: 2 }); }); r.plusTard(14, () => r.dire('L’échelle, à droite. Elle a amené la barque.', 4)); });
+    () => { Object.assign(this.b, { x: r.ocean.repere.cuirassedescend.x + 2.6, z: r.ocean.repere.cuirassedescend.z }); r.joueur.replacer(j.z, j.x); r.dire('Le bruit est descendu très bas. Quelque chose l’a entendu.', 5); r.plusTard(2.5, () => { r.son.cri_('abysse', 1.2); r.son.cri_('tambour', 0.9); this.assaut = 46; r.rythmer(6, 3); r.surgir({ courent: 9, cachees: 2 }); }); r.plusTard(14, () => r.dire('L’échelle, à droite. Elle a amené la barque.', 4)); });
   }
   private corne() {
     const r = this.r, i = r.ocean.ile, y0 = -2, g = i.position, j = r.joueur.p.clone(); this.fait.add('paquebot'); const yeux = i.children.filter((e) => e.name === 'oeil');
@@ -340,6 +341,14 @@ export class Arc3 {
     }
     // tomber à la mer n'est pas prévu : le bastingage tient
   }
+  private assaut = 0;
+  /** La musique que réclame l'endroit. Au-dessus des fonds : aucune. */
+  airs(): Airs {
+    const s = this.s, p = this.r.cam.position, a: Airs = {}; if (this.assaut > 0 && this.lieu === 'cuirasse') a.tenir = 0.8;
+    if (!this.fait.has('paquebot') && dans(s, 4000, 4420)) { const b = this.r.ocean.repere.paquebotB, d = p.distanceTo(b); a.bal = this.lieu === 'paquebot' ? 0.18 + 0.77 * lisse(d, 62, 7) : 0.34 * lisse(d, 190, 40); } // le disque tourne tout seul
+    if (!this.lieu && dans(s, 200, 1335)) a.route = 0.75; if (!this.lieu && s > 5425 || this.etape === 'port') a.main = 0.75;
+    return a;
+  }
   frayeurs() { const s = this.s; if (!this.lieu) return dans(s, 1500, 2400) || dans(s, 2800, 5000) ? ['vide', 'halete', 'rire', 'appel', 'dents', 'archet'] : []; return this.interieur > 0.5 ? ['pas', 'vide', 'halete', 'lampe', 'mur', 'emmuree', 'rire', 'appel', 'course', 'suiveuse', 'foule'] : ['vide', 'halete', 'rire', 'appel', 'guet']; }
 
   // ------------------------------------------------------------ l'air du lieu
@@ -356,6 +365,7 @@ export class Arc3 {
     son.repertoire = I > 0.5 ? [['coque', 0.5, 0.6, 1], ['goutte', 0.35, 0.8, 1.2], ['plainte', 0.3, 0.6, 0.8]] : mi > 0.4 ? [['cristal', 0.12, 0.6, 0.9], ['fredon', 0.12, 0.7, 0.9]] : s < 2760 ? [['abysse', 0.4, 0.8, 1.3], ['sifflement', 0.12, 0.25, 0.4]] : s < 4480 ? [['coque', 0.4, 0.6, 1], ['sifflement', 0.1, 0.25, 0.4]] : s < 5400 ? [['tambour', 0.5, 0.6, 0.8], ['foule', 0.25, 0.5, 0.7]] : [['sifflement', 0.12, 0.25, 0.4]]; son.cadence = [9, 20]; void dt;
   }
   avancer(dt: number, t: number) {
+    this.assaut -= dt;
     const r = this.r, o = r.ocean, jeu = r.jouable(), b = this.b, s = avanceO(r.cam.position.z), calme = lisse(s, 2436, 2470) * (1 - lisse(s, 2590, 2640));
     if (jeu) { if (this.lieu) this.tenir(dt, t); else this.ramer(dt, t); } this.ambiance(dt); this.sonner(dt, jeu); if (this.etape !== 'port' || r.cine.enCours && this.b.v > 0) this.montrer(dt, t);
     if (jeu && !this.lieu) { this.vivre(dt, t); r.cam.rotation.z += b.roul * 0.72; r.cam.rotation.x += b.tang * 0.62; r.cam.position.y += 0.012 * Math.sin(b.ph * 6.283) * b.rame; r.cam.position.addScaledVector(V(-Math.sin(b.a), 0, -Math.cos(b.a)), -0.05 * Math.sin(b.ph * 6.283) * b.rame); }

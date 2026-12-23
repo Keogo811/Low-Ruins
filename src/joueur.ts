@@ -98,7 +98,7 @@ export class Joueur {
     this.v.y -= 13.5 * dt;
     this.p.addScaledVector(this.v, dt);
 
-    const lim = this.p.z < -20 && this.p.z > -112 ? 17 : 42;
+    const lim = this.p.z < -20 && this.p.z > -112 ? 17 : this.p.z > -20 ? 23.4 : 42;
     const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) || enRuines(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
     if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
       this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); contenir(this.p);

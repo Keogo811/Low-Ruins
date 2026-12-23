@@ -10,6 +10,7 @@ import type { Cite, Tir } from './cite';
 import type { Foyer } from './feu';
 import { Geant, Horizon, Souriant } from './geant';
 import { marbre } from './lointain';
+import type { Airs } from './musique';
 import type { Objet } from './objets';
 import type { Ombre } from './ombres';
 import { beton } from './cite';
@@ -95,8 +96,6 @@ export class Arc4 {
     const r = this.r, c = r.cite; this.vus.clear(); this.lus.clear(); this.faits.clear(); this.possede = new Set<NomArme>(['c96', 'pompe', 'mosin']); this.reprise = 3; this.pvReprise = 14; this.boss = 'non'; c.stg.visible = true; r.joueur.aMiroir = true; r.peur.cran = 0.15; r.joueur.arme.desarmee = false; r.joueur.arme.forcer('c96'); r.cine.equiper('c96'); this.remettre(); r.joueur.replacer(N0 - 3, 0); r.changer('cine');
     r.cine.jouer(this.ouverture(), () => { r.paupieres(1); r.joueur.replacer(N0 - 6, 0); r.joueur.arme.jouer('sortie'); r.changer('jeu'); r.titre('Arc IV', 'La ville', 6); r.plusTard(7, () => r.dire('Aucune d’elles n’a de torche. Aucune d’elles n’est ta soeur.', 5.5)); });
   }
-  /** Commence plus loin, comme si tout ce qui précède était fait. */
-  commencerA(s: number) { this.commencer(); this.r.cine.arreter(); for (const [n, m] of [['siege1', 660], ['toit', 1000], ['epingle', 1690], ['crieur', 1950], ['siege2', 2140]] as const) if (s > m) this.faits.add(n); if (s > 660) { this.possede.add('stg44'); this.r.cite.stg.visible = false; this.r.joueur.arme.forcer('stg44'); this.r.cine.equiper('stg44'); } for (const [n, m] of Object.entries(MOMENTS)) if (m <= s) this.vus.add(n); this.reprise = s; this.reprendre(); this.r.changer('jeu'); }
   reprendre() { const r = this.r, a = r.joueur.arme, rendre = this.possede.has('stg44') && !this.faits.has('siege1'); if (rendre) this.reprise = 622; // mort avant la fin du siège : il faut reprendre l'arme, c'est elle qui le lance
     for (const [n, s] of Object.entries(MOMENTS)) if (s > this.reprise - 12) this.vus.delete(n); // ce qui se déclenche juste avant le point de reprise doit se rejouer aussi
     if (this.boss === 'combat' || this.boss === 'scene') { this.remettre(); this.combat(); return; } this.boss = 'non'; this.remettre(); const p = lieuR(this.reprise); r.joueur.replacer(p.z, p.x); r.joueur.lacet = Math.atan2(-p.dx, p.dn); a.forcer(a.nom); a.remplir(); a.jouer('sortie'); if (rendre) { this.possede.delete('stg44'); r.cite.stg.visible = true; a.forcer('c96'); r.cine.equiper('c96'); r.dire('Il tient de nouveau son arme.', 4); } }
@@ -291,6 +290,8 @@ export class Arc4 {
 
   // ------------------------------------------------------------ le reste
   tirer(o: THREE.Vector3, d: THREE.Vector3, dist: number) { if (this.boss !== 'combat') return; const [q] = this.geant.zones(), w = q[0].clone().sub(o), l = w.dot(d); if (l < 0 || l > dist + 30 || w.lengthSq() - l * l > q[1] ** 2) return; this.geant.aveugler(); const p = o.clone().addScaledVector(d, l - q[1] * 0.8); this.r.part.jet(p, { n: 8, couleur: '#cfc6b8', taille: 0.3, vie: 0.8, vitesse: 5, etale: 0.9, poids: 7 }); }
+  /** La musique que réclame l'endroit. Sur la place, dans la galerie et dans le couloir : aucune. */
+  airs(): Airs { const s = this.s; if (this.musique > 0) return { boss: 0.95 }; if (this.boss === 'envol' || this.boss === 'fin') return { oeil: 1 }; if (this.boss !== 'non') return {}; if (this.siege && this.siege.t > 1) return { tenir: 0.85 }; if (dans(s, 716, 905) || dans(s, 1702, 1852)) return { ville: 0.75 }; return {}; }
   frayeurs() { const s = this.s; if (this.siege || this.boss !== 'non' || this.retour) return []; if (dans(s, 1960, 2060)) return ['pas', 'halete', 'rire', 'suiveuse', 'emmuree']; if (this.clos) return ['pas', 'vide', 'halete', 'lampe', 'mur', 'emmuree', 'rire', 'appel', 'course', 'suiveuse', 'foule', 'diversion']; return ['rire', 'pas', 'pierre', 'pleurs', 'silhouette', 'silhouette', 'appel', 'archet', 'suiveuse', 'diversion', 'apparition', 'gel', 'guet', 'mur', 'perchee', 'homme', 'sirene', 'tambour', 'foule', 'course']; }
 
   private teinte = { c: new THREE.Color(), h: new THREE.Color(), g: new THREE.Color(), a: new THREE.Color(), u: new THREE.Color() };

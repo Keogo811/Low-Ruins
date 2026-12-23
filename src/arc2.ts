@@ -10,6 +10,7 @@ import { axeM, avanceM, contenirMine, dansZone as dans, fond, large, limite, M0,
 import type { Lumiere } from './lieux';
 import { capM, lieuM, type Mine } from './mine';
 import { hauteur } from './monde';
+import type { Airs } from './musique';
 import type { Objet } from './objets';
 import { creerBarque } from './ocean';
 import type { Personnage } from './perso';
@@ -79,7 +80,7 @@ export class Arc2 {
   reprendre() { const q = this.reprise; for (const [n, s] of Object.entries(MOMENTS)) if (s > q.s + 1) this.vus.delete(n); this.remettre(); this.placer(q.s, q.u); if (this.possede.has('flammes') && (q.s < 541 || q.s > 1056)) this.possede.delete('flammes'); const n = this.possede.has('flammes') ? 'flammes' : this.possede.has('pompe') ? 'pompe' : 'c96'; this.r.joueur.arme.forcer(n); this.r.joueur.arme.remplir(); this.r.cine.equiper(n); this.r.joueur.arme.jouer('sortie'); }
   private placer(s: number, u = 0) { const j = this.r.joueur; j.replacer(M0 - s, axeM(s) + u); j.lacet = capM(s) + Math.PI; }
   private atteindre(s: number, u = 0) { if (s > this.reprise.s) this.reprise = { s, u }; }
-  private remettre() { const r = this.r, e = this.elle_, s = this.reprise.s; this.echouee = false; this.barque.g.visible = false; if (s >= 1281) r.plusTard(0.01, () => this.echouer()); r.betes.vider(); this.echo = this.sonneur = null; this.compte = -1; this.dit = this.nes = 0; this.bouge = 0; this.noir = 0; this.porte_ = true; for (const f of this.feux) r.mine.lumieres.splice(r.mine.lumieres.indexOf(f.l), 1); this.feux = []; this.projet = null; this.dormis.clear(); r.mine.tailleurs.but = 0; r.mine.geste = null; e.liste = s < 800 ? STATIONS : s < 1060 ? SUITE : RETOUR; e.k = Math.max(0, e.liste.findIndex((q) => q[0] > s + 5)); if (e.k < 0) e.k = 0; if (dans(s, ZONE.caverne)) e.k = STATIONS.length - 1; const q = e.liste[e.k]; e.s = Math.min(q[0], s + 7); e.u = q[1] * 0.5; e.ici = false; r.soeur.groupe.visible = true; }
+  private remettre() { this.assaut = 0; const r = this.r, e = this.elle_, s = this.reprise.s; this.echouee = false; this.barque.g.visible = false; if (s >= 1281) r.plusTard(0.01, () => this.echouer()); r.betes.vider(); this.echo = this.sonneur = null; this.compte = -1; this.dit = this.nes = 0; this.bouge = 0; this.noir = 0; this.porte_ = true; for (const f of this.feux) r.mine.lumieres.splice(r.mine.lumieres.indexOf(f.l), 1); this.feux = []; this.projet = null; this.dormis.clear(); r.mine.tailleurs.but = 0; r.mine.geste = null; e.liste = s < 800 ? STATIONS : s < 1060 ? SUITE : RETOUR; e.k = Math.max(0, e.liste.findIndex((q) => q[0] > s + 5)); if (e.k < 0) e.k = 0; if (dans(s, ZONE.caverne)) e.k = STATIONS.length - 1; const q = e.liste[e.k]; e.s = Math.min(q[0], s + 7); e.u = q[1] * 0.5; e.ici = false; r.soeur.groupe.visible = true; }
   quitter() { this.actif = false; this.echouee = false; this.r.ciel.saigner(0); for (const c of ['mine', 'cristaux', 'caverne', 'neant', 'ressac', 'angoisse', 'sourd'] as const) this.r.son.couche(c, 0); this.r.son.repertoire = null; this.torche.visible = false; this.r.ciel.groupe.visible = true; this.r.soeur.groupe.visible = false; }
 
   // ------------------------------------------------------------ scènes
@@ -176,6 +177,9 @@ export class Arc2 {
   private surprendre() { const r = this.r; r.plusTard(4.5, () => { r.eteindre(1.4); r.son.cri_('pattes', 1, 0.9); }); r.plusTard(6, () => { this.bete('couseuse', this.s - 13); this.bete('couseuse', Math.min(320, this.s + 11)); r.son.archet(1.2); }); }
   /** Dans les cristaux, certains éclats sourient. */
   private reveiller() { const r = this.r, j = r.joueur.p; r.mine.dormeurs.forEach((p, i) => { const d = p.distanceTo(j); if (d < 19 && !this.dormis.has(i) && avanceM(p.z) > this.s + 3) { this.dormis.add(i); const v = r.betes.naitre('vitrier', p.x, p.z, undefined as never) as Vitrier; v.dort = true; v.cap = Math.atan2(j.x - p.x, j.z - p.z) + 0.6; } }); for (const b of r.betes.liste) if (b instanceof Vitrier && this.s - avanceM(b.p.z) > 26) b.mort = true; }
+  /** Secondes de musique de combat qui restent. */ private assaut = 0;
+  /** La musique que réclame l'endroit. Dans les galeries et dans le noir : aucune. */
+  airs(): Airs { const s = this.s; if (this.assaut > 0) return { tenir: 0.8 }; if (dans(s, [334, 442]) || dans(s, [548, 800])) return { montagne: 0.8 }; if (s > 1196) return { main: 0.7 }; return {}; }
   private passe(n: string) { if (this.vus.has(n) || this.s < MOMENTS[n]) return false; this.vus.add(n); return true; }
   private scenario() {
     const r = this.r, { son } = r, s = this.s; for (const q of REPRISES) if (s > q && q > this.reprise.s && !(q === 1057 && this.compte >= 0)) this.atteindre(q);
@@ -197,10 +201,10 @@ export class Arc2 {
     if (this.passe('noirci')) { r.calmer(); if (this.echo && !this.echo.mort) { this.echo.mort = true; r.part.jet(this.echo.p.clone().setY(this.echo.p.y + 1), { n: 160, couleur: '#a9a69c', taille: 0.12, vie: 1.6, vitesse: 2, etale: 1, poids: 5 }); r.ici(this.echo.p, 60, () => son.pierre(3)); } for (const b of r.betes.liste) b.mort = true; son.silence(8); }
     if (this.passe('caverne')) { this.jouer(this.revelation(), 549, () => { r.dire('Il ne te regarde pas. Tu es trop petit pour ça.', 5); this.calmeC = 0; }); return; }
     if (this.passe('retour')) { r.calmer(); this.min = 816; r.dire('Il reste du carburant. Les galeries, elles, sont pleines.', 4.5); son.silence(4); this.elle_.liste = SUITE; this.elle_.k = 0; this.elle_.s = Math.max(this.elle_.s, this.s + 6); this.elle_.u = 0; }
-    if (this.passe('meute')) { r.rythmer(8, 4); son.cri(); r.surgir({ courent: 8, murs: 3, emmurees: 3 }); }
+    if (this.passe('meute')) { this.assaut = 38; r.rythmer(8, 4); son.cri(); r.surgir({ courent: 8, murs: 3, emmurees: 3 }); }
     if (this.passe('dortoir')) { son.silence(3); r.dire('Des couchettes. Quelqu’un a bordé chaque lit.', 4.5); r.plusTard(6, () => { son.cri_('nourrisson', 0.8, 0.9); r.eteindre(1.2); r.rythmer(10, 4); r.surgir({ tapies: 6, cachees: 3, courent: 5 }); }); }
     if (this.passe('relais')) { r.rythmer(8, 4); r.surgir({ murs: 3, emmurees: 3, courent: 5 }); }
-    if (this.passe('fosse')) { son.silence(3); r.dire('Elles attendaient que tu aies de la place.', 4); r.plusTard(4, () => { son.cri_('tambour', 1); son.cri(); son.archet(1.4); r.rythmer(13, 5); r.surgir({ courent: 14, toits: 3, tapies: 4 }); r.surgir({ geants: 2, courent: 6 }); }); }
+    if (this.passe('fosse')) { son.silence(3); r.dire('Elles attendaient que tu aies de la place.', 4); r.plusTard(4, () => { son.cri_('tambour', 1); son.cri(); son.archet(1.4); this.assaut = 60; r.rythmer(13, 5); r.surgir({ courent: 14, toits: 3, tapies: 4 }); r.surgir({ geants: 2, courent: 6 }); }); }
     if (this.passe('course')) { son.cri_('pattes', 1.2, 1.1); r.eteindre(1); r.plusTard(1.2, () => { this.bete('couseuse', this.s - 14); r.dire('Derrière.', 2); }); r.plusTard(7, () => { if (this.s < 1056) this.bete('couseuse', Math.min(1056, this.s + 13)); }); }
     if (this.passe('vide')) { r.calmer(); if (this.possede.has('flammes')) { this.possede.delete('flammes'); this.prendre('pompe'); r.dire('La flamme s’étouffe. Il n’y a plus d’air pour elle, ici.', 3.5); } r.betes.vider(); this.min = 1067; this.compte = 0; this.dit = 0; this.nes = 0; this.porte_ = false; son.silence(3); r.son.geste('gaz', 0.7); CouCasse.preparer(3); }
     if (this.passe('porte')) { this.min = 1171; r.betes.vider(); son.silence(6); }
@@ -252,7 +256,7 @@ export class Arc2 {
     const Z: [string, number, number, number][] = s < 230 ? [['boisage', 0.4, 0.7, 1], ['goutte', 0.35, 0.8, 1.2], ['eboulis', 0.35, 0.5, 0.8], ['wagonnet', 0.3, 0.7, 0.9]] : s < 325 ? [['goutte', 0.35, 0.8, 1.2], ['plainte', 0.3, 0.6, 0.8]] : cr > 0.3 ? [['cristal', 0.35, 0.7, 1.4]] : ca > 0.3 ? [['cristal', 0.14, 0.5, 0.8], ['colosse', 0.3, 0.3, 0.4], ['fredon', 0.12, 0.7, 0.9]] : vi > 0.3 ? [['pattes', 0.35, 0.7, 0.9], ['murmure', 0.25, 0.5, 0.7], ['os', 0.35, 0.5, 0.7]] : s > 1220 ? [['sifflement', 0.12, 0.25, 0.4]] : [['goutte', 0.35, 0.8, 1.2], ['boisage', 0.35, 0.7, 0.9]]; son.repertoire = Z; son.cadence = vi > 0.3 ? [7, 15] : ca > 0.3 ? [14, 26] : [8, 18];
     this.rumeur -= dt; if (jeu && this.rumeur < 0) { this.rumeur = 2.5 + Math.random() * 5; if (s < 320 || s > 500 && s < 536) { const p = r.joueur.p.clone().add(V((Math.random() - 0.5) * 9, 0, (Math.random() - 0.5) * 16)); r.ici(p, 18, () => son.cri_('goutte', 0.5, 0.8 + Math.random() * 0.5, 0.9)); } }
   }
-  avancer(dt: number, t: number) {
+  avancer(dt: number, t: number) { this.assaut -= dt;
     const r = this.r, jeu = r.jouable(), s = this.s; this.pasReflet += r.joueur.vitesse * dt * 0.56; this.ambiance(); this.sonner(dt, jeu); r.mine.avancer(dt, t, r.cam.position, avanceM(r.cam.position.z)); this.eclairer(dt, t);
     if (dans(avanceM(r.cam.position.z), ZONE.caverne) && Math.random() < dt * 30) { const p = r.cam.position; r.part.jet(V(p.x + (Math.random() - 0.5) * 34, p.y + (Math.random() - 0.35) * 9, p.z + (Math.random() - 0.5) * 34), { n: 1, couleur: Math.random() < 0.5 ? '#fff0b8' : '#9ff2e0', taille: 0.05, vie: 6, vitesse: 0.4, etale: 1, poids: -0.03, frein: 0.1, eclat: 1.9 }); }
     if (!jeu) return; if (this.min && s < this.min) { r.joueur.p.z = M0 - this.min; r.joueur.p.x = axeM(this.min) + Math.max(-limite(this.min), Math.min(limite(this.min), r.joueur.p.x - axeM(s))); }

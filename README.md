@@ -33,9 +33,11 @@ The game is in English by default. The **Français** button in the menu switches
 
 The menu also has picture sharpness, an invincible mode for testing, and “Soft effects”, which tones down flashes and distortion.
 
-**Sandbox** (second button in the menu): a closed yard with six weapons, every monster, and slow motion. The keys are listed on screen.
+**Sandbox** : a closed yard with six weapons, every monster, and slow motion. The keys are listed on screen.
 
 **Warning:** jump scares, loud sounds and flashes.
+
+**Demo**: a short, self-contained run for anyone who has no time for the four arcs. A ruined city, a valley of bones, a sea of glass and a nave, with three weapons and nine of the monsters.
 
 ## Fear
 
@@ -64,13 +66,15 @@ More than two kilometers through a collapsed modern city under a red sky. Its pe
 
 It ends against a smiling giant that breaks the scenery to reach you. Bullets do nothing: use the tanks and field guns. Aim for the head, leave the gun before it gets crushed, and wait for time to repair it.
 
-**Boss music:** the menu lets you pick an audio file of your own. The browser remembers it, and it plays during the final fight. You can also put it next to the page as `musiques/boss.mp3`. No copyrighted music ships with the game.
-
 None of the little girls in the city is your sister. None of them has a torch.
+
+## Music
+
+Ten original themes (see `themes/SOURCES.md`). They are rare on purpose: most of the time there is only wind and noise. For the final fight, the menu also lets you pick an audio file of your own; the browser remembers it, and clicking its name brings the original theme back. No copyrighted music ships with the game.
 
 ## Bestiary
 
-Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses the Ringer, the Lure, the Peeker and the Spread. Arc IV uses the Watcher (four times larger), the Lure, the Peeker, the Marksman, the Pinner and the Howler. The Round is still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
+Arc II uses the Ringer, the Seamstress, the Glazier and the Echo. Arc III uses the Ringer, the Lure, the Peeker and the Spread. Arc IV uses the Watcher (four times larger), the Lure, the Peeker, the Marksman, the Pinner and the Howler. The demo brings back nine of them. The Round is still waiting. In the sandbox: `X` selects, `C` summons, `7` `8` size, `9` `0` speed, `N` clears.
 
 | Monster | Rule |
 |---|---|
