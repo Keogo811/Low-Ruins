@@ -471,6 +471,8 @@ const EN: Record<string, string> = {
   'Vous étiez deux à le regarder.': 'There were two of you watching it.',
   'Elle attend encore. Tu peux revenir.': 'She is still waiting. You can go back.',
   'Souris non capturée : maintiens le clic pour regarder.': 'Mouse not captured: hold the button to look around.',
+  'Il faut un clavier et une souris : ouvre cette page sur un ordinateur.': 'You need a keyboard and a mouse: open this page on a computer.',
+  'Ton navigateur n’a pas accès à la carte graphique. Active l’accélération matérielle dans ses réglages, ou essaie Chrome, Edge ou Firefox.': 'Your browser cannot reach the graphics card. Turn on hardware acceleration in its settings, or try Chrome, Edge or Firefox.',
   'Retenir le temps': 'Hold back time',
   'C (arc V)': 'C (arc V)',
 };
