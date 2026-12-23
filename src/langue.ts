@@ -471,6 +471,7 @@ const EN: Record<string, string> = {
   'Vous étiez deux à le regarder.': 'There were two of you watching it.',
   'Elle attend encore. Tu peux revenir.': 'She is still waiting. You can go back.',
   'Souris non capturée : maintiens le clic pour regarder.': 'Mouse not captured: hold the button to look around.',
+  'Il faut un clavier et une souris : ouvre cette page sur un ordinateur.': 'You need a keyboard and a mouse: open this page on a computer.',
   'Retenir le temps': 'Hold back time',
   'C (arc V)': 'C (arc V)',
 };

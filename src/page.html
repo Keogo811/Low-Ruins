@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Low Ruins</title>
+<meta name="description" content="A free, single-player horror FPS that runs in your browser. A soldier looks for his little sister under a shattered sky. Game made by Keogo.">
+<meta name="author" content="Keogo">
+<meta name="theme-color" content="#070d10">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Low Ruins">
+<meta property="og:description" content="A free horror FPS in your browser. A soldier looks for his little sister under a shattered sky. Game made by Keogo.">
+<meta property="og:url" content="https://keogo811.github.io/Low-Ruins/">
+<meta property="og:image" content="https://keogo811.github.io/Low-Ruins/apercu.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23070d10'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%23d9dcd4'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23c08a35'/%3E%3Ccircle cx='32' cy='32' r='7.5' fill='%23050a0d'/%3E%3Ccircle cx='24' cy='23' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1016; color: #d3dadc; font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
@@ -54,6 +64,8 @@
   dl { display: grid; grid-template-columns: auto auto; gap: 9px 24px; margin: 0; font-size: 17px; line-height: 1.35; } dt { color: var(--brume); } dd { margin: 0; color: var(--os); }
   label, .ligne { display: grid; grid-template-columns: 150px 1fr; align-items: center; min-height: 38px; font-size: 17px; color: var(--brume); } input { accent-color: var(--iris); justify-self: start; width: 100%; } input[type=checkbox] { width: 19px; height: 19px; } select { justify-self: start; font: inherit; font-size: 16px; color: var(--os); background: #111b20; border: 1px solid #44575b; padding: 5px 8px; }
   .ligne button { color: var(--os); text-decoration: underline; text-decoration-color: #5b7074; text-underline-offset: 4px; } .ligne button:hover { color: var(--iris); } #morceau { grid-column: 2; overflow-wrap: anywhere; } #morceau:empty { display: none; } .volet p { margin: 18px 0 0; font-size: 16px; line-height: 1.5; color: var(--brume); }
+  #auteur { margin: clamp(22px, 4vh, 44px) 0 0; font: 400 18px/1.3 Fell, Palatino, serif; color: var(--brume); text-shadow: 0 1px 8px #000; } body[data-etat=pause] #auteur { display: none; } body[data-etat=credits] #auteur { font-size: clamp(24px, 2.4vw, 36px); color: var(--os); order: 1; margin: 0 0 clamp(22px, 4vh, 44px); } body[data-etat=credits] #choix, body[data-etat=credits] #outils { order: 2; } body[data-etat=credits] #outils { margin-top: 28px; }
+  #seuil #doigt { display: none; color: var(--iris); } @media (hover: none) and (pointer: coarse) { #seuil #doigt { display: block; } }
   @media (prefers-reduced-motion: reduce) { h1 span, #menu, body.eveil #paupieres i { transition: none; } #seuil p { animation: none !important; } }
   #etat { position: fixed; left: 34px; bottom: 26px; font-size: 17px; opacity: 0; transition: opacity .5s; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #etat.visible { opacity: .75; }
   #sang, #douleur { position: fixed; inset: 0; pointer-events: none; } #sang canvas { opacity: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); } #douleur { opacity: 0; background: radial-gradient(ellipse at center, rgba(10, 0, 0, .25) 20%, rgba(8, 0, 0, .95) 100%); } body[data-etat=cine] #sang, body[data-etat=menu] #sang { display: none; }
@@ -80,7 +92,7 @@
 <div id="munitions"></div>
 <div id="fusees"></div>
 <div id="texte" role="status"></div>
-<div id="seuil"><p>Clique ou appuie sur une touche</p><p>Horreur : sursauts, sons forts et flashs. Casque conseillé.</p></div>
+<div id="seuil"><p>Clique ou appuie sur une touche</p><p>Horreur : sursauts, sons forts et flashs. Casque conseillé.</p><p id="doigt">Il faut un clavier et une souris : ouvre cette page sur un ordinateur.</p></div>
 <div id="menu">
   <h1 aria-label="Low Ruins"><span aria-hidden="true">Low Ruins</span><span aria-hidden="true">Low Ruins</span><span aria-hidden="true">Low Ruins</span></h1>
   <nav id="choix">
@@ -94,6 +106,7 @@
   </nav>
   <p id="propos"></p>
   <div id="outils"><button id="essai" data-propos="Toutes les armes et tous les monstres, dans une cour fermée.">Bac à sable</button><button id="b-commandes" aria-expanded="false">Commandes</button><button id="b-reglages" aria-expanded="false">Réglages</button><button id="langue"></button><button id="retour">Retour à l’accueil</button></div>
+  <p id="auteur">Game made by Keogo</p>
   <section class="volet" id="commandes" hidden><h2>Commandes</h2>
   <dl>
     <dt>Marcher</dt><dd>ZQSD ou flèches</dd>

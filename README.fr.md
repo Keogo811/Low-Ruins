@@ -1,13 +1,54 @@
 # Low Ruins
 
-[English](README.md)
+**Game made by Keogo** · [English](README.md)
 
-FPS d'horreur immersif, solo. Un soldat cherche sa petite sœur dans un monde en ruine, sous un ciel brisé d'où un œil observe tout.
-Fait avec TypeScript et Three.js, budget 0 €. Modèles et textures sont générés par le code. Les bruitages d'armes viennent de vrais enregistrements libres (CC0, voir `sons/SOURCES.md`), les voix et ambiances sont calculées.
+![Quelques secondes de chaque arc](docs/images/trailer.webp)
 
-## Jouer
+Le ciel s'est brisé comme un miroir. Derrière, un œil observe, sans rien faire. Les gens sont devenus des statues, là où ils se tenaient. Un soldat qui a perdu la raison, et presque toute sa peur, est certain que sa petite sœur est encore en vie.
 
-Télécharger `dist/jeu.html` et l'ouvrir par double-clic (Chrome, Edge ou Firefox). Aucune installation, aucune connexion.
+**Low Ruins** est un FPS d'horreur solo et gratuit. Cinq arcs, une démo, six armes, plus d'une douzaine de monstres, deux fins. Rien à installer.
+
+### [▶ Jouer dans le navigateur](https://keogo811.github.io/Low-Ruins/)
+
+Il faut un ordinateur, un clavier et une souris. Un casque aide. La page pèse environ 13 Mo : laisser quelques secondes si la connexion est lente.
+
+Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvrir par double-clic (Chrome, Edge ou Firefox).
+
+**Avertissement :** sursauts, sons forts, flashs et sang.
+
+## En images
+
+| ![Arc I : ceux qui attendaient](docs/images/arc1-camp.jpg) | ![Arc I : l'oasis](docs/images/arc1-oasis.jpg) |
+|---|---|
+| Arc I : ceux qui attendaient | Arc I : l'oasis |
+
+| ![Arc II : les cristaux](docs/images/arc2-crystals.jpg) | ![Arc II : celui qui joue](docs/images/arc2-colossus.jpg) |
+|---|---|
+| Arc II : les cristaux | Arc II : celui qui joue |
+
+| ![Arc III : une ville qui n'est pas là](docs/images/arc3-mirage.jpg) | ![Arc III : ne te retourne pas](docs/images/arc3-deep.jpg) |
+|---|---|
+| Arc III : une ville qui n'est pas là | Arc III : ne te retourne pas |
+
+| ![Arc IV : les étages ouverts](docs/images/arc4-angel.jpg) | ![Arc IV : le sourire](docs/images/arc4-giant.jpg) |
+|---|---|
+| Arc IV : les étages ouverts | Arc IV : le sourire |
+
+| ![Arc V : les îles](docs/images/arc5-islands.jpg) | ![Arc V : la cathédrale](docs/images/arc5-cathedral.jpg) |
+|---|---|
+| Arc V : les îles | Arc V : la cathédrale |
+
+![Arc V : le lac](docs/images/arc5-lake.jpg)
+
+### Les armes
+
+![Les six armes](docs/images/weapons.jpg)
+
+### Les monstres
+
+![Neuf des monstres](docs/images/monsters.jpg)
+
+## Commandes
 
 | Action | Commande |
 |---|---|
@@ -37,8 +78,6 @@ Le jeu est en anglais par défaut. Le bouton **Français** du menu change la lan
 Les réglages proposent aussi le volume de la musique, la finesse de l'image, un mode invincible pour tester, et des « effets doux » qui réduisent flashs et dérèglements.
 
 **Bac à sable** : une cour fermée pour essayer six armes (touches 1 à 6), faire apparaître chaque monstre, essayer le bestiaire, revoir les recharges et les enrayages, ralentir le temps. La liste des touches est à l'écran. L'arc I utilise le C96 et le StG 44.
-
-**Avertissement :** sursauts, sons forts et flashs.
 
 ## La peur
 
@@ -225,3 +264,11 @@ npm run construire   # recrée dist/jeu.html
 Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, surprises dans `EFFROIS` (`src/main.ts`), dégâts et recul des armes dans `ARSENAL` (`src/arsenal.ts`). Les néons sont gardés pour une autre zone : `ZONE_NEON` dans `src/monde.ts`.
 
 En cas de problème : ouvrir la console du navigateur (F12) et lire la ligne rouge.
+
+## Mise en ligne
+
+Le site est la branche `gh-pages` : le jeu y est copié sous le nom `index.html`, avec l'image de partage. Pour publier une nouvelle version : `npm run construire`, puis copier `dist/jeu.html` à la place de `index.html` sur cette branche.
+
+## Crédits
+
+**Game made by Keogo** : direction, histoire, univers, design et tests. Code écrit avec Claude (Anthropic). Modèles et textures sont générés par le code. Bruitages libres : `sons/SOURCES.md`. Musiques originales : `themes/SOURCES.md`. Police : IM Fell Double Pica (OFL).
