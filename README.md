@@ -10,7 +10,7 @@ The sky has shattered like a mirror. Behind it, an eye watches and does nothing.
 
 ### [▶ Play in your browser](https://keogo811.github.io/Low-Ruins/)
 
-You need a computer with a keyboard and a mouse. Headphones help. The page weighs about 22 MB, so give it a moment on a slow connection.
+You need a computer with a keyboard and a mouse. Headphones help. The page weighs about 24 MB, so give it a moment on a slow connection.
 
 To play offline, download [`dist/jeu.html`](dist/jeu.html) and double-click it (Chrome, Edge or Firefox).
 
@@ -22,7 +22,7 @@ To play offline, download [`dist/jeu.html`](dist/jeu.html) and double-click it (
 
 A trench, a plain full of stone soldiers, a farmhouse that is too quiet, a church, a crypt, a sandstorm. Short, slow, and nearly silent: you learn every move by using it, and you hear what is in the house long before you see it.
 
-Ten bullets, no more: the rest has to be found. Someone in your uniform, made of stone, is counting the statues. He cannot be killed. Take an empty place among them, and stop breathing.
+Ten bullets, no more: the rest has to be found. Someone in your uniform, made of stone, is counting the statues. He cannot be killed. Slip under an empty sheet, by a candle, and stop breathing.
 
 | ![The plain](docs/images/arc1-front.jpg) | ![He counts](docs/images/arc1-statue.jpg) |
 |---|---|
@@ -64,7 +64,11 @@ The other side of the sky, in broad daylight, face to face with it. Stone island
 
 ### Short on time?
 
-The **Demo** is a short run of its own: a ruined city, a valley of bones, a sea of glass and a nave, with three weapons and nine of the monsters.
+The **Remastered Demo** is a few minutes in a street in the rain, in the new look of Arc I: a tram that stopped, a building, a market under white sheets.
+
+![The street](docs/images/remastered-street.jpg)
+
+The original **Demo** is a short run of its own: a ruined city, a valley of bones, a sea of glass and a nave, with three weapons and nine of the monsters.
 
 ## Weapons
 
@@ -115,7 +119,7 @@ Shadows do the rest. They climb walls, hide among the statues, and there are alw
 | Mirror shard | E, hold |
 | Throw a flare (Arc II) | G |
 | Bandage (Arc I) | H |
-| Hold your breath, in an empty place (Arc I) | Space, hold |
+| Hold your breath, under a sheet (Arc I) | Space, hold |
 | Switch weapon (when carrying several) | Mouse wheel, or number keys |
 | Row, steer (Arc III) | W and S, A and D; Shift to row harder |
 | Drop the oars and draw (Arc III) | Left or right click |

@@ -29,7 +29,13 @@ export class Arme {
   /** Des doigts raides : 1 = normal, plus = plus lent. */ raideur = 1;
   private gant = matiere('#1f2327'); private drap = matiere('#23272b'); private plaque = matiere('#343a40');
   /** De 0 à 1 : la chair des mains devient pierre. */
-  petrifier(k: number) { const c = (m: THREE.MeshLambertMaterial, a: string, f: number) => m.color.set(a).lerp(PIERRE, Math.min(1, f)); c(this.gant, '#1f2327', k * 1.7); c(this.plaque, '#343a40', k * 1.7); c(this.drap, '#23272b', (k - 0.45) * 1.9 > 0 ? (k - 0.45) * 1.9 : 0); }
+  petrifier(k: number) { const c = (m: THREE.MeshLambertMaterial, a: string, f: number) => m.color.set(a).lerp(PIERRE, Math.min(1, f)); c(this.gant, '#1f2327', k * 1.7); c(this.plaque, '#343a40', k * 1.7); c(this.drap, '#23272b', (k - 0.45) * 1.9 > 0 ? (k - 0.45) * 1.9 : 0); const n = this.neuves; if (n) [...n.peaux, ...n.draps].forEach((m, i) => m.color.copy(n.teintes[i]).lerp(PIERRE, Math.min(1, i < n.peaux.length ? k * 1.7 : Math.max(0, (k - 0.45) * 1.9)))); }
+  /** Les mains du nouveau corps (acte refait). Sans elles, on garde les anciennes. */ private neuves: { droite: THREE.Group; gauche: THREE.Group; miroir: THREE.Group; peaux: THREE.MeshStandardMaterial[]; draps: THREE.MeshStandardMaterial[]; teintes: THREE.Color[] } | null = null; private neuf = false;
+  gantee(m: { droite: THREE.Group; gauche: THREE.Group; miroir: THREE.Group; peaux: THREE.MeshStandardMaterial[]; draps: THREE.MeshStandardMaterial[] } | null) {
+    if (m && !this.neuves) { this.neuves = { ...m, teintes: [...m.peaux, ...m.draps].map((x) => x.color.clone()) }; this.gauche.add(m.gauche); this.mainMiroir.children[2].add(m.miroir); } this.neuf = !!m; const montrer = (o: THREE.Object3D, n?: THREE.Object3D) => { const x = o as THREE.Mesh; if (x.isMesh) x.layers.set(this.neuf ? 31 : 0); for (const c of o.children) if (c === n) c.visible = this.neuf; else c.visible = !this.neuf; };
+    montrer(this.gauche, this.neuves?.gauche); montrer(this.mainMiroir.children[2], this.neuves?.miroir); for (const i of this.stock.values()) this.ganter(i);
+  }
+  private ganter(i: Instance) { if (i.f.droite) return; if (this.neuf && this.neuves) i.droite.add(this.neuves.droite); for (const c of i.droite.children) c.visible = (c === this.neuves?.droite) === this.neuf; }
   readonly glace: THREE.Mesh;
   private stock = new Map<NomArme, Instance>(); private i!: Instance;
   private porte = new THREE.Group(); private gauche: THREE.Mesh; private mainMiroir = new THREE.Group(); private main = sculpterMain();
@@ -68,7 +74,7 @@ export class Arme {
     const repos: Instance['repos'] = {}; for (const [k, o] of Object.entries(m.pieces)) repos[k] = [o.position.clone(), o.rotation.clone(), o.visible];
     m.groupe.traverse((o) => { o.frustumCulled = false; }); i = { f, m, repos, droite, balles: f.chargeur, enraye: false, chaleur: 0 }; this.stock.set(n, i); return i;
   }
-  private prendre(n: NomArme) { if (this.i) this.i.m.groupe.visible = false; this.i = this.instance(n); this.nom = n; this.i.m.groupe.visible = true; this.bouche = this.i.m.bouche; this.ejection = this.i.m.ejection; this.bouche.add(this.fl); this.fl.scale.setScalar(Math.max(0.01, this.i.f.flamme)); this.jeu = undefined; this.cadence = 0; }
+  private prendre(n: NomArme) { if (this.i) this.i.m.groupe.visible = false; this.i = this.instance(n); this.nom = n; if (this.neuves) this.ganter(this.i); this.i.m.groupe.visible = true; this.bouche = this.i.m.bouche; this.ejection = this.i.m.ejection; this.bouche.add(this.fl); this.fl.scale.setScalar(Math.max(0.01, this.i.f.flamme)); this.jeu = undefined; this.cadence = 0; }
 
   get fiche() { return this.i.f; } get balles() { return this.i.balles; } set balles(n: number) { this.i.balles = n; } get enraye() { return this.i.enraye; } set enraye(b: boolean) { this.i.enraye = b; } get chaleur() { return this.i.chaleur; }
   get recharge() { return this.jeu?.g === 'recharge'; }
@@ -88,6 +94,8 @@ export class Arme {
       : { duree: 0.62, arme: [[0, 0, 0, 0], [0.3, 0.05, 0.03, 0.05, 0.12, 0.1, -0.25], [0.5, 0.06, 0.05, 0.07, 0.16, 0.12, -0.3], [1, 0, 0, 0]] };
     this.lancer('coup', p);
   }
+  /** La main gauche va vers une porte et la pousse. */
+  pousser() { if (this.occupee) return; const r = this.i.f.repos.slice(1) as number[], g = (k: number, ...v: number[]) => [k, ...v] as unknown as Cle; this.lancer('coup', { duree: 1.15, arme: [[0, 0, 0, 0], [0.3, 0.05, -0.05, 0.05, -0.12, -0.1, 0.05], [0.7, 0.05, -0.05, 0.05, -0.12, -0.1, 0.05], [1, 0, 0, 0]], gauche: [g(0, ...r), g(0.24, -0.26, -0.02, -0.02, 0.9, 0.2, 0.2), g(0.42, -0.2, 0.06, -0.22, 1.1, 0.15, 0.1), g(0.66, -0.17, 0.05, -0.34, 1.15, 0.1, 0.05), g(1, ...r)] }); }
   /** L'arme accuse le coup reçu. */
   secouer(cote: number, f: number) { this.vz += 1.1 * f; this.vrx += 4 * f; this.vrz += cote * 9 * f; this.vy -= 0.5 * f; if (this.jeu?.g === 'inspecte' || this.jeu?.g === 'manie') this.jeu = undefined; }
   private lancer(g: Genre, p: Partition) { this.jeu = { g, p, t: 0, s: 0, c: 0, e: 0, fait: false }; this.repos = 0; }

@@ -49,3 +49,6 @@ a, b, I = cellules(16, 6); cail = sm(.42, .2, a) * (np.random.default_rng(3).ran
 ro = sm(.42, .6, bruit(6, 6, 6, .62)); h = ro * .6 * bruit(48, 48, 3) + .1 * bruit(4, 170, 1); ton = (.34 + .1 * bruit(4, 200, 1)) * (1 - ro) + ro * (.55 + .4 * (bruit(24, 24, 4) - .5)); ecrire('metal', ton, h, 2.4)
 # toile et drap
 tr = (np.sin(X * 6.2832 * 128) * np.sin(Y * 6.2832 * 128)) * .5 + .5; pli = bruit(5, 2, 4); h = .25 * tr + 2.2 * pli; ton = (.5 + .16 * tr) * (.62 + .7 * pli) * (.9 + .2 * bruit(16, 16, 4)); ecrire('toile', ton, h, 1.5)
+# papier peint : rayures et rinceaux passés, lambeaux arrachés, coulures
+u8 = X * 8 % 1; ray = sm(.42, .46, u8) * sm(.96, .92, u8); cx = (X * 8 % 1 - .22) * 2.2; cy = (Y * 6 % 1 - .5) * 2; fl = sm(.62, .5, np.hypot(cx, cy) + .22 * np.cos(5 * np.arctan2(cy, cx))) * (1 - ray); tige = sm(.09, .04, np.abs(cx + .3 * np.sin(Y * 37.7))) * (1 - ray)
+arr = sm(.585, .6, bruit(4, 3, 6, .6)); bord = sm(.555, .585, bruit(4, 3, 6, .6)) * (1 - arr); cou = bruit(20, 2, 4); h = (1 - arr) * .9 + bord * .5 + .12 * fin + .12 * fl; ton = np.where(arr > .5, .74 + .2 * (fin - .5), .44 + .1 * ray + .17 * fl + .1 * tige) * (.6 + .6 * cou) * (1 - .35 * bord) * (.75 + .5 * bruit(3, 3, 4)); ecrire('papier', ton, h, 2.6)

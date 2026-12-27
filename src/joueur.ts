@@ -62,6 +62,9 @@ export class Joueur {
     cam.add(this.arme.groupe); cam.rotation.order = 'YXZ';
   }
 
+  /** Une caméra qui a un poids : pas lourds, tête qui penche, regard qui se pose. */ cinema = false; /** Le regard est retenu par quelque chose : 0 à 1, pour l'image. */ plan = 0;
+  private appel: { p: THREE.Vector3; t: number; d: number; f: number; large: boolean } | null = null; private av0 = 0; private penche = 0; private tour = 0; private pasAlea = 1; /** Retard de la lampe sur la tête. */ balance = new THREE.Vector2(); private bv = new THREE.Vector2(); /** Il pousse une porte. */ geste = 0;
+  /** Son regard est attiré, doucement. La souris reste maîtresse. */ attirer(p: THREE.Vector3, d = 2.2, f = 1, large = true) { this.appel = { p: p.clone(), t: 0, d, f, large }; }
   /** La jambe de pierre : 1 = normal. */ entrave = 1;
   /** On lui demande de regarder avant de marcher. */ lie = false;
   /** L'arme est rangée : il tient les rames. */ range = false;
@@ -93,7 +96,9 @@ export class Joueur {
     const k = (c: string) => libre && !this.pris && !this.abord && !this.lie && this.touches.has(c) ? 1 : 0;
     const ax = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), az = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
     const vise = this.vise && libre && !this.miroir, n = Math.hypot(ax, az) || 1, course = !!(k('ShiftLeft') || k('ShiftRight')) && az < 0 && !vise; if (course) this.accroupi = false;
-    const eau = dansEau(this.p.z, this.p.x), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1) * (this.entrave < 1 ? this.entrave * (1 - 0.22 * Math.max(0, Math.sin(t * 6.2))) : 1); this.sonne -= dt; this.reposElan -= dt;
+    if (this.appel && libre) { const a = this.appel, e = a.p, x = e.x - this.p.x, z = e.z - this.p.z; a.t += dt; const m = Math.hypot(this.dx, this.dy), q = Math.sin(Math.min(1, a.t / a.d) * Math.PI), k = 1 - Math.exp(-dt * 3.4 * a.f * q * Math.max(0, 1 - m / 14)); const w = Math.atan2(-x, -z) - this.lacet; this.lacet += Math.atan2(Math.sin(w), Math.cos(w)) * k; this.tangage += (Math.atan2(e.y - this.p.y - this.yeux, Math.hypot(x, z)) - this.tangage) * k; if (a.t > a.d) this.appel = null; }
+    this.plan += ((this.appel?.large && libre ? 1 : 0) - this.plan) * (1 - Math.exp(-dt * 2.6)); this.geste = Math.max(0, this.geste - dt);
+    const eau = dansEau(this.p.z, this.p.x), vit = (this.cinema ? (course ? 6 : this.accroupi ? 1.55 : vise ? 1.8 : 3.15) * (this.geste > 0 ? 0.25 : 1) : course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1) * (this.entrave < 1 ? this.entrave * (1 - 0.22 * Math.max(0, Math.sin(t * 6.2))) : 1); this.sonne -= dt; this.reposElan -= dt;
     const s = Math.sin(this.lacet), c = Math.cos(this.lacet);
     const vx = ((ax * c + az * s) / n) * vit, vz = ((-ax * s + az * c) / n) * vit;
     const acc = 1 - Math.exp(-dt * (this.auSol ? 8.5 : 1.8));
@@ -153,7 +158,7 @@ export class Joueur {
 
     // ---- la tête
     const vh = this.vitesse = Math.hypot(this.v.x, this.v.z);
-    if (this.auSol && vh > 0.4) { const a = Math.floor(this.pas); this.pas += vh * dt * (course ? 0.42 : 0.56); if (Math.floor(this.pas) > a) { if (course) this.bruit = Math.max(this.bruit, 0.6); this.surPas(course, eau); this.vFlexion -= course ? 0.16 : 0.07; } }
+    if (this.auSol && vh > 0.4) { const a = Math.floor(this.pas); this.pas += vh * dt * (course ? 0.42 : 0.56); if (Math.floor(this.pas) > a) { this.pasAlea = 0.8 + Math.random() * 0.4; if (course) this.bruit = Math.max(this.bruit, 0.6); this.surPas(course, eau); this.vFlexion -= course ? 0.16 : 0.07; } }
     const f = Math.min(1.5, vh / 3.6) * (1 - this.arme.visee * 0.7), b = Math.sin(this.pas * Math.PI * 2), b2 = Math.sin(this.pas * Math.PI);
     this.vFlexion += (-this.flexion * 130 - this.vFlexion * 15) * dt; this.flexion += this.vFlexion * dt;
     const lat = this.v.x * c - this.v.z * s; this.roulis += (-lat * 0.0075 - this.roulis) * (1 - Math.exp(-dt * 7));
@@ -163,9 +168,16 @@ export class Joueur {
     const souffle = Math.sin(this.cycle * Math.PI * 2), q = this.secousse * this.secousse; this.secousse = Math.max(0, this.secousse - dt * 1.3);
     const al = (a: number) => (Math.sin(t * a) + Math.sin(t * a * 1.73 + 1)) * 0.5;
     this.cam.position.set(this.p.x + c * (b2 * 0.034 * f + houle * 1.6) + al(41) * q * 0.09, this.p.y + this.yeux + b * 0.026 * f + souffle * (0.006 + effort * 0.014) + this.flexion + al(47) * q * 0.12, this.p.z - s * (b2 * 0.034 * f + houle * 1.6));
-    const tr = tremble * 0.0015;
-    this.cam.rotation.set(this.tangage + souffle * (0.0015 + effort * 0.006) + al(23) * tr + al(53) * q * 0.03 + this.flexion * 0.12 + this.coup + houle2, this.lacet + this.coupY + Math.sin(t * 0.43) * 0.004 * am + al(19) * tr + al(37) * q * 0.02, this.roulis + houle + b2 * (0.013 + this.stress * 0.014) * f + this.coupY * 0.6 + al(29) * q * 0.03);
-    const fov = 70 - this.arme.visee * this.arme.fiche.zoom + (course ? 5 : 0) + (this.elan > 0 ? 9 : 0) - this.battement * this.stress * 2.6 - this.stress * 5 + this.choc * 5; this.cam.fov += (Math.max(9, fov) - this.cam.fov) * (1 - Math.exp(-dt * 12)); this.cam.updateProjectionMatrix();
+    const tr = tremble * 0.0015; let cr = 0, cp = 0, cf = 0;
+    if (this.cinema) { // le poids du corps : chaque pas tombe, chaque départ tire, chaque virage penche
+      const cx = this.pas * Math.PI, F = f * this.pasAlea, monte = Math.pow(Math.abs(Math.sin(cx)), 0.75), av = -(this.v.x * s + this.v.z * c), acc_ = (av - this.av0) / Math.max(dt, 0.001); this.av0 = av; this.penche += (Math.max(-1, Math.min(1, acc_ / 26)) - this.penche) * (1 - Math.exp(-dt * 5)); const wy = this.dx / Math.max(dt, 0.004) / 1000; this.tour += (Math.max(-1, Math.min(1, wy * 0.55)) - this.tour) * (1 - Math.exp(-dt * 6));
+      const lent = (a: number, b: number) => Math.sin(t * a + b) * 0.6 + Math.sin(t * a * 2.3 + b * 3) * 0.3 + Math.sin(t * a * 4.9 + b) * 0.1, calme_ = 1 - this.arme.visee * 0.75;
+      this.cam.position.y += (monte - 0.62) * 0.052 * F * (course ? 1.35 : 1); this.cam.position.x += c * Math.sin(cx) * 0.03 * F; this.cam.position.z -= s * Math.sin(cx) * 0.03 * F;
+      cr = Math.sin(cx) * 0.011 * F - lat * 0.009 - this.tour * 0.05 * calme_ + lent(0.37, 2) * 0.006 * calme_; cp = -this.penche * 0.05 + (monte - 0.6) * -0.012 * F + lent(0.53, 0) * 0.0055 * calme_ - (this.geste > 0 ? 0.05 * Math.sin((this.geste / 0.9) * Math.PI) : 0); cf = -6 - this.plan * 9 - (this.geste > 0 ? 5 * Math.sin((this.geste / 0.9) * Math.PI) : 0) + (course ? 3 : 0);
+      this.bv.x += (-this.balance.x * 60 - this.bv.x * 9 + this.dx * 1.5) * dt; this.bv.y += (-this.balance.y * 60 - this.bv.y * 9 + this.dy * 1.5) * dt; this.balance.x = Math.max(-2.6, Math.min(2.6, this.balance.x + this.bv.x * dt * 6)); this.balance.y = Math.max(-1.8, Math.min(1.8, this.balance.y + this.bv.y * dt * 6));
+    }
+    this.cam.rotation.set(this.tangage + cp + souffle * (0.0015 + effort * 0.006) + al(23) * tr + al(53) * q * 0.03 + this.flexion * 0.12 + this.coup + houle2, this.lacet + this.coupY + Math.sin(t * 0.43) * 0.004 * am + al(19) * tr + al(37) * q * 0.02, this.roulis + cr + houle + b2 * (0.013 + this.stress * 0.014) * f + this.coupY * 0.6 + al(29) * q * 0.03);
+    const fov = 70 + cf - this.arme.visee * this.arme.fiche.zoom + (course ? 5 : 0) + (this.elan > 0 ? 9 : 0) - this.battement * this.stress * 2.6 - this.stress * 5 + this.choc * 5; this.cam.fov += (Math.max(9, fov) - this.cam.fov) * (1 - Math.exp(-dt * 12)); this.cam.updateProjectionMatrix();
 
     const idx = this.dx, idy = this.dy; this.dx = this.dy = 0;
     this.arme.avancer(dt, t, { vise, vitesse: this.auSol ? vh : 0, course: course && vh > 4, pas: this.pas, stress: effort, dx: idx, dy: idy, libre: libre && !this.pris, vy: this.v.y, tremble, roulis: this.roulis + houle * 0.7, miroir: this.miroir });

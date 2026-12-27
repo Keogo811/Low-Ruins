@@ -107,6 +107,15 @@ for i in range(8):
 a = bas(etire(c('5-133989-A', .5, 3.6, v=.3), 1.0, .3), 650); s = haut(etire(c('3-208820-A', .5, 4, v=.5), 1.6, .25), 500); n = len(t); lp = lambda x: np.resize(x, n + SR * 2)
 met('f_traque', boucle(np.concatenate([q, q])[:n + SR * 2] * .8 + lp(a) * .5 + lp(s) * .16, 9.6, .3))
 
+# ---------------------------------------------------------------- remastered : le fer qu'il traîne, les draps, la galerie qui cède, la pluie
+def souffle_(d): return r.normal(size=int(d * SR)) * .3
+for f in (1.0, .86): n = souffle_(1.25); w = np.interp(np.arange(len(n)) / SR, np.arange(0, 1.4, .045), u(.25, 1, len(np.arange(0, 1.4, .045)))); met('racle', dans(pose((0, env(gorge(bande(n, 500, 7000) * w, ((870 * f, 34, 1), (1930 * f, 46, .8), (3260 * f, 50, .55)), .04), (0, 0), (.08, 1), (1.0, .7), (1.24, 0))), (0, env(bas(n * w, 900), (0, 0), (.1, .5), (1.2, 0))), (.03, c('5-191497-A', .1, .6, v=.8, g=.3)), sat=1.3), COULOIR, .35))
+for i in range(3): d = u(.5, .8); n = bande(souffle_(d), 500 + 200 * i, 6500); w = np.interp(np.arange(len(n)) / SR, np.linspace(0, d, 13), np.r_[0, u(.1, 1, 11), 0]); met('drap', dans(n * w, COULOIR, .2) * .55)
+for i, t in enumerate((.02, 1.1, 2.3)): met('craque', dans(pose((0, c('2-123712-A', t, .6, v=.55 + .1 * i)), (.18 + .1 * i, c('4-198962-B', .42, .16, v=.7, g=.9)), (.2 + .1 * i, haut(c('2-118624-A', 0, .2, v=1.3, g=.6), 900)), (.18 + .1 * i, grave(140, 50, .3, .7)), sat=1.9), COULOIR, .3))
+for i in (0, 1): n = bande(souffle_(2.2), 200, 3200); met('coule', dans(pose((0, env(n, (0, 0), (.12, 1), (.7, .5), (2.1, 0))), (.02, c('5-263491-A', .1 + .3 * i, 2.0, v=.62, g=.6)), (0, grave(70, 28, 1.2, .8)), sat=1.4), COULOIR, .3))
+for t in (1.35, 2.62): met('toc', dans(pose((0, haut(c('5-244310-A', t, .12, v=1.15), 500)), (0, grave(230, 120, .09, .5))), NEF, .4, .6))
+met('f_pluie', boucle(mele(etire(c('2-81731-A'), 2.4, .2), haut(etire(c('2-72970-A'), 2.4, .2), 900) * .4), 10))
+
 # ---------------------------------------------------------------- une seule piste
 o, T, p = [], {}, 0
 for n, l in G.items():

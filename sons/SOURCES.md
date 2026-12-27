@@ -79,3 +79,5 @@ Prises publiées sur Freesound, chacune sous **CC0 1.0**, trouvées grâce à la
 | [footsteps crunchy ice.wav](https://www.freesound.org/people/lwdickens/sounds/263491/) | lwdickens |
 | [footsteps wet snow.wav](https://www.freesound.org/people/lwdickens/sounds/263501/) | lwdickens |
 | [Footsteps Wooden Stairs Squeaking 1.wav](https://www.freesound.org/people/RutgerMuller/sounds/51149/) | RutgerMuller |
+| [RAIN indoors.ogg](https://www.freesound.org/people/bsyapril88/sounds/72970/) | bsyapril88 |
+| [Silencyo_RAIN_NIGHT_Village_Drips_Courtyard.aif](https://www.freesound.org/people/silencyo/sounds/81731/) | silencyo |

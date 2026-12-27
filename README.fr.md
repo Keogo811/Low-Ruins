@@ -10,7 +10,7 @@ Le ciel s'est brisé comme un miroir. Derrière, un œil observe, sans rien fair
 
 ### [▶ Jouer dans le navigateur](https://keogo811.github.io/Low-Ruins/)
 
-Il faut un ordinateur, un clavier et une souris. Un casque aide. La page pèse environ 22 Mo : laisser quelques secondes si la connexion est lente.
+Il faut un ordinateur, un clavier et une souris. Un casque aide. La page pèse environ 24 Mo : laisser quelques secondes si la connexion est lente.
 
 Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvrir par double-clic (Chrome, Edge ou Firefox).
 
@@ -59,7 +59,7 @@ Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvr
 | Éclat de miroir | E, maintenir |
 | Lancer une fusée (arc II) | G |
 | Se bander (arc I) | H |
-| Retenir son souffle, dans une place vide (arc I) | Espace, maintenu |
+| Retenir son souffle, sous un drap (arc I) | Espace, maintenu |
 | S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
 | Esquiver | Deux appuis rapides sur une direction. Dans l'arc I, seulement après avoir reçu ce pouvoir |
 | Changer d'arme (quand on en porte plusieurs) | Molette, ou touches 1, 2, 3 |
@@ -90,7 +90,7 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 - Peu d'ombres attaquent en même temps (`ombres.jetons`) ; les autres rôdent ou se cachent.
 - **L'éclat de miroir** montre ce qui te suit. Certaines choses n'existent que dedans.
 - **La pierre** (arc I) : la peur et les coups te durcissent. Les doigts d'abord, puis une jambe. Le feu la défait (`src/pierre.ts`).
-- **Le Treizième** (arc I) : il porte ton uniforme, il est en pierre, on ne le tue pas. Trois balles l'arrêtent quelques secondes. Sinon, prendre la place vide d'une statue et ne plus respirer (`TREIZE` dans `src/acte/treizieme.ts`).
+- **Le Treizième** (arc I) : il porte ton uniforme, il est en pierre, on ne le tue pas. Trois balles l'arrêtent quelques secondes. Sinon, se glisser sous un drap vide et ne plus respirer (`TREIZE` dans `src/acte/treizieme.ts`).
 - **Les munitions** (arc I) sont comptées : dix balles au départ, le reste se fouille.
 - **La Penchée** n'avance que si on ne la regarde pas.
 
@@ -106,15 +106,17 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 
 Quatre cents mètres, refaits de zéro. Court, lent, presque silencieux : on devine les monstres bien avant de les voir, et chaque geste s'apprend en jouant.
 
-1. **La tranchée** : quelqu'un est penché sur toi au réveil. Regarder, marcher, sauter, trouver une pile, s'accroupir, courir.
+1. **La tranchée** : quelqu'un est penché sur toi au réveil. Regarder, marcher, sauter, trouver une pile, s'accroupir. Puis une galerie étayée : des pas au-dessus, un étai qui casse, et tout cède derrière soi.
 2. **L'abri** : bander sa plaie, prendre l'éclat de ciel, voir ce qu'il y a derrière soi. Le feu défait la pierre.
 3. **Le front** : une armée de statues. L'une d'elles se rapproche quand on ne la regarde pas. Le C96, dix balles, un cadenas.
-4. **La maison** : la clé est à la table d'une famille de pierre. Premier Serein. Puis le salon, où l'on apprend à prendre la place d'une statue.
+4. **La maison** : la clé est à la table d'une famille de pierre. Premier Serein. Puis le salon, aux meubles couverts de draps, où l'on apprend à se cacher.
 5. **La cour et l'église** : un feu, la petite soeur au loin, une manivelle à trouver, un treuil bruyant, et le Treizième qui fait sa ronde.
 6. **La crypte** : ce qui n'existe que dans l'éclat, puis un morceau de ciel qui donne le pouvoir d'esquiver.
 7. **La tempête et le puits** : trois failles à franchir d'un élan, le StG 44, et tenir jusqu'à ce que la cage arrive.
 
-- **Les cachettes** sont marquées en bleu tant qu'on en a besoin. Une fois en place : retenir son souffle (Espace) et ne pas bouger la tête quand il se penche.
+- **Les cachettes** : une bougie brûle toujours près d'un drap ouvert et vide. Une fois dessous : retenir son souffle (Espace) et ne pas bouger la tête quand il se penche.
+- **La caméra** a un poids, et le regard est parfois attiré (`attirer` dans `src/joueur.ts`). La souris reste maîtresse.
+- **Pause** : « Dernier point de sauvegarde » y ramène aussitôt.
 - **Les feux** soignent, défont la pierre et servent de point de reprise.
 - **La lampe** use une pile. Éteinte, on te voit de moins loin.
 - **Les sons** sont rares exprès : aucun bruit d'ambiance au hasard, chacun est placé dans le déroulé.
@@ -199,6 +201,12 @@ L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utili
 
 Pour les modifier : tableau `FICHES` en haut de `src/bestiaire.ts` (vie, vitesse, taille, dégâts, portée). Les réglages faits au bac à sable ne sont pas enregistrés : reporter les bons chiffres dans ce tableau. L'Appât a besoin d'un couloir (`Couloir` : entrée, fond, largeur, hauteur) ; celui du bac à sable est dans `src/bac.ts`.
 
+## La démo Remastered (bouton « Démo Remastered »)
+
+Quelques minutes dans le nouveau rendu : une rue sous la pluie, un immeuble, un marché couvert de draps. Elle utilise les mêmes règles que l'arc I. Décor : `src/acte/rue.ts`. Déroulé : `commencerDemo`, `rue` et `finDemo` dans `src/arc1.ts`.
+
+![La rue](docs/images/remastered-street.jpg)
+
 ## La démo (bouton « Démo »)
 
 Pour découvrir le jeu en quelques minutes, sans suivre les arcs. C'est l'ancienne ville, resserrée et repeuplée, avec trois armes.
@@ -256,6 +264,7 @@ npm run construire   # recrée dist/jeu.html
 | `src/pierre.ts` | La pétrification du joueur (arc I) |
 | `src/arc1.ts` | L'arc I : déroulé, textes, points de reprise |
 | `src/acte/plan.ts`, `src/acte/decor.ts` | L'arc I : plan (`LIEUX`, en mètres) et décor |
+| `src/acte/interieurs.ts`, `src/acte/details.ts` | L'arc I : ce qui meuble chaque lieu, et les objets eux-mêmes |
 | `src/acte/guide.ts` | L'arc I : consignes à l'écran, but, repères, jauges |
 | `src/acte/treizieme.ts`, `src/acte/serein.ts`, `src/acte/chemins.ts` | L'arc I : le poursuivant, le Serein, et comment ils trouvent leur chemin |
 | `src/acte/rendu.ts`, `src/acte/matieres.ts`, `src/acte/modeles.ts` | L'arc I : image, matières, corps |

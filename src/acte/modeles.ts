@@ -19,7 +19,7 @@ const cale = (n: number) => (n + 3) & ~3;
 
 /** Un nom suivi de ~ : la même statue, pour le lointain. */
 export type Pose = `${Proche}~` | Proche;
-type Proche = 'garde' | 'marche' | 'leve' | 'agenouille' | 'tend' | 'recule' | 'mange' | 'tourne' | 'prie' | 'debout' | 'elle_mange' | 'elle_tourne' | 'elle_prie' | 'elle_cache' | 'elle';
+type Proche = 'assis' | 'yeux' | 'rampe' | 'crie' | 'court' | 'elle_court' | 'supplie' | 'couche' | 'tombe' | 'gisant' | 'madone' | 'ange' | 'porteur' | 'valse' | 'mere' | 'decapite' | 'brise' | 'manchot' | 'tete_vide' | 'garde' | 'marche' | 'leve' | 'agenouille' | 'tend' | 'recule' | 'mange' | 'tourne' | 'prie' | 'debout' | 'elle_mange' | 'elle_tourne' | 'elle_prie' | 'elle_cache' | 'elle';
 let figes: Record<Pose, THREE.BufferGeometry> | null = null;
 export function statues() {
   if (figes) return figes; const { h, d } = entete(STATUES), r = {} as Record<Pose, THREE.BufferGeometry>;
@@ -58,6 +58,8 @@ export class Habit {
   }
   /** Une prise dans la main, orientée comme la main du squelette : 0 droite, 1 gauche. */
   prise(i: 0 | 1) { const b = this.os(i ? this.gauche : this.droite), g = new THREE.Group(); g.quaternion.copy(this.liens.get(b)!.c).invert(); b.add(g); return g; }
+  /** Un point d'attache sur le corps, dans le repère du squelette au repos. */
+  attache(n: string) { const b = this.os(n) ?? this.racine, l = this.liens.get(b), g = new THREE.Group(); if (l) g.quaternion.copy(l.c).invert(); b.add(g); return g; }
   readonly droite: string; readonly gauche: string;
   /** Prend la pose du squelette `p`, à la place de `p`. */
   suivre(p: Personnage) {
@@ -65,4 +67,28 @@ export class Habit {
     const bp = p.bassin.position; this.racine.position.set(bp.x, this.y0 + (bp.y - 0.95), bp.z); const Q = new THREE.Quaternion(), P = new THREE.Quaternion();
     for (const b of this.ordre) { const l = this.liens.get(b); if (l) { l.j(p).getWorldQuaternion(Q).multiply(l.c); b.parent!.getWorldQuaternion(P); b.quaternion.copy(P.invert().multiply(Q)); } b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent!.matrixWorld, b.matrix); }
   }
+}
+
+// ------------------------------------------------------------------ ses mains, vues par ses yeux : celles du corps, figées dans une prise
+/** Flexion des trois phalanges, du pouce au petit doigt, en radians ; puis écart du pouce. */
+export type Prise = { d: [number, number, number][]; pouce?: [number, number, number] };
+const FERMEE: Prise = { d: [[0.25, 0.35, 0.3], [0.42, 0.75, 0.35], [1.0, 1.5, 0.95], [1.05, 1.55, 1.0], [1.1, 1.55, 1.0]], pouce: [0.5, 0.25, 0] }, PINCEE: Prise = { d: [[0.2, 0.25, 0.3], [0.75, 0.6, 0.3], [0.85, 0.75, 0.4], [0.95, 0.85, 0.45], [1.0, 0.95, 0.5]], pouce: [0.35, 0.2, 0] };
+export interface MainFP { g: THREE.Group; peaux: THREE.MeshStandardMaterial[]; draps: THREE.MeshStandardMaterial[] }
+const PM = { gant: null as THREE.MeshStandardMaterial | null, drap: null as THREE.MeshStandardMaterial | null };
+export function mainFP(cote: 'R' | 'L', prise: 'fermee' | 'pincee' = 'fermee'): MainFP {
+  const m = clone(brother) as THREE.Group, q = prise === 'fermee' ? FERMEE : PINCEE; m.updateMatrixWorld(true); const os = (n: string) => m.getObjectByName(`${n}_${cote}`) as THREE.Bone, P = (n: string) => os(n).getWorldPosition(V()), c = cote === 'R' ? 1 : -1;
+  const poignet = P('wrist'), a = P('finger3-1').sub(poignet).normalize(), b = P('finger2-1').sub(P('finger5-1')); b.addScaledVector(a, -b.dot(a)).normalize(); const paume = V().crossVectors(b, a).multiplyScalar(c); // vers où se referment les doigts
+  const tourner = (n: string, axe: THREE.Vector3, k: number) => { const o = os(n); if (!o || !k) return; const w = o.parent!.getWorldQuaternion(new THREE.Quaternion()); o.quaternion.premultiply(w.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axe, k)).multiply(w)); m.updateMatrixWorld(true); };
+  for (let f = 5; f > 1; f--) for (let k = 3; k > 0; k--) tourner(`finger${f}-${k}`, b, q.d[f - 1][k - 1] * c);
+  { const p = q.pouce ?? [0, 0, 0]; for (let k = 3; k > 0; k--) tourner(`finger1-${k}`, a, -q.d[0][k - 1] * c * 0.6); tourner('finger1-1', paume, p[0] * c * 0.5); tourner('finger1-1', b, p[1] * c); }
+  // du corps vers la main de l'arme : l'index en haut, la paume contre la crosse
+  const A2 = V(0.08 * c, 0.1, -1).normalize(), B2 = V(0, 1, 0.12); B2.addScaledVector(A2, -B2.dot(A2)).normalize(); const base = (x: THREE.Vector3, y: THREE.Vector3) => new THREE.Matrix4().makeBasis(V().crossVectors(x, y), y, x), M = new THREE.Matrix4().makeTranslation(0.031 * c, -0.03, 0.089).multiply(base(A2, B2)).multiply(base(a, b).invert()).multiply(new THREE.Matrix4().makeTranslation(-poignet.x, -poignet.y, -poignet.z));
+  const g = new THREE.Group(), v = V(), garde = new RegExp(`^(finger\\d-\\d|wrist|lowerarm01|upperarm01)_${cote}$`), gant = PM.gant ??= surface('pierre', '#2b2520', { corps: true, e: 9, rugueux: 0.55, f: 0.6 }), drap = PM.drap ??= surface('toile', '#23252a', { corps: true, e: 6, rugueux: 0.95, f: 0.8, deux: true });
+  m.traverse((o) => {
+    const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh) return; s.skeleton.update(); const G = s.geometry, p = G.attributes.position, I = G.index!, si = G.attributes.skinIndex, sw = G.attributes.skinWeight, nom = (s.material as THREE.Material).name; if (/arme|lame|noyer|laiton/.test(nom)) return;
+    const dedans = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) { let k = 0; for (let j = 0; j < 4; j++) if (garde.test(s.skeleton.bones[si.getComponent(i, j)].name)) k += sw.getComponent(i, j); dedans[i] = k > 0.6 ? 1 : 0; }
+    const ix: number[] = [], n = new Map<number, number>(), pos: number[] = []; for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (!t.every((x) => dedans[x])) continue; for (const x of t) { let y = n.get(x); if (y === undefined) { y = n.size; n.set(x, y); v.fromBufferAttribute(p, x); s.applyBoneTransform(x, v); v.applyMatrix4(s.matrixWorld).applyMatrix4(M); pos.push(v.x, v.y, v.z); } ix.push(y); } }
+    if (!ix.length) return; const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); e.setIndex(ix); e.computeVertexNormals(); const f = new THREE.Mesh(e, /cuir|gomme/.test(nom) ? gant : drap); f.frustumCulled = false; f.receiveShadow = true; f.userData.nom = nom; g.add(f);
+  });
+  return { g, peaux: [gant], draps: [drap] };
 }
