@@ -22,6 +22,8 @@ To play offline, download [`dist/jeu.html`](dist/jeu.html) and double-click it (
 
 Nearly two kilometers of desert, from a battlefield to a mine shaft. The story is never explained: it is left in the scenery.
 
+Ten bullets, no more: the rest has to be found. Someone in your uniform, made of stone, follows you when you are not looking. He cannot be killed. Outrun him, or take the place of a missing statue and stop breathing.
+
 | ![Those who waited](docs/images/arc1-camp.jpg) | ![The oasis](docs/images/arc1-oasis.jpg) |
 |---|---|
 | Those who waited | The oasis |
@@ -97,7 +99,8 @@ Shadows do the rest. They climb walls, hide among the statues, and there are alw
 - It rises with threats, darkness and running away. At its peak: panic.
 - **Face it** (aim at a nearby threat) to build courage. When full: fourteen seconds of slow motion during which nothing can hurt you.
 - **Hide**: break line of sight and they search where they last saw you. Running and shooting give you away.
-- **The mirror shard** shows what is behind you. Look at it often.
+- **The mirror shard** shows what is behind you. Look at it often. Some things exist only in it.
+- **Stone** (Arc I): fear and blows harden you. Fingers first, then a leg. Fire undoes it.
 
 ## Controls
 
@@ -109,6 +112,8 @@ Shadows do the rest. They climb walls, hide among the statues, and there are alw
 | Reload, clear a jam | R |
 | Mirror shard | E, hold |
 | Throw a flare (Arc I) | G |
+| Bandage (Arc I) | H |
+| Hold your breath, in an empty place (Arc I) | Space, hold |
 | Switch weapon (when carrying several) | Mouse wheel, or number keys |
 | Row, steer (Arc III) | W and S, A and D; Shift to row harder |
 | Drop the oars and draw (Arc III) | Left or right click |

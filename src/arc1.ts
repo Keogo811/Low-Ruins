@@ -19,8 +19,12 @@ import type { Personnage } from './perso';
 import type { Peur } from './peur';
 import type { Retro } from './retro';
 import type { Son } from './son';
+import { Pierre } from './pierre';
+import { Treizieme, TREIZE } from './treizieme';
+import { MIROIR } from './cieux';
 
 export interface Regie {
+  /** La lampe est allumée. */ lampe(): boolean; couperLampe(): void; obstacles: import('./monde').Obstacle[]; couvert(a: THREE.Vector3, b: THREE.Vector3): boolean; vie(): number; panne(s: number): void;
   cam: THREE.PerspectiveCamera; scene: THREE.Scene; joueur: Joueur; desert: Desert; cine: Cinema; son: Son; peur: Peur; ombres: Ombres; penchee: Penchee; part: Particules; retro: Retro; ciel: Ciel; soeur: Personnage; hemi: THREE.HemisphereLight; soleil: THREE.DirectionalLight; regard: THREE.Vector3; postes: Poste[]; feu: Brasiers;
   dire(m: string, d?: number): void; plusTard(d: number, f: () => void): void; ici(p: THREE.Vector3, portee: number, f: () => void): void; changer(e: 'jeu' | 'cine' | 'fin'): void; surgir(o: { courent?: number; cachees?: number; murs?: number; tapies?: number; toits?: number; emmurees?: number; geants?: number }): void; rythmer(plafond: number, jetons: number): void; calmer(): void; sursaut(f: number): void; traverser(z: number): void;
   blesser(d: number, dx: number, dz: number): void; mourir(m: string): void; soigner(n: number): void; titre(m: string, s: string, d: number): void; paupieres(k: number): void; fin(): void; jouable(): boolean; temps(): number; /** Un faux : elle se retourne, et ce n'est pas elle. */ pieger(p: THREE.Vector3): void; piege(): boolean;
@@ -36,25 +40,39 @@ interface Station { s: number; u: number; pres?: number; loin?: number; assise?:
 const STATIONS: Station[] = [{ s: 46, u: 3 }, { s: 84, u: -3 }, { s: 114, u: 0, pres: 9 }, { s: 143, u: 0, pres: 8, loin: 22 }, { s: 186, u: 0, pres: 7, loin: 24 }, { s: 229, u: 0, pres: 7, loin: 20 }, { s: 268, u: -2 }, { s: 318, u: 3 }, { s: 366, u: -2 }, { s: 446, u: 5 }, { s: 486, u: 0 }, { s: 551, u: 0, pres: 6, loin: 24 }, { s: 611, u: 0, pres: 6, loin: 24 }, { s: 650, u: 3, pres: 10 }, { s: 692, u: 0, pres: 8 }, { s: 721, u: -1, pres: 6, loin: 26, piege: true }, { s: 757, u: 6, pres: 7, loin: 24 }, { s: 799, u: 5, pres: 7, loin: 24 }, { s: 842, u: 0 }, { s: OASIS.s - 13.6, u: OASIS.u - 2, pres: 5.5, assise: true }, { s: 1196, u: 0 }, { s: 1230, u: -3 }, { s: 1296, u: 3 }, { s: 1358, u: 0, pres: 8 }, { s: 1425, u: 1.5, pres: 9, loin: 30 }, { s: 1498, u: -1 }, { s: 1526, u: 2, pres: 7 }, { s: 1578, u: -2, pres: 6 }, { s: 1624, u: 1, pres: 7 }, { s: 1692, u: 0, pres: 7, loin: 22 }, { s: 1842, u: 0 }, { s: BOUCHE - 3, u: 0, pres: 6 }];
 /** Le faux revient rarement, et jamais au même endroit d'une partie à l'autre : un seul de ceux-ci, tiré au sort. */
 const PIEGES = [366, 799, 1358, 1526, 1578, 1624];
-const MOMENTS: Record<string, number> = { eclat: 11, tranchee: 114, abri: 157, suivi: 196, sortieT: 248, passeur: 290, ver0: 340, pyramides: 376, premiere: 418, train: 486, wagon: 530, wagon2: 596, dernier: 638, village: 695, cour: 742, maison: 765, place: 796, sortieV: 838, oasis: 871, crue: 940, sec: 1190, mer: 1206, ver: 1256, boyaux: 1386, camp: 1426, maree: 1474, tempete: 1500, penchee: 1541, dernieres: 1598, blockhaus: 1648, hall: 1682, sortieB: 1750, abandon: 1772, montagne: 1826, puits: BOUCHE - 7 };
+const MOMENTS: Record<string, number> = { eclat: 11, tranchee: 116, abri: 157, traque: 170, sortieT: 248, passeur: 290, ver0: 340, pyramides: 376, premiere: 418, train: 486, wagon: 530, wagon2: 596, dernier: 638, village: 695, cour: 742, maison: 765, place: 796, sortieV: 838, oasis: 871, crue: 940, sec: 1190, mer: 1206, ver: 1256, boyaux: 1386, camp: 1426, maree: 1474, tempete: 1500, dernieres: 1598, blockhaus: 1648, hall: 1682, sortieB: 1750, abandon: 1772, montagne: 1826, puits: BOUCHE - 7 };
 /** Un son nouveau à la fois : d'abord le silence, puis lui seul. Ensuite il rejoint le fond, de loin en loin. [mètre, son, volume, vitesse, distance] */
 const DECOUVERTES: [number, string, number, number, number][] = [[70, 'plainte', 0.7, 0.75, 30], [178, 'ongles', 0.9, 0.8, 5], [262, 'homme', 0.9, 0.9, 34], [345, 'sirene', 0.7, 0.75, 40], [440, 'choeur', 0.5, 0.8, 30], [578, 'nourrisson', 0.8, 0.9, 9], [712, 'machoire', 0.9, 0.7, 7], [786, 'tambour', 1, 0.9, 20], [1228, 'colosse', 0.9, 0.4, 40], [1534, 'grogne', 1, 0.45, 12]];
 /** Là où l'on se relève, même sans feu. */
 const REPRISES = [6, 112, 248, 377, 487, 640, 696, 840, 936, 1192, 1258, 1381, 1430, 1501, 1650, 1752, 1774, 1828];
 const RECITS = ['« Maman dit que le soleil est en retard. Ça fait trente-neuf jours. »', '« On a couvert les miroirs. Ça n’a servi à rien : ils regardent aussi. »', '« Les chiens sont partis les premiers. Puis les oiseaux. Puis papa. »', '« Ceux qui se bandent les yeux durcissent aussi. Mais ils ne savent pas quand. »', '« Il y a une petite fille qui frappe aux portes. Ne pas ouvrir. »', '« J’ai compté mes voisins. Il y a une statue de trop. »', '« Le sergent partage sa ration en deux. Il pose l’autre moitié à côté de lui. »', '« La mer est montée en une nuit. Elle a la couleur de l’intérieur. »', '« S’il pose une question avec sa voix à elle, ne réponds pas. »'];
 type Tenue = 'rien' | 'c96' | 'stg44';
+/** Il ferme les yeux là, et les rouvre plus loin. Entre les deux, il ne sait pas. */
+const ABSENCES: { a: number; b: number; m: string }[] = [{ a: 250, b: 298, m: 'Tu fermes les yeux.' }, { a: 452, b: 485, m: 'Tu ne te souviens pas d’avoir marché.' }, { a: 640, b: 689, m: 'Il te manque des heures.' }, { a: 843, b: 870, m: '' }, { a: 1779, b: 1824, m: 'Une seule rangée de pas. Ce ne sont pas les tiens.' }];
+/** Les places vides : deux pieds de pierre, et plus personne dessus. [mètre, écart] */
+const PLACES: [number, number][] = [[124, 1.0], [160, -2.6], [188.6, -2.2], [204, 2.6], [232, -2.4]];
+/** Ce qu'on trouve en fouillant, dans l'ordre ; le besoin passe avant. */
+const BUTIN = ['balles', 'recit', 'pansement', 'balles', 'pile', 'main', 'balles', 'fusee', 'recit', 'pansement', 'vide', 'balles', 'pile', 'recit', 'fusee', 'main'];
+interface Sac { engage: number; poche: number; stg: number; pansements: number; pile: number; fusees: number }
 
 export class Arc1 {
   objets: Objet[] = []; tempete = 0; fusees = 0;
   private vus = new Set<string>(); private lus = new Set<string>(); private reprise = { s: 6, u: 0 }; private tenue: Tenue = 'rien'; private couleur = NUIT.clone();
   private station = 0; private vision: { e: 0 | 1 | 2; t: number; p: THREE.Vector3 } = { e: 0, t: 0, p: V() };
   private suit = false; private attenteSuiveur = 0;
+  readonly pierre = new Pierre(); readonly treize: Treizieme; pansements = 0; /** Charge de la lampe, 0 à 1. */ pile = 1;
+  /** Il a pris la place d'une statue. */ cache: { p: THREE.Vector3; t: number; lacet: number; geste: number; f: THREE.Vector3 } | null = null; private souffle = 1; private retient = 0; private trahi = 0;
+  private sac: Sac = { engage: 10, poche: 0, stg: 0, pansements: 0, pile: 1, fusees: 0 }; private butin = 0; private soin = 0; private yeuxT = -1;
+  private absent = new THREE.Group(); private abs = { on: false, d: 0, s: 0, pas: 0, vu: 0, dit: 0 }; private refuge: { l: Lumiere; t: number } | null = null;
+  /** Vrai tant qu'il se soigne. */ get soigne() { return this.soin > 0; }
   private verDans = 8; private ecoute = 0; private bosse = V(); private bosseA = 0; private bosseRepos = 0; private rafale = 0;
   private posee = new THREE.Group(); private eclat: THREE.Mesh; private eclatT = -1; private pEclat = V(0, -99, 0);
   private manivelle = new THREE.Group(); private pManivelle = V(0, -99, 0); private aManivelle = false; private fus: { o: THREE.Group; p: THREE.Vector3; pris: boolean }[] = []; private nFus = 0;
   private crue = -1; private crueH = 0; private siege = -1; private sonne = 0; private connus: string[] = []; private piege_ = 0; private possede = new Set<NomArme>(); private proieT = 0; private nProies = 0; private lCrue: Lumiere = { p: V(), c: '#ffb566', i: 0, r: 52, on: false }; private fuyardes = 0; private suivant = 0; private musique = 0; private marche = 0; private immobile = 0; private repos = 0; private recit = 0; private nPlaques = 0; private projet: { p: THREE.Vector3; v: THREE.Vector3; t: number } | null = null; private feux: { l: Lumiere; f: Foyer | null; vie: number }[] = []; private dedans = 0; private zoneDedans = false;
 
   constructor(private r: Regie) {
+    { const surgir = r.surgir, rythmer = r.rythmer, moins = (n = 0) => { const k = n * 0.42; return Math.floor(k) + (Math.random() < k % 1 ? 1 : 0); }; this.r = r = { ...r, surgir: (o) => { let libres = Math.max(0, 3 - r.ombres.liste.filter((x) => x.vivante && !x.irreelle && x.etat !== 'mime').length); const q = (n?: number) => { const k = Math.min(libres, moins(n)); libres -= k; return k; }; surgir({ courent: q(o.courent), toits: q(o.toits), murs: q(o.murs), emmurees: q(o.emmurees), cachees: q(o.cachees), tapies: q(o.tapies), geants: o.geants }); }, rythmer: (p) => rythmer(Math.min(p, 2), 1) }; } // peu d'ombres, mais chacune compte
+    const T13 = this.treize = new Treizieme(r.desert.suiveur, r.obstacles, r.couvert); this.brancher(T13);
     const d = r.desert, R = d.repere, voir = (n: string, p: THREE.Vector3, invite: string, f: string | (() => void), portee = 2.4) => this.objets.push({ p, portee, texte: () => invite, actif: () => this.actif && !this.lus.has(n), faire: () => { this.lus.add(n); if (typeof f === 'string') r.dire(f, 5.5); else f(); } }), voirA = (n: string, s: number, u: number, h: number, invite: string, f: string | (() => void), portee?: number) => voir(n, lieu(s, u, h), invite, f, portee);
     voirA('montre', 6.2, -1.9, 0.9, 'Regarder sa montre', '4 h 12. L’aiguille recule.');
     voirA('char', 16, -7.3, 1.2, 'Toucher le blindage', 'Il roulait encore hier.', 3.2);
@@ -76,7 +94,7 @@ export class Arc1 {
     { const s = new THREE.Shape([[-0.26, -0.3], [0.2, -0.34], [0.3, 0.12], [0.06, 0.52], [-0.2, 0.3]].map(([x, y]) => new THREE.Vector2(x, y))); this.eclat = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: '#cfe2ff', fog: false })); this.eclat.visible = false; d.groupe.add(this.eclat); }
     this.objets.push({ p: this.pEclat, portee: 2.6, texte: () => 'Ramasser l’éclat de ciel', actif: () => this.actif && !r.joueur.aMiroir && this.eclatT > 2.6, faire: () => this.prendreEclat() });
     this.objets.push({ p: d.dernier.mains[0].getWorldPosition(V()), portee: 2.7, texte: () => 'Prendre le pistolet', actif: () => this.actif && this.tenue === 'rien' && d.mauser.visible, faire: () => this.prendreMauser() });
-    this.objets.push({ p: lieu(LIEUX.stg, 0, 0.55), portee: 2.8, texte: () => 'Prendre le StG 44', actif: () => this.actif && !this.possede.has('stg44') && d.stg.visible, faire: () => { this.armer('stg44'); r.son.mecanique('manche'); r.dire('Encore tiède.', 3); this.siege = 0; } });
+    this.objets.push({ p: lieu(LIEUX.stg, 0, 0.55), portee: 2.8, texte: () => 'Prendre le StG 44', actif: () => this.actif && !this.possede.has('stg44') && d.stg.visible, faire: () => { this.armer('stg44'); r.joueur.arme.charger('stg44', 30); this.poches.stg44 = 0; r.son.mecanique('manche'); r.dire('Un seul chargeur.', 3); this.siege = 0; } });
     // portes, coffres, plaques, feux
     for (const q of d.portes) this.objets.push({ p: q.p, portee: 2.3, texte: () => (q.verrou === 'manivelle' ? (this.aManivelle ? 'Tourner la manivelle' : 'Lever la herse') : q.verrou ? 'Ouvrir la porte blindée' : 'Ouvrir'), actif: () => this.actif && !q.ouverte && q.verrou !== 'fusibles', faire: () => {
       if (q.verrou === 'manivelle' && !this.aManivelle) { r.son.clic(); r.dire('Il manque la manivelle. Ses petits pas repartent vers une maison.', 5.5); return; }
@@ -87,22 +105,27 @@ export class Arc1 {
     for (const q of d.plaques) this.objets.push({ p: q.p, portee: 2.2, texte: () => 'Ramasser la plaque', actif: () => this.actif && q.o.visible, faire: () => { q.o.visible = false; this.nPlaques++; r.peur.cran = this.nPlaques * 0.033; r.peur.defouler(0.5); r.son.douille(1.6); r.dire(`${tr(q.nom)}. ${tr(q.recit)}`, 6.5); if (this.nPlaques === 1) r.plusTard(7, () => r.dire('Une plaque sur douze. Ton cœur ralentit un peu.', 5)); else r.plusTard(7, () => r.dire(`${this.nPlaques} sur 12.`, 2.5)); } });
     this.objets.push({ p: lieu(BOUCHE - 5, 1.7, 0.5), portee: 2.6, texte: () => 'Ramasser la treizième plaque', actif: () => this.actif && this.nPlaques >= 12 && !this.lus.has('treize'), faire: () => { this.lus.add('treize'); r.son.silence(8); r.son.notes([69, 68, 64, 57], 1.3); r.dire('Elle porte ton nom.', 6); } });
     for (const f of d.fouilles) this.objets.push({ p: f.p, portee: 2.3, texte: () => f.invite, actif: () => this.actif && !f.lu, faire: () => { f.lu = true; r.son.geste('barda', 0.6); this.trouver(f.genre, f.p); } });
-    for (const l of d.lumieres) if (l.brasero) this.objets.push({ p: l.p.clone().add(V(0, -0.5, 0)), portee: 2.5, texte: () => 'Allumer le feu', actif: () => this.actif && !l.on, faire: () => { l.on = true; if (l.flamme) l.flamme.visible = true; r.son.geste('gaz', 0.7); this.reprise = { s: this.s, u: r.joueur.p.x - axe(this.s) }; r.soigner(10); r.peur.defouler(1); r.part.jet(l.p, { n: 40, couleur: '#ffa040', taille: 0.05, vie: 1.2, vitesse: 2, etale: 0.5, dir: HAUT, poids: -1, rayon: 0.3, eclat: 2 }); if (!this.lus.has('feu')) { this.lus.add('feu'); r.dire('Les ombres n’aiment pas le feu. Tu te relèveras ici.', 5); } } });
+    for (const l of d.lumieres) if (l.brasero) this.objets.push({ p: l.p.clone().add(V(0, -0.5, 0)), portee: 2.5, texte: () => 'Allumer le feu', actif: () => this.actif && !l.on, faire: () => { l.on = true; if (l.flamme) l.flamme.visible = true; r.son.geste('gaz', 0.7); if (this.s > 1500 && this.s < 1640 && !this.vus.has('refuge')) { this.vus.add('refuge'); this.refuge = { l, t: 0 }; } this.reprise = { s: this.s, u: r.joueur.p.x - axe(this.s) }; this.garder(); r.soigner(3); r.peur.defouler(1); r.part.jet(l.p, { n: 40, couleur: '#ffa040', taille: 0.05, vie: 1.2, vitesse: 2, etale: 0.5, dir: HAUT, poids: -1, rayon: 0.3, eclat: 2 }); if (!this.lus.has('feu')) { this.lus.add('feu'); r.dire('Le feu défait la pierre. Tu te relèveras ici.', 5); } } });
     this.manivelle.add(this.objetTas((t) => { t.b(0.05, 0.05, 0.5, '#8d8f88').b(0.05, 0.3, 0.05, '#8d8f88', 0, 0.13, 0.24).r(0.035, 0.035, 0.18, '#8c3a34', 0.09, 0.28, 0.24, 0, 0, Math.PI / 2); })); d.groupe.add(this.manivelle);
     d.vers.forEach((v) => { v.surSable = (p) => this.gerbe(p, 34, 4.4, 26, 20); }); d.monstre.surSable = (p, f) => { this.gerbe(p, 44, 1.8, 17, 12); r.joueur.secousse = Math.max(r.joueur.secousse, 0.9 * f); };
     d.lumieres.push(this.lCrue); d.surColosse = (p) => { if (this.actif && r.jouable()) r.ici(p, 640, () => { r.son.pierre(3); r.son.cri_('colosse', 0.6, 0.35, 1); }); };
     d.surChute = (p, R) => { const e = Math.hypot(p.x - r.joueur.p.x, p.z - r.joueur.p.z); r.ici(p, 60, () => { r.son.seisme(0.8); r.son.pierre(3); }); r.joueur.secousse = Math.max(r.joueur.secousse, 1 - e / 22); this.gerbe(p, 50, 0.22, 4, 1.4); if (e < R + 0.75) r.blesser(3, (r.joueur.p.x - p.x) / (e || 1), (r.joueur.p.z - p.z) / (e || 1)); };
-    this.posee.visible = false; d.groupe.add(this.posee);
-    { const n = new THREE.MeshBasicMaterial({ color: '#020203' }), m = (g: THREE.BufferGeometry, x: number, y: number, z: number, rz = 0) => { const o = new THREE.Mesh(g, n); o.position.set(x, y, z); o.rotation.z = rz; this.vrai.add(o); }; m(new THREE.CylinderGeometry(0.1, 0.17, 1.5, 6), 0, 0.75, 0); m(new THREE.CylinderGeometry(0.16, 0.1, 0.9, 6), 0, 1.9, 0); m(new THREE.IcosahedronGeometry(0.2, 1), 0, 2.6, 0); for (const c of [-1, 1]) m(new THREE.CylinderGeometry(0.03, 0.05, 1.9, 5), c * 0.32, 1.35, 0.1, c * 0.14); const y = new THREE.MeshBasicMaterial({ color: '#ff3a22', fog: false }); for (const c of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), y); o.position.set(c * 0.08, 2.63, 0.17); this.vrai.add(o); } this.vrai.visible = false; d.groupe.add(this.vrai); }
+    this.posee.visible = false; d.groupe.add(this.posee); this.places();
+    { const n = new THREE.MeshBasicMaterial({ color: '#020203' }), m = (g: THREE.BufferGeometry, x: number, y: number, z: number, rz = 0) => { const o = new THREE.Mesh(g, n); o.position.set(x, y, z); o.rotation.z = rz; this.vrai.add(o); }; m(new THREE.CylinderGeometry(0.1, 0.17, 1.5, 6), 0, 0.75, 0); m(new THREE.CylinderGeometry(0.16, 0.1, 0.9, 6), 0, 1.9, 0); m(new THREE.IcosahedronGeometry(0.2, 1), 0, 2.6, 0); for (const c of [-1, 1]) m(new THREE.CylinderGeometry(0.03, 0.05, 1.9, 5), c * 0.32, 1.35, 0.1, c * 0.14); const y = new THREE.MeshBasicMaterial({ color: '#ff3a22', fog: false }); for (const c of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), y); o.position.set(c * 0.08, 2.63, 0.17); this.vrai.add(o); } this.vrai.visible = false; d.groupe.add(this.vrai); this.absent.add(this.pale()); this.absent.traverse((o) => o.layers.set(MIROIR)); this.absent.visible = false; d.groupe.add(this.absent); }
   }
   private objetTas(f: (t: import('./desert').Tas) => void) { const t = this.r.desert.tasNeuf(); f(t); const g = new THREE.Group(); g.add(t.fin()); return g; }
   /** Ce que rend une fouille. */
   private trouver(genre: string, p: THREE.Vector3) {
-    const r = this.r; if (genre === 'fusee') { this.fusees++; r.dire(this.lus.has('fusee') ? 'Une fusée éclairante.' : 'Une fusée éclairante. G pour la lancer.', 4); this.lus.add('fusee'); }
+    const r = this.r; if (genre === 'fusee' || genre === 'recit' || genre === 'vide' || genre === 'main') { genre = BUTIN[this.butin++ % BUTIN.length]; if (genre !== 'main') { if (this.tenue !== 'rien' && this.total < 7) genre = 'balles'; else if (r.vie() <= 4 && !this.pansements) genre = 'pansement'; else if (this.pile < 0.25) genre = 'pile'; } if (genre === 'balles' && this.tenue === 'rien') genre = 'pansement'; }
+    if (genre === 'balles') { const n = 3 + Math.floor(Math.random() * 3); this.poches.c96! += n; r.son.douille(1.6); r.dire(tr('Des balles de Mauser :') + ' ' + n + '.', 3.5); return; }
+    if (genre === 'pansement') { this.pansements++; r.son.mecanique('tissu'); r.dire(this.lus.has('pansement') ? 'Un pansement.' : 'Un pansement. H pour te soigner.', 4); this.lus.add('pansement'); return; }
+    if (genre === 'pile') { this.pile = Math.min(1, this.pile + 0.5); r.son.mecanique('sec'); r.dire('Une pile. La lumière tient encore un peu.', 4); return; }
+    if (genre === 'fusee') { this.fusees++; r.dire(this.lus.has('fusee') ? 'Une fusée éclairante.' : 'Une fusée éclairante. G pour la lancer.', 4); this.lus.add('fusee'); }
     else if (genre === 'recit') r.dire(RECITS[this.recit++ % RECITS.length], 6.5); else if (genre === 'vide') r.dire('Du sable.', 2.2); else if (genre === 'dessin') r.dire('Un dessin : toi, elle, et quelqu’un derrière vous.', 5.5);
     else if (genre === 'drap') { r.son.silence(4); r.dire('Personne. La forme tenait toute seule.', 4.5); r.plusTard(4.6, () => { r.son.halete(-0.8); r.peur.choc(0.2); }); }
     else { r.son.silence(1.2); r.plusTard(0.7, () => { r.sursaut(0.42); r.son.cri(false); r.son.os(); r.part.jet(p, { n: 60, couleur: '#020305', taille: 0.12, vie: 0.8, vitesse: 3, etale: 0.9, poids: 5 }); const o = r.ombres.naitre(p.x, p.z, 'rampe'); if (o) { o.recul = 0.9; o.bug = 0.4; } }); }
   }
+  /** Pour les essais. */ moments() { return MOMENTS; }
   /** Vrai quand cet arc est à l'écran. */
   actif = false;
   get s() { return avance(this.r.joueur.p.z); }
@@ -110,9 +133,14 @@ export class Arc1 {
   get intervalle(): [number, number] { return this.s > 1646 && this.s < 1750 ? [9, 18] : this.clos ? [17, 32] : [24, 44]; }
   /** Lieu fermé : l'ambiance et les frissons changent. */
   get clos() { const s = this.s; return entre(s, LIEU.tranchee) || entre(s, LIEU.train) || entre(s, LIEU.village) || entre(s, LIEU.gorge) || entre(s, LIEU.boyaux) || entre(s, LIEU.blockhaus); }
-  hud() { const l = this.armes; return (l.length > 1 ? l.map((n, i) => `${i + 1} ${n === 'c96' ? 'Mauser' : 'StG 44'}`).join('   ') : '') + (this.fusees ? `   ✶ ${this.fusees}` : ''); }
+  hud() { const l = this.armes; return (this.pansements ? `✚ ${this.pansements}   ` : '') + (this.pile < 0.98 ? `▮ ${Math.round(this.pile * 100)} %   ` : '') + (l.length > 1 ? l.map((n, i) => `${i + 1} ${n === 'c96' ? 'Mauser' : 'StG 44'}`).join('   ') : '') + (this.fusees ? `   ✶ ${this.fusees}` : ''); }
   foyers(): Foyer[] { return [...this.r.desert.lumieres.filter((l) => l.brasero && l.on).map((l) => ({ x: l.p.x, z: l.p.z, r: 2.6 })), ...this.feux.flatMap((f) => (f.f ? [f.f] : []))]; }
   private gerbe(p: THREE.Vector3, n: number, taille: number, v: number, rayon: number, o: Partial<Jet> = {}) { this.r.part.jet(V(p.x, hauteur(p.x, p.z) + 0.5, p.z), { n, couleur: SABLE, taille, vie: 2.6, vitesse: v, etale: 0.35, dir: HAUT, poids: 7, frein: 0.4, rayon, ...o }); }
+  /** Les balles qu'il a en poche. */ private poches: Partial<Record<NomArme, number>> = { c96: 0, stg44: 0 };
+  /** Toutes les balles du Mauser. */ private get total() { return this.r.joueur.arme.engagees('c96') + (this.poches.c96 ?? 0); }
+  /** Ce qu'il rendra s'il meurt : ce qu'il avait ici. */
+  private garder() { const a = this.r.joueur.arme; this.sac = { engage: a.engagees('c96'), poche: this.poches.c96 ?? 0, stg: this.possede.has('stg44') ? a.engagees('stg44') : 0, pansements: this.pansements, pile: this.pile, fusees: this.fusees }; }
+  private rendre() { const a = this.r.joueur.arme, q = this.sac; a.charger('c96', q.engage); a.charger('stg44', q.stg); this.poches.c96 = Math.max(q.poche, 9 - q.engage); this.poches.stg44 = 0; this.pansements = q.pansements; this.pile = Math.max(0.35, q.pile); this.fusees = q.fusees; }
   private armer(n: Tenue) { const a = this.r.joueur.arme; this.tenue = n; if (n === 'rien') this.possede.clear(); else { this.possede.add(n); this.possede.add('c96'); } a.desarmee = n === 'rien'; if (n !== 'rien') { a.forcer(n); a.remplir(); this.r.cine.equiper(n); a.jouer('sortie'); } this.r.desert.stg.visible = !this.possede.has('stg44'); this.r.desert.mauser.visible = n === 'rien'; }
 
   /** Les armes qu'il porte, dans l'ordre des touches. */
@@ -122,19 +150,19 @@ export class Arc1 {
 
   // ------------------------------------------------------------ début, mort, reprise
   commencer() {
-    const r = this.r, d = r.desert; this.vus.clear(); this.lus.clear(); this.reprise = { s: 6, u: 0 }; this.aManivelle = false; this.nFus = this.fusees = this.recit = this.nPlaques = 0; r.peur.cran = 0; r.joueur.aMiroir = false; this.eclatT = -1; this.eclat.visible = false; this.pEclat.y = -99; this.siege = -1; this.connus = []; this.nProies = 0; this.possede.clear(); this.piege_ = PIEGES[Math.floor(Math.random() * PIEGES.length)]; this.sonne = this.musique = 0; this.feux = [];
+    const r = this.r, d = r.desert; this.vus.clear(); this.lus.clear(); this.reprise = { s: 6, u: 0 }; this.aManivelle = false; this.nFus = this.fusees = this.recit = this.nPlaques = 0; r.peur.cran = 0; r.joueur.aMiroir = false; this.pansements = 0; this.pile = 1; this.butin = 0; this.pierre.vider(); this.refuge = null; r.joueur.arme.reserve = this.poches; this.poches.c96 = this.poches.stg44 = 0; r.joueur.arme.charger('c96', 10); r.joueur.arme.charger('stg44', 30); r.ombres.vigueur = 1.7; this.eclatT = -1; this.eclat.visible = false; this.pEclat.y = -99; this.siege = -1; this.connus = []; this.nProies = 0; this.possede.clear(); this.piege_ = PIEGES[Math.floor(Math.random() * PIEGES.length)]; this.sonne = this.musique = 0; this.feux = [];
     for (const q of d.portes) q.ouverte = false; for (const f of d.fouilles) f.lu = false; for (const q of d.plaques) q.o.visible = true; for (const l of d.lumieres) if (l.brasero) { l.on = false; if (l.flamme) l.flamme.visible = false; } for (const f of this.fus) { f.pris = false; f.o.visible = true; } d.dernier.groupe.visible = true;
     const m = d.manivelles[Math.floor(Math.random() * d.manivelles.length)]; this.manivelle.position.copy(m).add(V(0, 0.08, 0)); this.manivelle.visible = true; this.pManivelle.copy(this.manivelle.position);
-    this.remettre(); this.armer('rien'); r.changer('cine'); r.cine.jouer(this.reveil(), () => { r.paupieres(1); this.placer(6); r.changer('jeu'); r.dire('ZQSD pour marcher. Suis-la.', 4.5); });
+    this.remettre(); this.armer('rien'); this.garder(); r.changer('cine'); r.cine.jouer(this.reveil(), () => { r.paupieres(1); this.placer(6); r.changer('jeu'); r.dire('ZQSD pour marcher. Suis-la.', 4.5); this.suit = true; this.attenteSuiveur = 2.5; const p = lieu(-2.5, 1.6); this.treize.poser(p, r.joueur.p); });
   }
   /** Après une mort : on se relève au dernier feu, ou au dernier endroit sûr, avec ce qu'on avait. */
   reprendre() {
-    const q = this.reprise; for (const [n, s] of Object.entries(MOMENTS)) if (s > q.s + 1) this.vus.delete(n); this.remettre(); this.placer(q.s, q.u); const g = this.possede.has('stg44') && q.s >= 1430 && q.s <= 1770, t = this.tenue; this.possede.delete('stg44'); this.armer(t === 'rien' ? 'rien' : g ? 'stg44' : 'c96'); this.suit = this.r.joueur.aMiroir && q.s < 480; if (this.s < LIEU.village[1] && this.s > LIEU.village[0] - 5) this.mimer('village'); if (entre(this.s, LIEU.train)) this.mimer('train'); if (entre(this.s, LIEU.blockhaus)) this.mimer('blockhaus'); if (entre(this.s, LIEU.boyaux)) this.mimer('boyaux'); if (this.siege >= 0 && this.siege < 72) this.siege = this.possede.has('stg44') ? 0 : -1;
+    const q = this.reprise; for (const [n, s] of Object.entries(MOMENTS)) if (s > q.s + 1) this.vus.delete(n); this.remettre(); this.placer(q.s, q.u); this.pierre.vider(Math.min(0.3, this.pierre.k)); const g = this.possede.has('stg44') && q.s >= 1430 && q.s <= 1770, t = this.tenue; this.possede.delete('stg44'); this.armer(t === 'rien' ? 'rien' : g ? 'stg44' : 'c96'); this.rendre(); this.suit = q.s < 60; if (this.s < LIEU.village[1] && this.s > LIEU.village[0] - 5) this.mimer('village'); if (entre(this.s, LIEU.train)) this.mimer('train'); if (entre(this.s, LIEU.blockhaus)) this.mimer('blockhaus'); if (entre(this.s, LIEU.boyaux)) this.mimer('boyaux'); if (this.siege >= 0 && this.siege < 72) this.siege = this.possede.has('stg44') ? 0 : -1;
   }
   private placer(s: number, u = 0) { const j = this.r.joueur; j.replacer(Z0 - s, axe(s) + u); j.lacet = cap(s) + Math.PI; }
   private atteindre(s: number) { if (s > this.reprise.s) this.reprise = { s, u: 0 }; }
-  remettre() { const r = this.r; this.station = Math.max(0, STATIONS.findIndex((q) => q.s > this.reprise.s + 8)); this.vision.e = 0; r.soeur.groupe.visible = false; r.desert.replacer(this.reprise.s); this.suit = false; r.desert.suiveur.groupe.visible = false; this.ecoute = 0; this.bosseRepos = 0; this.posee.visible = false; this.crue = -1; this.crueH = 0; this.lCrue.on = false; this.fuyardes = 0; this.nProies = 0; this.proieT = 0; r.desert.flot.mesh.visible = false; for (const c of r.desert.chutes) { c.t = -1; c.o.visible = false; c.b.bas = 9e3; } this.projet = null; this.immobile = this.marche = 0; }
-  quitter() { this.actif = false; for (const c of ['pyramide', 'tempete', 'ver', 'oasis', 'angoisse', 'flot', 'sourd'] as const) this.r.son.couche(c, 0); this.r.son.repertoire = null; }
+  remettre() { const r = this.r; this.station = Math.max(0, STATIONS.findIndex((q) => q.s > this.reprise.s + 8)); this.vision.e = 0; r.soeur.groupe.visible = false; r.desert.replacer(this.reprise.s); this.suit = false; this.treize.vider(); this.quitterPlace(true); this.abs.on = false; this.absent.visible = false; this.refuge = null; this.soin = 0; this.yeuxT = -1; r.paupieres(1); this.ecoute = 0; this.bosseRepos = 0; this.posee.visible = false; this.crue = -1; this.crueH = 0; this.lCrue.on = false; this.fuyardes = 0; this.nProies = 0; this.proieT = 0; r.desert.flot.mesh.visible = false; for (const c of r.desert.chutes) { c.t = -1; c.o.visible = false; c.b.bas = 9e3; } this.projet = null; this.immobile = this.marche = 0; }
+  quitter() { const j = this.r.joueur; this.actif = false; this.quitterPlace(true); this.treize.vider(); this.absent.visible = false; j.arme.reserve = null; j.arme.raideur = 1; j.arme.petrifier(0); j.entrave = 1; this.r.retro.pierre = 0; this.r.ombres.vigueur = 1; this.r.ombres.cible.vue = undefined; this.r.ombres.cible.cache = false; for (const c of ['pyramide', 'tempete', 'ver', 'oasis', 'angoisse', 'flot', 'sourd'] as const) this.r.son.couche(c, 0); this.r.son.repertoire = null; }
 
   // ------------------------------------------------------------ scènes
   private heros(s: number, u: number, dt: number, v: number, pose?: 'marche' | 'vise' | 'genou' | 'arme', angle = cap(s)) { const p = lieu(s, u); this.r.cine.acteur(this.r.cine.heros, p.x, p.z, angle, this.r.temps(), dt, v, pose); return p; }
@@ -146,11 +174,11 @@ export class Arc1 {
   reveil(): Plan[] {
     const r = this.r, p = lieu(6, 0), son = r.son;
     return [
-      { duree: 8, debut: () => { r.paupieres(0); son.silence(4); r.plusTard(1, () => son.respirer(true, 'peur', 0.4)); r.plusTard(2.6, () => son.respirer(false, 'marche', 0.35)); r.plusTard(5, () => son.enfant('fredon' as 'chant', 0.7)); }, image: (k, s) => { // des paupières, puis l'oeil
+      { duree: 7.2, debut: () => { r.paupieres(0); son.silence(4); { const S = r.desert.suiveur, a = V(DIR_OEIL.x, 0, DIR_OEIL.z).normalize(), q = p.clone().addScaledVector(a, 1.02); S.animer(0, { v: 0, phase: 0, vent: 0 }); S.groupe.position.set(q.x, p.y - 0.12, q.z); S.groupe.rotation.y = Math.atan2(-a.x, -a.z); S.torse.rotation.x = 0.55; S.tete.rotation.set(0.45, 0, 0.2); S.groupe.visible = true; r.plusTard(2.75, () => { if (this.treize.etat === 'absent') S.groupe.visible = false; r.ici(p, 20, () => son.pierre(1.6)); }); } r.plusTard(1, () => son.respirer(true, 'peur', 0.4)); r.plusTard(2.6, () => son.respirer(false, 'marche', 0.35)); r.plusTard(5, () => son.enfant('fredon' as 'chant', 0.7)); }, image: (k, s) => { // des paupières, puis l'oeil
         r.paupieres(s < 1.6 ? 0 : s < 2.5 ? 0.35 * Math.sin((s - 1.6) * 3.5) : s < 3.2 ? 0 : s < 4.7 ? 0.7 * lisse(s, 3.2, 4) : s < 5 ? 0.15 : lisse(s, 5, 6.2)); const a = p.clone().add(V(0, 0.3, 0)), b = a.clone().addScaledVector(DIR_OEIL, 10).add(V(-1 + k * 1.2, 2.4 - k * 2.6, 0)); this.vue(a, b, 66); r.cam.rotation.z += 0.45 - k * 0.2; } },
-      { duree: 6, debut: () => { son.respirer(true, 'marche', 0.3); r.plusTard(1.4, () => son.respirer(false, 'marche', 0.3)); }, image: (k) => { // il tourne la tête : quelqu'un est assis là
+      { duree: 4.6, debut: () => { son.respirer(true, 'marche', 0.3); r.plusTard(1.4, () => son.respirer(false, 'marche', 0.3)); }, image: (k) => { // il tourne la tête : quelqu'un est assis là
         r.paupieres(1); const a = p.clone().add(V(0, 0.32 + k * 0.1, 0)), e = doux(Math.min(1, k * 1.6)), ciel = a.clone().addScaledVector(DIR_OEIL, 4), b = lieu(6.2, -1.9, 0.75); this.vue(a, ciel.lerp(b, e), 58); r.cam.rotation.z += 0.25 + e * 0.35; } },
-      { duree: 9.5, debut: () => { son.trompe(0.8); r.titre('Low Ruins', 'I. Le sable', 6.5); }, image: (k, s, dt) => { // il se relève, tout petit
+      { duree: 7.5, debut: () => { son.trompe(0.8); r.titre('Low Ruins', 'I. Le sable', 6); }, image: (k, s, dt) => { // il se relève, tout petit
         const e = doux(k); this.heros(6, 0, dt, 0, s < 3.4 ? 'genou' : 'marche'); this.vue(p.clone().add(V(1.6 - e * 4, 0.9 + e * 9.5, 2.6 + e * 13)), p.clone().add(V(0, 0.9 + e * 2.5, -e * 26)), 44 + e * 14); } },
       { duree: 6.5, debut: () => { r.plusTard(1, () => son.enfant('rire', 0.55)); }, image: (k, s, dt) => { // elle, en haut de la dune
         const h = this.heros(8, 0.5, dt, 0), va = s > 3.2, q = this.elle(20 + (va ? (s - 3.2) * 1.3 : 0), -0.4, dt, va ? 1.3 : 0, va ? cap(22) : cap(22) + Math.PI); r.cine.soeur.groupe.visible = s < 5.4 || (s < 5.9 && Math.floor(s * 22) % 3 === 0); if (s > 5.3 && s < 5.8) r.retro.bug = 0.4; if (!va) r.cine.soeur.tendreMain(lisse(s, 1, 1.8) * 0.9); this.vue(h.clone().add(V(0.75, 1.72, 1.6)), q.clone().add(V(0, 1.0, 0)), 40 - k * 8); } },
@@ -159,22 +187,22 @@ export class Arc1 {
   }
   pyramides(): Plan[] {
     return [
-      { duree: 7.5, debut: () => this.r.son.trompe(0.9), image: (k, s, dt) => { const e = doux(k), h = this.heros(378 + s * 0.9, 0, dt, 0.9); this.vue(h.clone().add(V(-1.2 - e * 7, 1.9 + e * 10, 3.2 + e * 9)), lieu(452, 25, 20 + e * 6).lerp(lieu(432, -20, 14), 0.35), 52 + e * 8); } },
-      { duree: 5, image: (k, s, dt) => { this.heros(436 + s * 1.1, 13, dt, 1.1); this.vue(lieu(443, 17, 0.7), lieu(452, 25, 11 + k * 12), 74); } },
+      { duree: 6, debut: () => this.r.son.trompe(0.9), image: (k, s, dt) => { const e = doux(k), h = this.heros(378 + s * 0.9, 0, dt, 0.9); this.vue(h.clone().add(V(-1.2 - e * 7, 1.9 + e * 10, 3.2 + e * 9)), lieu(452, 25, 20 + e * 6).lerp(lieu(432, -20, 14), 0.35), 52 + e * 8); } },
+      { duree: 3.6, image: (k, s, dt) => { this.heros(436 + s * 1.1, 13, dt, 1.1); this.vue(lieu(443, 17, 0.7), lieu(452, 25, 11 + k * 12), 74); } },
     ];
   }
   /** L'éclat est planté là, tiède. Dedans, il y a ce qui se tient derrière toi. */
   private prendreEclat() {
-    const r = this.r; this.eclat.visible = false; this.pEclat.y = -99; r.joueur.aMiroir = true; r.son.verre_(); r.son.notes([81, 80, 76], 0.5); r.dire('Un morceau du ciel. E pour voir derrière toi.', 5.5); this.suit = true; const S = r.desert.suiveur, p = r.joueur.p.clone().addScaledVector(r.regard, -5.2); p.y = hauteur(p.x, p.z); S.animer(0, { v: 0, phase: 0, vent: 0 }); S.groupe.position.copy(p); S.groupe.rotation.y = Math.atan2(r.joueur.p.x - p.x, r.joueur.p.z - p.z); S.groupe.visible = true; this.attenteSuiveur = 9; r.plusTard(1.2, () => r.ici(p, 30, () => r.son.pierre(1.2)));
+    const r = this.r; this.eclat.visible = false; this.pEclat.y = -99; r.joueur.aMiroir = true; r.son.verre_(); r.son.notes([81, 80, 76], 0.5); r.dire('Un morceau du ciel. E pour voir derrière toi.', 5.5); this.suit = false; const p = r.joueur.p.clone().addScaledVector(r.regard, -1.75); this.treize.poser(p, r.joueur.p); r.desert.suiveur.tendreMain(1); this.premier = 0; r.plusTard(1.2, () => r.ici(p, 30, () => r.son.pierre(1.2)));
   }
   private prendreMauser() {
     const r = this.r, S = r.desert.dernier, g = S.groupe.position.clone(), main = r.desert.mauser.getWorldPosition(V()), a = S.groupe.rotation.y, av = V(Math.sin(a), 0, Math.cos(a)), co = V(av.z, 0, -av.x); r.cine.equiper('c96');
     const poser = (dt: number) => { const p = main.clone().addScaledVector(co, 0.95).addScaledVector(av, -0.1); r.cine.acteur(r.cine.heros, p.x, p.z, a - Math.PI / 2, r.temps(), dt, 0, 'marche'); };
     this.jouer([
-      { duree: 9, texte: 'Il tenait encore, quand la peur l’a pris.', debut: () => { r.son.silence(9); r.son.notes([57, 60, 64, 63], 1.6); }, image: (k) => { r.cine.heros.groupe.visible = false; const w = a + 2.5 + k * 1.9; this.vue(g.clone().add(V(Math.sin(w) * (4.6 - k), 1.3 + k * 1.4, Math.cos(w) * (4.6 - k))), g.clone().add(V(0, 1.15, 0)), 50); } }, // on tourne autour du tableau
-      { duree: 4.5, image: (k) => { r.cine.heros.groupe.visible = false; this.vue(main.clone().addScaledVector(co, 0.9 - k * 0.2).addScaledVector(av, -0.35).add(V(0, 0.22, 0)), main.clone().addScaledVector(av, 0.35), 42); } },
-      { duree: 5, texte: 'Des balles dans ta poche. Il y en a toujours eu.', image: (k, q, dt) => { poser(dt); r.cine.heros.tendreMain(1.05); const pris = q > 1.1; r.cine.arme.visible = pris; r.desert.mauser.visible = !pris; if (pris && q - dt <= 1.1) r.son.mecanique('manche'); this.vue(main.clone().addScaledVector(co, 0.1).addScaledVector(av, 2.1 - k * 0.4).add(V(0, 0.3, 0)), main.clone().addScaledVector(co, 0.35).add(V(0, 0.02, 0)), 46); } },
-    ], LIEUX.c96 - 2.9, () => { this.armer('c96'); this.atteindre(LIEUX.c96 + 1); r.plusTard(2.2, () => r.dire('Clic pour tirer. R pour recharger.', 4)); r.plusTard(5, () => { // l'un d'eux n'était pas en pierre
+      { duree: 6.5, texte: 'Il tenait encore, quand la peur l’a pris.', debut: () => { r.son.silence(7); r.son.notes([57, 60, 64, 63], 1.6); }, image: (k) => { r.cine.heros.groupe.visible = false; const w = a + 2.5 + k * 1.9; this.vue(g.clone().add(V(Math.sin(w) * (4.6 - k), 1.3 + k * 1.4, Math.cos(w) * (4.6 - k))), g.clone().add(V(0, 1.15, 0)), 50); } }, // on tourne autour du tableau
+      { duree: 2.8, image: (k) => { r.cine.heros.groupe.visible = false; this.vue(main.clone().addScaledVector(co, 0.9 - k * 0.2).addScaledVector(av, -0.35).add(V(0, 0.22, 0)), main.clone().addScaledVector(av, 0.35), 42); } },
+      { duree: 4.4, texte: 'Dix balles. Compte-les.', image: (k, q, dt) => { poser(dt); r.cine.heros.tendreMain(1.05); const pris = q > 1.1; r.cine.arme.visible = pris; r.desert.mauser.visible = !pris; if (pris && q - dt <= 1.1) r.son.mecanique('manche'); this.vue(main.clone().addScaledVector(co, 0.1).addScaledVector(av, 2.1 - k * 0.4).add(V(0, 0.3, 0)), main.clone().addScaledVector(co, 0.35).add(V(0, 0.02, 0)), 46); } },
+    ], LIEUX.c96 - 2.9, () => { this.armer('c96'); this.atteindre(LIEUX.c96 + 1); this.garder(); r.plusTard(2.2, () => r.dire('Clic pour tirer. R pour recharger. Vise la tête.', 4)); r.plusTard(5, () => { // l'un d'eux n'était pas en pierre
       r.ici(g, 30, () => r.son.pierre(2.4)); r.son.craque(); const o = r.ombres.naitre(g.x + av.x * 2.6, g.z + av.z * 2.6, 'mime'); if (o) o.chrono = 0.5; r.rythmer(3, 1); r.surgir({ tapies: 2, cachees: 2, courent: 1 }); }); });
   }
   oasis(): Plan[] {
@@ -199,7 +227,7 @@ export class Arc1 {
       { duree: 5, texte: 'Du sable.', image: (k, _s, dt) => { this.heros(s0, 0, dt, 0, 'genou'); r.cine.arme.visible = false; const c = doux(k); this.vue(h.clone().add(V(0.4, 1.7 + c * 7, 2.6 + c * 7)), h.clone().add(V(0, 0.8, -c * 6)), 46); } },
     ];
   }
-  montagne(): Plan[] { return [{ duree: 8, debut: () => this.r.son.trompe(1.2), image: (k, s, dt) => { const e = doux(k), h = this.heros(1827 + s * 0.7, 0, dt, 0.7, this.arme_); this.vue(h.clone().add(V(0.8, 1.2 + e * 3.5, 4 + e * 6)), lieu(BOUCHE, 0).add(V(0, 3 + e * 22 - lisse(k, 0.75, 1) * 10, 0)), 58 + e * 8); } }]; }
+  montagne(): Plan[] { return [{ duree: 5.5, debut: () => this.r.son.trompe(1.2), image: (k, s, dt) => { const e = doux(k), h = this.heros(1827 + s * 0.7, 0, dt, 0.7, this.arme_); this.vue(h.clone().add(V(0.8, 1.2 + e * 3.5, 4 + e * 6)), lieu(BOUCHE, 0).add(V(0, 3 + e * 22 - lisse(k, 0.75, 1) * 10, 0)), 58 + e * 8); } }]; }
   entree(): Plan[] {
     const r = this.r, y0 = lieu(BOUCHE, 0).y, au = (s: number, h: number, u = 0) => { const p = lieu(s, u); p.y = (s > BOUCHE - 2 ? y0 : p.y) + h; return p; }; let g = 0;
     const marcher = (s: number, dt: number, v: number) => { const p = au(s, 0); r.cine.acteur(r.cine.heros, p.x, p.z, cap(s), r.temps(), dt, v, this.arme_, p.y); return p; };
@@ -217,22 +245,23 @@ export class Arc1 {
   private passe(n: string) { if (this.vus.has(n) || this.s < MOMENTS[n]) return false; this.vus.add(n); return true; }
   private scenario() {
     const r = this.r, { son } = r, s = this.s;
-    for (const q of REPRISES) if (s > q + 0.5 && q > this.reprise.s) this.reprise = { s: q, u: 0 };
+    for (const q of REPRISES) if (s > q + 0.5 && q > this.reprise.s) { this.reprise = { s: q, u: 0 }; this.garder(); }
     if (this.passe('eclat') && !r.joueur.aMiroir) { this.eclatT = 0; const p = lieu(s + 9, 0.6); this.pEclat.copy(p); son.silence(4); son.cri_('sifflement', 0.6, 1.5); }
     if (s > 108 && !r.joueur.aMiroir) { if (this.eclatT < 0 || this.pEclat.distanceTo(r.joueur.p) > 20) { this.eclatT = 0; this.pEclat.copy(lieu(Math.min(s + 6, 116), 0.4)); } } // on ne descend pas sans lui
     if (this.passe('tranchee')) { this.mimer('tranchee'); r.rythmer(1, 1); r.dire('L pour la lampe. Ctrl pour t’accroupir : dans le noir, on ne te voit pas.', 6); }
     if (this.passe('abri')) { son.halete(-0.9); r.peur.choc(0.1); }
-    if (this.passe('suivi')) { r.plusTard(1.5, () => { const p = lieu(this.s - 9, 0), o = r.ombres.naitre(p.x, p.z, 'traque'); if (o) o.chrono = 0; }); }
+    for (const q of ABSENCES) if (s > q.a && s < q.a + 16 && !this.treize.traque) { this.absenter(q); return; }
+    if (this.passe('traque')) { r.calmer(); son.silence(5); r.plusTard(1.2, () => { const p = lieu(214, 0); this.treize.traquer(p, r.joueur.p); r.dire('Quelqu’un remonte la tranchée.', 3.4); }); r.plusTard(5, () => r.dire('Une place est vide, dans l’abri. Prends-la. Ne respire plus.', 6)); }
     if (this.passe('sortieT')) { r.calmer(); son.trompe(0.7); }
     if (this.passe('passeur')) r.traverser(r.joueur.p.z - 170);
     if (this.passe('ver0')) this.verDans = 0;
     if (this.passe('pyramides')) { this.jouer(this.pyramides(), 382); return; }
-    if (this.passe('premiere')) { son.silence(4); r.plusTard(2.8, () => { son.craque(); r.rythmer(1, 1); r.surgir({ tapies: 1, cachees: 1 }); r.dire('Pas d’arme. Cache-toi derrière une pierre. Sinon, F.', 6); }); }
+    if (this.passe('premiere')) { son.silence(4); r.plusTard(2.8, () => { son.craque(); r.rythmer(1, 1); r.surgir({ tapies: 2, cachees: 2 }); r.dire('Accroupi, lampe éteinte, elles passent sans te voir.', 6); }); }
     if (this.passe('train')) { r.calmer(); this.mimer('train'); r.rythmer(1, 1); son.silence(5); }
-    if (this.passe('wagon')) { const g = r.ombres.liste.filter((o) => o.etat === 'mime'); if (g[0]) g[0].chrono = -1; son.cri_('foule', 0.6, 0.9); }
-    if (this.passe('wagon2')) { r.surgir({ courent: 1 }); son.pasDeTrop(); }
-    if (this.passe('dernier')) { r.calmer(); son.silence(8); }
-    if (this.tenue === 'rien' && s > LIEUX.c96 - 0.5 && s < 700) { this.prendreMauser(); return; } // on ne passe pas sans le voir
+    if (this.passe('wagon')) { r.calmer(); son.silence(6); r.plusTard(2.4, () => { son.impact(); this.abs = { on: true, d: 13, s: 0, pas: 0, vu: 0, dit: 0 }; }); }
+    if (this.passe('wagon2')) son.pasDeTrop();
+    if (this.passe('dernier')) { r.calmer(); son.silence(6); this.abs.on = false; this.absent.visible = false; }
+    if (this.tenue === 'rien' && s > LIEUX.c96 - 0.5 && s < LIEUX.c96 + 40) { this.prendreMauser(); return; } // on ne passe pas sans le voir
     if (this.passe('village')) { r.calmer(); this.mimer('village'); r.rythmer(2, 1); son.cri_('cloche', 0.9, 0.6); r.plusTard(7, () => r.surgir({ toits: 1, emmurees: 1 })); }
     if (this.passe('cour')) r.surgir({ tapies: 1, toits: 2, emmurees: 1 });
     if (this.passe('maison')) { son.halete(0.9); r.plusTard(6, () => r.surgir({ murs: 1, emmurees: 1, toits: 1 })); }
@@ -246,13 +275,12 @@ export class Arc1 {
     if (this.passe('boyaux')) { this.ecoute = 0; r.calmer(); this.mimer('boyaux'); son.silence(6); r.rythmer(2, 1); r.plusTard(5, () => r.surgir({ emmurees: 1, toits: 1 })); }
     if (this.passe('camp')) son.silence(4);
     if (!this.vus.has('maree') && s > MOMENTS.maree && this.siege < 0) this.maree();
-    if (this.passe('tempete')) { this.suit = true; r.dire('Ne perds pas ses traces. Allume les feux.', 4.5); r.rythmer(2, 1); r.plusTard(9, () => r.surgir({ tapies: 1, courent: 1 })); }
-    if (this.passe('penchee')) { r.calmer(); son.silence(3); r.plusTard(2, () => { const p = lieu(this.s + 15, 3); r.penchee.apparaitre(p.x, p.z); son.craque(); }); }
-    if (this.passe('dernieres')) { r.rythmer(3, 2); r.surgir({ courent: 3, tapies: 2 }); son.archet(1.3); }
-    if (this.passe('blockhaus')) { r.calmer(); this.suit = false; r.desert.suiveur.groupe.visible = false; this.mimer('blockhaus'); r.rythmer(1, 1); son.silence(6); r.plusTard(1.5, () => r.dire('La tempête se tait. Pas le reste.', 4)); r.plusTard(16, () => r.surgir({ murs: 1 })); }
+    if (this.passe('tempete')) { r.dire('Ne perds pas ses traces. Allume les feux.', 4.5); r.rythmer(2, 1); r.plusTard(9, () => r.surgir({ tapies: 1, courent: 1 })); }
+    if (this.passe('dernieres')) { if (!this.treize.traque) { const p = lieu(s - 17, 1); this.treize.traquer(p, r.joueur.p); } son.archet(1.3); }
+    if (this.passe('blockhaus')) { r.calmer(); this.treize.vider(); this.mimer('blockhaus'); r.rythmer(1, 1); son.silence(6); r.plusTard(1.5, () => r.dire('La tempête se tait. Pas le reste.', 4)); r.plusTard(16, () => r.surgir({ murs: 1 })); }
     if (this.passe('hall')) { son.cri_('foule', 0.9, 0.8); r.surgir({ cachees: 1, murs: 1 }); }
     if (this.passe('sortieB')) { r.calmer(); son.silence(5); }
-    if (this.passe('abandon')) { r.calmer(); this.jouer(this.abandon(), 1774, () => { this.posee.visible = false; this.possede.clear(); this.armer('c96'); this.r.desert.stg.visible = false; }); return; }
+    if (this.passe('abandon')) { r.calmer(); this.jouer(this.abandon(), 1774, () => { this.posee.visible = false; const n = this.poches.c96, e = this.r.joueur.arme.engagees('c96'); this.possede.clear(); this.armer('c96'); this.r.joueur.arme.charger('c96', e); this.poches.c96 = n; this.r.desert.stg.visible = false; }); return; }
     if (this.passe('montagne')) { this.jouer(this.montagne(), 1832); return; }
     if (this.passe('puits')) { r.calmer(); r.changer('fin'); r.soeur.groupe.visible = false; r.cine.jouer(this.entree(), () => r.fin()); }
   }
@@ -261,11 +289,11 @@ export class Arc1 {
   airs(): Airs {
     const s = this.s, a: Airs = {}, d = this.r.desert.repere.gramophone.distanceTo(this.r.joueur.p);
     if (this.musique > 0) a.bal = 0.85 * Math.max(0, 1 - d / 48); // le vieux disque : on l'entend de loin
-    if (this.siege > 6 && this.siege < 72) a.tenir = 0.85; else if (this.crue < 0 && s > 868 && s < 936) a.main = 0.8; else if (entre(s, [287, 432]) || s > 1822) a.sables = 0.8;
+    if (this.siege > 6 && this.siege < 52) a.tenir = 0.85; else if (this.crue < 0 && s > 868 && s < 936) a.main = 0.8; else if (entre(s, [287, 432]) || s > 1822) a.sables = 0.8;
     return a;
   }
   frayeurs() {
-    const s = this.s; if (s < 40 || (s > 868 && s < 1204) || (s > 1250 && s < 1356) || s > 1764 || this.siege >= 0 && this.siege < 74) return []; const noir = entre(s, LIEU.blockhaus), l = ['pas', 'pierre', 'vide'], su = (n: string) => this.connus.includes(n); if (s > 108) l.push('halete', 'course', 'appel'); if (this.clos) l.push('claque', 'verre', 'lampe', 'mur'); else l.push('silhouette'); for (const n of ['homme', 'sirene', 'tambour', 'nourrisson']) if (su(n)) l.push(n); if (s > 300) l.push('rire', 'suiveuse'); if (s > 480) l.push('diversion', 'dents', 'foule'); if (s > 640) l.push('apparition', 'guet', 'tapie', 'perchee', 'emmuree'); if (noir) l.push('pleurs', 'archet', 'foule', 'halete', 'dents', 'nourrisson');
+    const s = this.s; if (s < 40 || (s > 868 && s < 1204) || (s > 1250 && s < 1356) || s > 1764 || this.siege >= 0 && this.siege < 74) return []; const noir = entre(s, LIEU.blockhaus), l = ['pas', 'pierre', 'vide'], su = (n: string) => this.connus.includes(n); if (s > 108) l.push('halete', 'course', 'appel'); if (this.clos) l.push('claque', 'verre', 'lampe', 'mur'); else l.push('silhouette'); for (const n of ['homme', 'sirene', 'tambour', 'nourrisson']) if (su(n)) l.push(n); if (s > 300) l.push('rire', 'suiveuse'); if (s > 480) l.push('diversion', 'dents', 'foule'); if (s > 640) l.push('apparition', 'guet'); if (noir) l.push('pleurs', 'archet', 'foule', 'halete', 'dents', 'nourrisson');
     return l;
   }
 
@@ -278,10 +306,13 @@ export class Arc1 {
     else { const n = q.assise ? 0.35 : 2.6, a = cap(this.s + 10); if (!q.assise) { v.p.x += Math.sin(a) * dt * 2.7; v.p.z += Math.cos(a) * dt * 2.7; v.p.y = hauteur(v.p.x, v.p.z); g.groupe.rotation.y = a; g.animer(t, { v: 2.7, phase: v.t * 1.5, vent: 1.6 }); } g.groupe.position.copy(v.p);
       if (v.t > n) { g.groupe.visible = Math.floor(t * 24) % 3 === 0; if (v.t - dt <= n) this.r.ici(v.p, 40, () => this.r.son.bug(0.8)); } if (v.t > n + 0.5) { v.e = 0; this.station++; g.groupe.visible = false; this.gerbe(v.p, 26, 0.06, 0.7, 0.6, { etale: 0.9, poids: 2 }); } }
   }
-  /** Le soldat de pierre n'avance que lorsqu'on ne le regarde pas. */
+  private premier = -1;
+  /** Le soldat de pierre n'avance que lorsqu'on ne le regarde pas. Au début, il se contente de suivre. */
   private suivre(dt: number) {
-    const r = this.r, S = r.desert.suiveur, g = S.groupe; if (!this.suit || this.clos && this.s > 260) { return; } if (this.s > 484 && this.s < 1500) { g.visible = false; return; } const j = r.joueur.p, vu = (p: THREE.Vector3) => { const x = p.x - j.x, z = p.z - j.z, d = Math.hypot(x, z) || 1; return (x * r.regard.x + z * r.regard.z) / d > 0.35 && d < 70; }; this.attenteSuiveur -= dt;
-    if (!g.visible) { const p = lieu(this.s - 20, 0.5); g.position.copy(p); g.visible = !vu(p); S.animer(0, { v: 0, phase: 0, vent: 0 }); return; } const d = g.position.distanceTo(j), pres = this.tempete > 0.5 ? 5 : entre(this.s, LIEU.tranchee) ? 6 : 7.5; if (this.attenteSuiveur < 0 && d > pres + 1 && !vu(g.position)) { const k = Math.min(1, (d - pres) / d) * (0.5 + Math.random() * 0.5); let x = g.position.x + (j.x - g.position.x) * k; const z = g.position.z + (j.z - g.position.z) * k; if (entre(avance(z), LIEU.tranchee)) x = axe(avance(z)); g.position.set(x, hauteur(x, z), z); g.rotation.y = Math.atan2(j.x - x, j.z - z); this.attenteSuiveur = 2 + Math.random() * 4.5; r.ici(g.position, 34, () => r.son.pierre(1.6)); }
+    const r = this.r, T = this.treize, g = T.S.groupe, j = r.joueur.p; if (T.etat !== 'suit') return; const x = T.p.x - j.x, z = T.p.z - j.z, d = Math.hypot(x, z) || 1, vu = (x * r.regard.x + z * r.regard.z) / d > 0.3;
+    if (this.premier >= 0) { this.premier += dt; if (r.joueur.arme.miroir > 0.72 && this.premier < 90) { this.premier = 100; r.sursaut(0.5); r.son.cri(false); r.plusTard(0.9, () => { T.vider(); r.panne(1.1); r.son.parasite(0.35); }); r.plusTard(3.4, () => r.dire('Il porte ton uniforme.', 4.5)); } else if (this.premier < 90 && (vu || d > 5.5)) { this.premier = 100; r.sursaut(0.42); r.son.cri(false); r.plusTard(0.7, () => { T.vider(); r.panne(1.1); }); r.plusTard(3.2, () => r.dire('Il porte ton uniforme.', 4.5)); } return; }
+    if (!this.suit) { if (!vu && d > 16) T.vider(); return; } this.attenteSuiveur -= dt;
+    if (this.attenteSuiveur < 0 && !vu && d > 3.4) { const k = Math.min(1, (d - 3) / d) * (0.5 + Math.random() * 0.5), X = T.p.x - x * k, Z = T.p.z - z * k; T.poser(V(X, 0, Z), j); if (d - d * k < 5) r.desert.suiveur.tendreMain(0.8); g.updateMatrixWorld(); this.attenteSuiveur = 2.2 + Math.random() * 3; r.ici(T.p, 34, () => r.son.pierre(1.6)); }
   }
   /** Sous le sable, quelque chose suit les pas. */
   private guetter(dt: number, t: number) {
@@ -307,20 +338,81 @@ export class Arc1 {
   }
   /** Le camp : tenir tant que la radio parle. */
   private tenir(dt: number) {
-    if (this.siege < 0 || this.siege > 74) return; const r = this.r, a = this.siege; this.siege += dt; const b = this.siege, a_ = (t: number) => a < t && b >= t;
-    if (a_(2)) { r.son.cri_('sirene', 0.7, 0.8); r.dire('La radio s’est allumée toute seule. Elles arrivent.', 4.5); const p = r.postes[5]; if (p) p.reste = 0; } if (a_(6)) { r.rythmer(3, 2); r.surgir({ courent: 2, toits: 2 }); } if (a_(22)) { r.surgir({ toits: 2, tapies: 2, emmurees: 1 }); r.son.cri_('tambour', 0.9); } if (a_(40)) { r.rythmer(4, 2); r.surgir({ geants: 1, toits: 2 }); r.son.cri(); } if (a_(56)) r.surgir({ courent: 3, toits: 2, tapies: 1 }); if (a_(73)) { r.son.silence(4); this.fusees += 2; r.dire('Le silence. Deux fusées dans la caisse.', 4.5); }
+    if (this.siege < 0 || this.siege > 53) return; const r = this.r, a = this.siege; this.siege += dt; const b = this.siege, a_ = (t: number) => a < t && b >= t;
+    if (a_(2)) { r.son.cri_('sirene', 0.7, 0.8); r.dire('La radio s’est allumée toute seule. Elles arrivent.', 4.5); const p = r.postes[5]; if (p) p.reste = 0; } if (a_(6)) { r.rythmer(3, 2); r.surgir({ courent: 2, toits: 2 }); } if (a_(18)) { r.surgir({ toits: 2, tapies: 2, emmurees: 1 }); r.son.cri_('tambour', 0.9); } if (a_(32)) { r.surgir({ geants: 1 }); r.son.cri(); } if (a_(52)) { this.siege = 90; this.poches.c96! += 8; r.son.silence(4); this.fusees += 2; r.dire('Le silence. Huit balles et deux fusées dans la caisse.', 4.5); }
   }
   /** Lance une fusée : elle roule, brûle rouge, et rien n'ose approcher. */
   lancer() { const r = this.r; if (!this.actif || !r.jouable()) return; if (!this.fusees) { r.son.clic(); return; } this.fusees--; const d = r.cam.getWorldDirection(V()); this.projet = { p: r.cam.position.clone().addScaledVector(d, 0.5), v: d.multiplyScalar(11).add(V(0, 2.6, 0)), t: 0 }; r.son.fend(); r.son.geste('gaz', 0.8); }
   private bruler(dt: number) {
     const r = this.r, q = this.projet; if (q) { q.t += dt; q.v.y -= 11 * dt; const n = q.p.clone().addScaledVector(q.v, dt), y = hauteur(n.x, n.z); if (r.desert.obstacles.some((o) => !o.mou && Math.hypot(o.x - n.x, o.z - n.z) < (o.r ?? 0) + 0.1 && n.y < o.haut)) q.v.set(-q.v.x * 0.3, q.v.y, -q.v.z * 0.3); q.p.copy(n); r.part.jet(q.p, { n: 3, couleur: '#ff4a2a', taille: 0.09, vie: 0.5, vitesse: 1, etale: 0.8, poids: 0, eclat: 2.4 }); if (q.p.y < y + 0.08) { q.p.y = y + 0.05; const l: Lumiere = { p: q.p.clone().add(V(0, 0.7, 0)), c: '#ff3018', i: 34, r: 26, on: true }; r.desert.lumieres.push(l); this.feux.push({ l, f: { x: q.p.x, z: q.p.z, r: 2.4 }, vie: 17 }); r.ombres.effaroucher(q.p.x, q.p.z, 9, 3); if (r.penchee.active && r.penchee.p.distanceTo(q.p) < 7) r.penchee.brule = 1.2; this.projet = null; } }
     for (const f of this.feux) { f.vie -= dt; f.l.i = 34 * Math.min(1, f.vie / 3); if (Math.random() < dt * 40) r.part.jet(f.l.p.clone().add(V(0, -0.6, 0)), { n: 2, couleur: Math.random() < 0.6 ? '#ff5a30' : '#5a2a2a', taille: 0.1, vie: 1.1, vitesse: 1.8, etale: 0.35, dir: HAUT, poids: -1, eclat: 2.2 }); if (f.vie <= 0) r.desert.lumieres.splice(r.desert.lumieres.indexOf(f.l), 1); } this.feux = this.feux.filter((f) => f.vie > 0);
-    if (r.desert.lumieres.some((l) => l.brasero && l.on && l.p.distanceTo(r.joueur.p) < 7)) r.peur.niveau = Math.max(0, r.peur.niveau - dt * 0.22);
+    if (r.desert.lumieres.some((l) => l.brasero && l.on && l.p.distanceTo(r.joueur.p) < 7)) { r.peur.niveau = Math.max(0, r.peur.niveau - dt * 0.22); this.pierre.fondre(dt); }
   }
   /** Les sons arrivent un par un : silence, puis lui seul. Ce qu'on connaît déjà s'éloigne. */
   private presenter(dt: number) {
     const r = this.r, s = this.s, noir = entre(s, LIEU.blockhaus); this.suivant -= dt; r.son.repertoire = noir ? null : this.connus.slice(-3).map((n) => { const q = DECOUVERTES.find((x) => x[1] === n)!; return [n, q[2] * 0.42, q[3] * 0.9, q[3] * 1.05] as [string, number, number, number]; }); r.son.cadence = this.clos ? [17, 32] : [22, 42];
     if (this.crue >= 0 || this.siege >= 0 && this.siege < 74 || this.suivant > 0) return; for (const [q, n, g, v, d] of DECOUVERTES) { if (s < q || s > q + 60 || this.connus.includes(n)) continue; this.connus.push(n); this.suivant = 14; r.son.silence(5); r.plusTard(2.8, () => { const a = Math.random() * 6.28, p = r.joueur.p.clone().add(V(Math.sin(a) * d, 1.5, Math.cos(a) * d)); r.ici(p, d * 2.2, () => r.son.cri_(n, g * 1.5, v, 0.9)); r.peur.choc(0.1); }); break; }
+  }
+  /** Ses paupières tombent. Quand elles se relèvent, il est plus loin. */
+  private absenter(q: { a: number; b: number; m: string }) {
+    const r = this.r, c = r.cam.position.clone(), o = r.cam.rotation.clone(), f = r.cam.fov; r.calmer(); r.joueur.touches.clear(); r.son.silence(4); r.soeur.groupe.visible = false; r.changer('cine');
+    r.cine.jouer([{ duree: 3.4, image: (_k, s, dt) => { r.cam.position.copy(c); r.cam.position.y = c.y - 0.12 * lisse(s, 0, 1.1); r.cam.rotation.set(o.x - 0.2 * lisse(s, 0, 1), o.y, o.z + 0.07 * lisse(s, 0, 1.1)); r.cam.fov = f; r.cam.updateProjectionMatrix(); r.paupieres(s < 0.35 ? 1 - 0.6 * lisse(s, 0, 0.35) : s < 0.6 ? 0.4 + 0.3 * lisse(s, 0.35, 0.6) : 0.7 * (1 - lisse(s, 0.6, 1.05))); if (s >= 1.3 && s - dt < 1.3) { if (q.m) r.dire(q.m, 3); for (let i = 0; i < 4; i++) r.plusTard(i * 0.42, () => r.son.pas(false, 0.5)); } } }], () => { r.paupieres(0); this.placer(q.b); r.changer('jeu'); this.yeuxT = 0; });
+  }
+  /** Trop grand, trop maigre, sans visage : seulement une bouche. */
+  private pale() {
+    const t = this.r.desert.tasNeuf(), c = '#c9cdc2', o = '#8f978d', n = '#0a0808', m = (a: number[], b: number[], r0: number, r1: number, k = c) => { const A = V(...a as [number, number, number]), B = V(...b as [number, number, number]), g = new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 7).toNonIndexed(), q = new THREE.Quaternion().setFromUnitVectors(HAUT, B.clone().sub(A).normalize()); t.a(g, k, new THREE.Matrix4().compose(A.lerp(B, 0.5), q, V(1, 1, 1))); };
+    for (const s of [-1, 1]) { m([s * 0.1, 0, 0.06], [s * 0.12, 0.52, 0.02], 0.035, 0.05); m([s * 0.12, 0.52, 0.02], [s * 0.07, 1.02, 0], 0.045, 0.075); m([s * 0.2, 1.6, 0], [s * 0.3, 1.08, 0.1], 0.045, 0.034); m([s * 0.3, 1.08, 0.1], [s * 0.2, 0.5, 0.2], 0.036, 0.026); for (let i = 0; i < 4; i++) m([s * 0.2 + (i - 1.5) * 0.03, 0.5, 0.2], [s * 0.19 + (i - 1.5) * 0.05, 0.22, 0.27], 0.012, 0.005, o); }
+    m([0, 1.0, 0], [0, 1.34, -0.05], 0.1, 0.11); m([0, 1.34, -0.05], [0, 1.64, 0], 0.12, 0.17); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) m([s * 0.03, 1.3 + i * 0.065, 0.1], [s * 0.15, 1.33 + i * 0.065, 0.03], 0.012, 0.012, o); m([0, 1.62, 0], [0.03, 1.82, 0.06], 0.045, 0.04);
+    t.a(new THREE.SphereGeometry(1, 12, 9).scale(0.105, 0.16, 0.12).toNonIndexed(), c, new THREE.Matrix4().makeRotationZ(-0.25).setPosition(0.05, 1.95, 0.08)); t.a(new THREE.SphereGeometry(1, 10, 7).scale(0.055, 0.085, 0.05).toNonIndexed(), n, new THREE.Matrix4().makeRotationZ(-0.25).setPosition(0.038, 1.9, 0.165)); for (let i = 0; i < 6; i++) t.a(new THREE.ConeGeometry(0.008, 0.04, 4).toNonIndexed(), '#e8e2cc', new THREE.Matrix4().makeRotationX(i % 2 ? 0 : Math.PI).setPosition(0.012 + i * 0.011, i % 2 ? 1.845 : 1.955, 0.205));
+    return t.fin(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: '#3f4540' }) as never);
+  }
+  /** Les places vides : des bottes de pierre, brisées à la cheville. */
+  private places() {
+    const r = this.r, d = r.desert, l: { p: THREE.Vector3; a: number }[] = PLACES.map(([s, u]) => ({ p: lieu(s, u), a: Math.atan2(axe(s) - lieu(s, u).x, 0.001) })); let k = 0; for (const m of d.mimes) if (m.ou !== 'tranchee' && m.ou !== 'train' && k++ % 3 === 0) { const p = lieu(m.s, m.u); l.push({ p, a: m.ou === 'village' ? Math.PI : Math.random() * 6 }); }
+    const im = new THREE.InstancedMesh(this.botte(), new THREE.MeshLambertMaterial({ color: '#b9b8b0', flatShading: true }), l.length); im.receiveShadow = true; im.frustumCulled = false; const M = new THREE.Matrix4(); l.forEach((q, i) => im.setMatrixAt(i, M.makeRotationY(q.a).setPosition(q.p.x, q.p.y - 0.01, q.p.z))); d.groupe.add(im);
+    for (const q of l) this.objets.push({ p: q.p.clone().add(V(0, 0.35, 0)), portee: 2.5, texte: () => 'Prendre la place vide', actif: () => this.actif && !this.cache && r.joueur.auSolA(q.p), faire: () => this.prendrePlace(q.p, q.a) });
+  }
+  private botte() { const t = this.r.desert.tasNeuf(); for (const c of [-1, 1]) { t.b(0.11, 0.08, 0.28, '#ffffff', c * 0.12, 0.05, 0.05, 0, c * 0.12).b(0.1, 0.12, 0.12, '#ffffff', c * 0.115, 0.13, -0.03, 0.1, c * 0.12, 0.08 * c).b(0.07, 0.05, 0.08, '#ffffff', c * 0.12, 0.2, -0.03, 0.5, 0.3, 0.3); } t.b(0.5, 0.025, 0.46, '#ffffff', 0, 0.012, 0, 0, 0.2); const g = t.fin().geometry.clone(); g.deleteAttribute('color'); return g; }
+  private prendrePlace(p: THREE.Vector3, a: number) { const r = this.r, j = r.joueur; this.cache = { p: p.clone(), f: p.clone().add(V(Math.sin(a) * 1.15, 0, Math.cos(a) * 1.15)), t: 0, lacet: j.lacet, geste: 0 }; j.abord = p.clone(); j.range = true; j.accroupi = false; j.touches.clear(); j.lacet = a + Math.PI; j.tangage = 0; r.couperLampe(); r.son.pierre(0.8); this.souffle = 1; this.trahi = 0; if (!this.lus.has('place')) { this.lus.add('place'); r.dire('Espace, maintenu : ne plus respirer. Ne bouge pas la tête. Avance pour sortir.', 6.5); } }
+  private quitterPlace(sec = false) { if (!this.cache) return; const r = this.r, j = r.joueur; this.cache = null; j.abord = null; j.range = false; if (!sec) { r.son.pierre(1); r.son.geste('barda', 0.5); } }
+  /** H : il se bande la main, le bras, ce qui saigne. Trois secondes sans rien d'autre. */
+  soigner() { const r = this.r; if (!this.actif || !r.jouable() || this.soin > 0 || this.cache) return; if (!this.pansements) { r.dire('Plus de pansement.', 2); return; } if (r.vie() >= 10) { r.dire('Rien ne saigne.', 2); return; } this.pansements--; this.soin = 2.6; r.joueur.range = true; r.son.mecanique('tissu'); r.plusTard(1.1, () => r.son.mecanique('tissu')); }
+  /** Frapper de si près, c'est toucher la pierre. */
+  cogner() { this.pierre.ajouter(0.07); if (!this.lus.has('cogne')) { this.lus.add('cogne'); this.r.plusTard(1.2, () => this.r.dire('Ce que tu frappes te durcit un peu.', 4)); } }
+  private brancher(T: Treizieme) {
+    const r = this.r; this.pierre.surSeuil = (n) => { if (!this.actif) return; r.son.pierre(1.8); r.son.craque(); r.joueur.secousse = Math.max(r.joueur.secousse, 0.4); if (n === 3) { r.mourir('La pierre te gagne.'); return; } const m = n === 1 ? 'Tes doigts se figent. Trouve un feu.' : 'Ta jambe ne plie plus.'; if (!this.lus.has('seuil' + n)) { this.lus.add('seuil' + n); r.dire(m, 4.5); } };
+    T.ev = {
+      pas: (d) => { r.ici(T.p, 46, () => r.son.pierre(1.5)); r.son.seisme(Math.max(0, 0.22 - d / 90)); r.joueur.secousse = Math.max(r.joueur.secousse, 0.34 * Math.max(0, 1 - d / 13)); this.gerbe(T.p, 7, 0.09, 0.7, 0.3, { poids: 1.4, vie: 0.9 }); },
+      vu: () => { r.son.archet(1.5); r.ici(T.p, 70, () => r.son.cri_('colosse', 0.7, 0.8, 0.8)); r.peur.choc(0.25); },
+      saisie: () => { this.quitterPlace(true); r.joueur.pris = true; r.son.cri(false); r.son.craque(); r.sursaut(0.5); const a = Math.atan2(-(T.p.x - r.joueur.p.x), -(T.p.z - r.joueur.p.z)); this.tenu = { a, t: 0 }; },
+      lache: () => { this.tenu = null; r.joueur.pris = false; const x = T.p.x - r.joueur.p.x, z = T.p.z - r.joueur.p.z, l = Math.hypot(x, z) || 1; r.blesser(TREIZE.degats, x / l, z / l); this.pierre.ajouter(TREIZE.pierre); r.son.pierre(2.4); if (!this.lus.has('saisi')) { this.lus.add('saisi'); r.plusTard(1.2, () => r.dire('Là où il t’a touché, tu ne sens plus rien.', 4.5)); } },
+      touche: (p) => { r.son.impact(); r.part.jet(p, { n: 26, couleur: '#c3c1b8', taille: 0.07, vie: 1, vitesse: 3.4, etale: 0.9, poids: 8 }); if (!this.lus.has('ebreche')) { this.lus.add('ebreche'); r.plusTard(0.8, () => r.dire('Les balles l’ébrèchent. C’est tout ce qu’elles font.', 4.5)); } },
+      passe: (p) => { r.ici(p, 40, () => { r.son.cri_('effondre', 0.7, 1.3); r.son.impact(); }); r.joueur.secousse = Math.max(r.joueur.secousse, 0.6); this.gerbe(p, 40, 0.2, 2.4, 0.8); },
+      penche: () => { r.son.silence(5); r.son.halete(0.6); }, parti: () => { r.son.silence(3); if (!this.lus.has('parti')) { this.lus.add('parti'); r.plusTard(1, () => r.dire('Il a compté les statues. Il en manque toujours une.', 5)); } },
+    };
+  }
+  private tenu: { a: number; t: number } | null = null;
+  /** Il vise la statue : les éclats volent, elle ralentit. */
+  touche13(o: THREE.Vector3, d: THREE.Vector3, max: number) { const l = this.treize.viser(o, d, max); if (l < 0) return false; this.treize.toucher(o.clone().addScaledVector(d, l)); return true; }
+  /** Le corps, la lampe, le souffle, et ceux qui le cherchent. */
+  private survivre(dt: number, t: number) {
+    const r = this.r, j = r.joueur, c = this.cache, T = this.treize, lampe = r.lampe(), s = this.s;
+    this.pierre.avancer(dt, r.peur.niveau, !!c); const P = this.pierre; j.arme.petrifier(P.k); j.arme.raideur = P.doigts; j.entrave = P.jambe * (this.soin > 0 ? 0.45 : 1); r.retro.pierre += ((P.k < 0.2 ? 0 : P.k * 0.92) - r.retro.pierre) * Math.min(1, dt * 2);
+    if (this.soin > 0) { this.soin -= dt; if (this.soin <= 0) { j.range = false; r.soigner(4); r.dire('Ça tiendra.', 2.2); } }
+    if (lampe) this.pile = Math.max(0, this.pile - dt / 330); if (lampe && this.pile < 0.12 && Math.random() < dt * (this.pile <= 0 ? 1.5 : 0.35)) r.panne(0.25 + Math.random() * (this.pile <= 0 ? 1.4 : 0.6)); r.ombres.cible.vue = lampe ? 48 : 20; r.ombres.cible.cache = !!c;
+    // faire la statue
+    const pres = T.etat === 'cherche' && T.p.distanceTo(j.p) < 4.2 || r.ombres.liste.some((o) => o.vivante && !o.irreelle && o.etat !== 'mime' && o.p.distanceTo(j.p) < 5); let trahi = false;
+    if (c) { c.t += dt; const g = Math.abs(j.lacet - c.lacet) / Math.max(dt, 0.001); c.lacet = j.lacet; c.geste += (g - c.geste) * Math.min(1, dt * 6); const tient = j.touches.has('Space') && this.souffle > 0; this.retient = tient ? this.retient + dt : 0; this.souffle = Math.max(0, Math.min(1, this.souffle + (tient ? -dt / 9 : dt / 5))); if (this.souffle <= 0 && !this.lus.has('souffle' + Math.floor(t / 4))) { this.lus.add('souffle' + Math.floor(t / 4)); r.son.respirer(true, 'peur', 1); } this.trahi = pres && c.t > 1.2 && (!tient || c.geste > 1.1) ? this.trahi + dt : Math.max(0, this.trahi - dt * 0.7); trahi = this.trahi > 1.5 || lampe && T.etat === 'cherche'; if (pres && T.etat === 'cherche') r.peur.niveau = Math.max(r.peur.niveau, 0.5);
+      if (c.t > 0.7 && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some((k) => j.touches.has(k))) this.quitterPlace(); }
+    T.avancer(dt, { t, j: j.p, yeux: j.yeux, regard: r.regard, cache: !!this.cache, devant: this.cache?.f ?? null, trahi, bruit: j.bruit, lampe, course: j.vitesse > 4.6, feux: this.feux.flatMap((f) => (f.f ? [f.f] : [])) });
+    if (T.traque) r.peur.niveau = Math.min(1, r.peur.niveau + dt * 0.12 * Math.max(0, 1 - T.p.distanceTo(j.p) / 16)); if (T.traque && s > 834 && s < 850) T.vider(); if (T.etat === 'chasse' && s > 1645) T.vider();
+    if (this.tenu) { const q = this.tenu; q.t += dt; const k = 1 - Math.exp(-dt * 14), a = Math.atan2(-(T.p.x - j.p.x), -(T.p.z - j.p.z)); j.lacet += Math.atan2(Math.sin(a - j.lacet), Math.cos(a - j.lacet)) * k; j.tangage += (0.02 - j.tangage) * k; j.secousse = Math.max(j.secousse, 0.4); if (q.t > 2.2) { this.tenu = null; j.pris = false; } }
+    // celui qu'on ne voit que dans l'éclat : il gagne du terrain, sauf quand on le regarde
+    const A = this.abs, g = this.absent; if (A.on) { if (!A.s) A.s = s; const vu = j.arme.miroir > 0.6 && r.regard.z < 0.2; A.vu = vu ? A.vu + dt : 0; A.dit += dt; A.d += dt * (vu ? j.vitesse * 0.85 + 1.5 : (j.vitesse > 0.4 ? -0.95 : -1.35)); A.d = Math.min(15, A.d); if (vu && A.vu > 0.35 && !this.lus.has('absent')) { this.lus.add('absent'); r.sursaut(0.3); r.son.cri_('aspire', 0.8, 0.7); } A.pas += dt * (vu ? 0 : 2.1); const p = lieu(Math.max(488, s - A.d), 0); if (Math.floor(A.pas) !== Math.floor(A.pas - dt * (vu ? 0 : 2.1))) r.ici(p, 16, () => r.son.cri_('pattes', 0.34, 0.55, 0.2)); g.visible = true; g.position.copy(p); g.rotation.y = Math.atan2(j.p.x - p.x, j.p.z - p.z) + (vu ? Math.sin(t * 0.8) * 0.1 : 0); if (A.d < 4 && Math.random() < dt * 0.8) r.panne(0.3); r.peur.niveau = Math.min(1, r.peur.niveau + dt * 0.09 * Math.max(0, 1 - A.d / 9));
+      if (A.dit > 1.5 && A.dit - dt <= 1.5) r.dire('Quelque chose est monté derrière toi.', 4); if (A.dit > 7 && A.dit - dt <= 7 && !this.lus.has('absent')) r.dire('Tes yeux ne le voient pas. L’éclat, si.', 5);
+      if (A.d < 0.75) { A.d = 14; r.sursaut(0.45); r.son.cri(false); r.blesser(2, -r.regard.x, -r.regard.z); this.pierre.ajouter(0.1); if (!this.lus.has('mordu')) { this.lus.add('mordu'); r.plusTard(1.4, () => r.dire('Tant que tu le regardes, il recule.', 4.5)); } } } else g.visible = false;
+    // le refuge qui trahit, une fois
+    const R = this.refuge; if (R) { R.t += dt; const v = R.t; if (v > 5 && v - dt <= 5) { r.son.silence(5); R.l.c = '#5f8fff'; R.l.i = 9; } if (v > 6.6 && v - dt <= 6.6) { R.l.on = false; if (R.l.flamme) R.l.flamme.visible = false; R.l.c = '#ff9340'; R.l.i = 22; r.son.fend(); r.panne(1.3); const p = j.p.clone().addScaledVector(r.regard, -3.2); this.treize.poser(p, j.p); } if (v > 8.2) { this.refuge = null; r.dire('Quelqu’un a soufflé le feu.', 3.5); this.treize.traquer(this.treize.p.clone(), j.p); } }
   }
   /** Les petites cruautés : un pas de trop quand on s'arrête, une main quand on ne bouge plus. */
   private tourmenter(dt: number) {
@@ -353,6 +445,7 @@ export class Arc1 {
     this.verDans -= dt; if (this.verDans < 0 && s > 250 && s < 1480 && !this.clos && this.tempete < 0.2) { const v = r.desert.vers.find((x) => !x.actif), c = Math.random() < 0.5 ? -1 : 1; this.verDans = 20 + Math.random() * 26; if (v) { const p = r.cam.position, a = V(p.x + c * (190 + Math.random() * 90), 0, p.z - 170 - Math.random() * 130), b = V(a.x - c * (150 + Math.random() * 110), 0, a.z - 40 + Math.random() * 80); a.y = hauteur(a.x, a.z); b.y = hauteur(b.x, b.z); v.bondir(a, b, 95 + Math.random() * 40, 19 + Math.random() * 7, 15); r.ici(a, 620, () => r.son.ver(1.2)); r.plusTard(5, () => { if (this.actif) r.joueur.secousse = Math.max(r.joueur.secousse, 0.4); }); } }
     r.son.couche('pyramide', Math.exp(-(((s - 452) / 48) ** 2))); r.son.couche('tempete', entre(s, LIEU.blockhaus) ? 0.12 : this.tempete); r.son.couche('oasis', this.crue >= 0 ? 0 : Math.exp(-(((s - 916) / 34) ** 2))); r.son.couche('angoisse', jeu && s > 60 && !(s > 868 && s < 1190) ? Math.min(1, (entre(s, LIEU.blockhaus) ? 0.55 : this.clos ? 0.2 : 0.05) + r.peur.niveau * 0.5) : 0);
     if (!jeu) { r.son.couche('ver', 0); return; }
-    this.halluciner(dt, t); this.suivre(dt); this.guetter(dt, t); this.deborder(dt); this.tenir(dt); this.bruler(dt); this.presenter(dt); this.tourmenter(dt); this.scenario();
+    if (this.yeuxT >= 0) { this.yeuxT += dt; r.paupieres(lisse(this.yeuxT, 0, 1.3)); if (this.yeuxT > 1.4) this.yeuxT = -1; }
+    this.survivre(dt, t); this.halluciner(dt, t); this.suivre(dt); this.guetter(dt, t); this.deborder(dt); this.tenir(dt); this.bruler(dt); this.presenter(dt); this.tourmenter(dt); this.scenario();
   }
 }

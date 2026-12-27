@@ -94,7 +94,7 @@ interface Troncon { g: THREE.Group; s0: number; s1: number }
 export const DALLES: [number, number][] = [[1272, 2], [1287, -5], [1302, 3], [1318, -4], [1334, 3]];
 /** Gestes des colosses : [bras gauche avant, écart, coude], [bras droit…], buste. */
 const GESTES = [[-0.2, 0.08, -0.3, -0.2, -0.08, -0.3, 0.1], [-1.9, 0.35, -0.5, -0.3, -0.1, -0.6, 0.35], [-2.5, 0.3, -1.4, -2.5, -0.3, -1.4, 0.3], [-1.3, 0.1, -0.15, -1.3, -0.1, -0.15, 0.62], [-0.6, 0.9, -1.2, -2.8, -0.35, -0.2, -0.05]];
-export const LIEUX = { c96: 662, stg: 1440, puits: BOUCHE };
+export const LIEUX = { c96: 106, stg: 1440, puits: BOUCHE };
 
 export class Desert {
   groupe = new THREE.Group(); private tousSolides: THREE.Mesh[] = [];

@@ -61,8 +61,10 @@ export class Joueur {
     cam.add(this.arme.groupe); cam.rotation.order = 'YXZ';
   }
 
+  /** La jambe de pierre : 1 = normal. */ entrave = 1;
   /** L'arme est rangée : il tient les rames. */ range = false;
   /** Assis dans la barque : sa place, et rien d'autre ne le déplace. */ abord: THREE.Vector3 | null = null;
+  /** Assez près d'un point du sol. */ auSolA(p: THREE.Vector3) { return Math.abs(p.y - this.p.y) < 1 && !this.abord && !this.pris; }
   replacer(z: number, x = 0) { this.p.set(x, hauteur(x, z), z); this.v.set(0, 0, 0); this.lacet = this.lacetCorps = 0; this.tangage = 0.02; this.arme.remplir(); this.stress = 0; this.accroupi = false; }
 
   tourner(dx: number, dy: number, s: number) {
@@ -89,7 +91,7 @@ export class Joueur {
     const k = (c: string) => libre && !this.pris && !this.abord && this.touches.has(c) ? 1 : 0;
     const ax = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), az = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
     const vise = this.vise && libre && !this.miroir, n = Math.hypot(ax, az) || 1, course = !!(k('ShiftLeft') || k('ShiftRight')) && az < 0 && !vise; if (course) this.accroupi = false;
-    const eau = dansEau(this.p.z, this.p.x), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1); this.sonne -= dt; this.reposElan -= dt;
+    const eau = dansEau(this.p.z, this.p.x), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1) * (this.entrave < 1 ? this.entrave * (1 - 0.22 * Math.max(0, Math.sin(t * 6.2))) : 1); this.sonne -= dt; this.reposElan -= dt;
     const s = Math.sin(this.lacet), c = Math.cos(this.lacet);
     const vx = ((ax * c + az * s) / n) * vit, vz = ((-ax * s + az * c) / n) * vit;
     const acc = 1 - Math.exp(-dt * (this.auSol ? 8.5 : 1.8));

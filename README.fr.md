@@ -58,6 +58,8 @@ Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvr
 | Recharger, désenrayer | R |
 | Éclat de miroir | E, maintenir |
 | Lancer une fusée (arc I) | G |
+| Se bander (arc I) | H |
+| Retenir son souffle, dans une place vide (arc I) | Espace, maintenu |
 | S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
 | Esquiver | Deux appuis rapides sur une direction |
 | Changer d'arme (quand on en porte plusieurs) | Molette, ou touches 1, 2, 3 |
@@ -86,7 +88,10 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 - Elle trouble l'image avant le combat, jamais pendant.
 - **Se cacher** : un décor entre toi et elles, et elles cherchent au dernier endroit où elles t'ont vu. Accroupi, lampe éteinte, on te voit de moins loin. Courir et tirer te trahissent.
 - Peu d'ombres attaquent en même temps (`ombres.jetons`) ; les autres rôdent ou se cachent.
-- **L'éclat de miroir** montre ce qui te suit.
+- **L'éclat de miroir** montre ce qui te suit. Certaines choses n'existent que dedans.
+- **La pierre** (arc I) : la peur et les coups te durcissent. Les doigts d'abord, puis une jambe. Le feu la défait (`src/pierre.ts`).
+- **Le Treizième** (arc I) : il porte ton uniforme, il est en pierre, on ne le tue pas. Trois balles l'arrêtent quelques secondes. Sinon, prendre la place vide d'une statue et ne plus respirer (`TREIZE` dans `src/treizieme.ts`).
+- **Les munitions** (arc I) sont comptées : dix balles au départ, le reste se fouille.
 - **La Penchée** n'avance que si on ne la regarde pas.
 
 ## Se défendre
@@ -101,16 +106,16 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 
 Presque deux kilomètres de désert, sous un ciel étoilé mais brisé, du champ de bataille à un puits de mine. L'histoire n'est pas racontée : elle est posée dans le décor.
 
-1. **Champ de bataille** : un éclat de ciel tombe, on le ramasse. C'est le miroir.
-2. **Tranchées**, **collines et pyramides à l'envers**, **train ensablé**.
-3. **Dernier carré** : le C96, dans la main de celui qui a tenu jusqu'au bout.
+1. **Champ de bataille** : quelqu'un est penché sur toi au réveil. Un éclat de ciel tombe, on le ramasse : c'est le miroir.
+2. **Dernier carré**, devant les douze casques : le C96, dans la main de celui qui a tenu jusqu'au bout.
+3. **Tranchées**, où le Treizième te cherche, **collines et pyramides à l'envers**, **train ensablé**, où quelque chose n'existe que dans l'éclat.
 4. **Village englouti** : la herse demande une manivelle, cachée dans une maison (l'endroit change à chaque partie).
 5. **Oasis**, puis **la crue** : courir dans la gorge avant d'être rattrapé, sous les chutes de pierres.
 6. **Mer rouge**, **sables du ver**, **boyaux** : le StG 44, et une attaque à tenir dans des tranchées larges.
 7. **Tempête**, **blockhaus** (deux fusibles), **montagne et puits**.
 
 - **Le miroir (E)** montre les yeux des ombres camouflées en statues. La petite soeur n'a pas de reflet ; si quelque chose s'y reflète à sa place, ce n'est pas elle.
-- **Braseros** : les allumer soigne, calme, éloigne les ombres, et l'on s'y relève après une mort.
+- **Braseros** : les allumer soigne, calme, défait la pierre, éloigne les ombres, et l'on s'y relève après une mort. Un seul trahit, une fois.
 - **Fusées (G)** : on les trouve en fouillant. Rien n'approche tant qu'elles brûlent.
 - **Douze plaques** à retrouver, sans obligation : chacune rend un peu de courage. Douze en font apparaître une treizième.
 - **Les ombres** se servent des toits, des murs et du sol. Certaines silhouettes noires sont fausses : une balle les défait.
@@ -251,6 +256,8 @@ npm run construire   # recrée dist/jeu.html
 | `src/objets.ts` | Objets utilisables, poste de radio |
 | `src/peur.ts` | Règles de la peur, du courage, et rythme des sursauts |
 | `src/penchee.ts` | La Penchée |
+| `src/pierre.ts` | La pétrification du joueur (arc I) |
+| `src/treizieme.ts` | Le poursuivant invincible (arc I) |
 | `src/ombres.ts` | Comportements et dérèglements des ombres |
 | `src/monde.ts` | Décors et placement des statues |
 | `src/sculpture.ts` | Poses et sculpture des corps |

@@ -90,7 +90,8 @@ export class Ombres {
   /** Combien peuvent attaquer en même temps. */
   jetons = 1;
   /** Ce que le joueur laisse percevoir. */
-  cible = { yeux: 1.62, discret: false, bruit: 0 };
+  cible: { yeux: number; discret: boolean; bruit: number; /** Il fait la statue. */ cache?: boolean; /** Jusqu'où elles te voient debout. */ vue?: number } = { yeux: 1.62, discret: false, bruit: 0 };
+  /** Ce qu'une ombre encaisse. */ vigueur = 1;
   couvert: (a: THREE.Vector3, b: THREE.Vector3) => boolean = () => false;
   /** Personne ne voit le joueur. */
   cachee_ = true;
@@ -128,7 +129,7 @@ export class Ombres {
   naitre(x: number, z: number, etat: Etat = 'court'): Ombre | undefined {
     if (this.liste.length >= MAX) return;
     const o: Ombre = {
-      vivante: true, mort: 0, pv: 1, etat, p: new THREE.Vector3(x, hauteur(x, z), z), q: new THREE.Quaternion(), corps: debout(0, 0).map((c) => new THREE.Vector3(...c)),
+      vivante: true, mort: 0, pv: this.vigueur, etat, p: new THREE.Vector3(x, hauteur(x, z), z), q: new THREE.Quaternion(), corps: debout(0, 0).map((c) => new THREE.Vector3(...c)),
       cap: 0, v: 0, chrono: Math.random() * 0.5, duree: 1, phase: Math.random() * 9, graine: Math.random() * 100, taille: (0.95 + Math.random() * 0.25) * this.carrure, recul: 0,
       bug: 0, typeBug: 0, image: -1, rythme: 7 + Math.random() * 7, de: new THREE.Vector3(), vers: new THREE.Vector3(), apres: 'court',
       tete: new THREE.Vector3(x, 1.7, z), centre: new THREE.Vector3(x, 1, z), ech: 1, irreelle: false, rusee: Math.random() > 0.22, colle: 0, su: new THREE.Vector3(0, 0, 0), perte: 0, assaut: false, brule: 0,
@@ -192,7 +193,7 @@ export class Ombres {
       if (!o.vivante) { o.mort += dt * (o.ech > 1.6 ? 1 : 1.9); continue; }
       const dx = j.x - o.p.x, dz = j.z - o.p.z, d = Math.hypot(dx, dz); rang++;
       if ((this.tour + rang) % 7 === 0) { // regard : coupé par le décor, raccourci par l'ombre et la discrétion
-        a0.set(o.p.x, o.p.y + 1.3 * o.ech, o.p.z); const voit = d < 1.5 || (d < (this.cible.discret ? 9 : 48) && !this.couvert(a0, oeil)); if (voit && o.perte > 1.3 && !o.irreelle && d < 30) this.ev.voix(o, 'vu'); o.perte = voit ? 0 : o.perte + dt * 7; if (voit) o.su.copy(j);
+        a0.set(o.p.x, o.p.y + 1.3 * o.ech, o.p.z); const voit = this.cible.cache ? d < 0.6 : d < 1.5 || (d < (this.cible.discret ? 9 : this.cible.vue ?? 48) && !this.couvert(a0, oeil)); if (voit && o.perte > 1.3 && !o.irreelle && d < 30) this.ev.voix(o, 'vu'); o.perte = voit ? 0 : o.perte + dt * 7; if (voit) o.su.copy(j);
       }
       if (this.appat && d > 6.5 && o.recul <= 0) { o.su.copy(this.appat); o.perte = Math.max(2, o.perte); if (o.perte > 6) o.perte = 2; }
       if (this.cible.bruit > 0 && d < 45) { o.su.copy(j); o.perte = Math.min(o.perte, 0.9); }
@@ -241,7 +242,7 @@ export class Ombres {
           break;
         }
         case 'flaque': // morte, vraiment ?
-          if (o.chrono < 0 && d > 2 && (d < 9 || o.chrono < -4)) { o.etat = 'rampe'; o.pv = 1; o.bug = 0.4; o.typeBug = 3; this.ev.surprise(o); if (d < 9) { const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.4, 0, j.z - Math.cos(vers) * 1.4); v.y = hauteur(v.x, v.z); this.sauter(o, v, 0.55, 'rampe'); } }
+          if (o.chrono < 0 && d > 2 && (d < 9 || o.chrono < -4)) { o.etat = 'rampe'; o.pv = this.vigueur; o.bug = 0.4; o.typeBug = 3; this.ev.surprise(o); if (d < 9) { const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.4, 0, j.z - Math.cos(vers) * 1.4); v.y = hauteur(v.x, v.z); this.sauter(o, v, 0.55, 'rampe'); } }
           break;
         case 'projete': { // elle vole, tournoie, s'écrase
           const k = Math.min(1, 1 - o.chrono / o.duree); o.p.lerpVectors(o.de, o.vers, 1 - (1 - k) ** 2); o.p.y = o.de.y + (o.vers.y - o.de.y) * k + Math.sin(k * Math.PI) * 0.9; o.bug = 0; if (o.chrono < 0) { this.ev.pas(o); if (o.pv <= 0) { o.vivante = false; o.mort = 0.001; this.ev.mort(o); } else { o.etat = 'fige'; o.apres = 'rampe'; o.chrono = 1.5; o.recul = 3.2; } } break;
