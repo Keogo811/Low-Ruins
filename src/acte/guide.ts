@@ -31,3 +31,5 @@ export class Guide {
   }
 }
 export const barre = (nom: string, k: number, c = '') => `<div class="${c}">${nom ? `<span>${nom}</span>` : ''}<span class="barre"><b style="width:${Math.round(k * 100)}%"></b></span></div>`;
+/** Ce qui te reste de sang, ce que la pierre t'a pris : deux choses, deux remèdes. */
+export const reste = (nom: string, c: string, k: number, remede: string) => `<div class="reste ${c}"><span>${tr(nom)}</span><span class="barre"><b style="width:${Math.round(Math.max(0, Math.min(1, k)) * 100)}%"></b></span><small>${remede}</small></div>`;

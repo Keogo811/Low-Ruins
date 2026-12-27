@@ -16,6 +16,8 @@ export class Chemins {
       for (let j = Math.max(0, Math.floor((n - m - n0) / PAS)); j <= Math.min(this.h - 1, Math.floor((n + m - n0) / PAS)); j++) for (let i = Math.max(0, Math.floor((o.x - m - x0) / PAS)); i <= Math.min(this.w - 1, Math.floor((o.x + m - x0) / PAS)); i++) { const dx = x0 + (i + 0.5) * PAS - o.x, dz = o.z ? ZA - (n0 + (j + 0.5) * PAS) - o.z : 0; if (o.r !== undefined ? Math.hypot(dx, dz) < o.r + R : Math.abs(dx * c - dz * s) < o.dx! + R && Math.abs(dx * s + dz * c) < o.dz! + R) this.mur[j * this.w + i] = 1; } }
   }
   private case_(p: THREE.Vector3) { const i = Math.floor((p.x - this.x0) / PAS), j = Math.floor((ZA - p.z - this.n0) / PAS); return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i; }
+  /** On peut s'y tenir, et en venir. */
+  praticable(p: THREE.Vector3) { const c = this.case_(p); return c >= 0 && !this.mur[c] && this.d[c] >= 0; }
   /** La case libre la plus proche. */
   private libre(c: number) { if (c < 0 || !this.mur[c]) return c; const i0 = c % this.w, j0 = Math.floor(c / this.w); for (let r = 1; r < 9; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = i0 + i, b = j0 + j; if (a < 0 || b < 0 || a >= this.w || b >= this.h) continue; if (!this.mur[b * this.w + a]) return b * this.w + a; } return c; }
   private inonder(b: THREE.Vector3) { this.but.copy(b); const s = this.libre(this.case_(b)); this.d.fill(-1); if (s < 0) return; let q = 0, f = 0; this.file[f++] = s; this.d[s] = 0; while (q < f) { const c = this.file[q++], i = c % this.w, e = this.d[c] + 1; for (const v of [i > 0 ? c - 1 : -1, i < this.w - 1 ? c + 1 : -1, c - this.w, c + this.w]) if (v >= 0 && v < this.d.length && this.d[v] < 0 && !this.mur[v]) { this.d[v] = e; this.file[f++] = v; } } }

@@ -59,12 +59,13 @@ export class Joueur {
 
   constructor(private cam: THREE.PerspectiveCamera, private obstacles: Obstacle[], glace: THREE.Texture) {
     this.arme = new Arme(glace);
-    cam.add(this.arme.groupe); cam.rotation.order = 'YXZ';
+    cam.add(this.arme.groupe, this.arme.eclair); cam.rotation.order = 'YXZ';
   }
 
   /** Une caméra qui a un poids : pas lourds, tête qui penche, regard qui se pose. */ cinema = false; /** Le regard est retenu par quelque chose : 0 à 1, pour l'image. */ plan = 0;
   private appel: { p: THREE.Vector3; t: number; d: number; f: number; large: boolean } | null = null; private av0 = 0; private penche = 0; private tour = 0; private pasAlea = 1; /** Retard de la lampe sur la tête. */ balance = new THREE.Vector2(); private bv = new THREE.Vector2(); /** Il pousse une porte. */ geste = 0;
   /** Son regard est attiré, doucement. La souris reste maîtresse. */ attirer(p: THREE.Vector3, d = 2.2, f = 1, large = true) { this.appel = { p: p.clone(), t: 0, d, f, large }; }
+  /** Ses jambes s'arrêtent net. */ stopper() { this.v.set(0, 0, 0); }
   /** La jambe de pierre : 1 = normal. */ entrave = 1;
   /** On lui demande de regarder avant de marcher. */ lie = false;
   /** L'arme est rangée : il tient les rames. */ range = false;

@@ -116,6 +116,25 @@ for i in (0, 1): n = bande(souffle_(2.2), 200, 3200); met('coule', dans(pose((0,
 for t in (1.35, 2.62): met('toc', dans(pose((0, haut(c('5-244310-A', t, .12, v=1.15), 500)), (0, grave(230, 120, .09, .5))), NEF, .4, .6))
 met('f_pluie', boucle(mele(etire(c('2-81731-A'), 2.4, .2), haut(etire(c('2-72970-A'), 2.4, .2), 900) * .4), 10))
 
+# ---------------------------------------------------------------- le corps à corps : la lame, la chair, l'os, et le souffle qui manque
+def mouille(d, n=26, f=(260, 1300), g=1):
+    """De la chair qui s'ouvre et se referme : des bulles, chacune très brève, de moins en moins serrées."""
+    o = np.zeros(int((d + .12) * SR))
+    for _ in range(n): e = u(.010, .045); t = np.arange(int(e * SR)) / SR; q = u(*f); x = np.sin(2 * np.pi * (q * t + q * u(.2, 1.1) * t ** 2 / e)) * np.exp(-t * 3.6 / e) * np.minimum(1, t / .0015) * u(.25, 1); p = int(u(0, 1) ** 1.7 * d * SR); o[p:p + len(x)] += x
+    b = bande(souffle_(d + .12), 300, 3400) * np.interp(np.arange(len(o)) / SR, np.linspace(0, d + .12, 12), np.r_[.9, u(.1, .8, 10), 0]); o = o / np.abs(o).max() * .75 + b[:len(o)] * 1.1; return fondu(o / np.abs(o).max() * g, .001, .06)
+def tinte(F, d=.9, g=1): t = np.arange(int(d * SR)) / SR; x = sum(np.sin(2 * np.pi * f * t + u(0, 6)) * np.exp(-t * k) * a for f, k, a in F); x[:120] += r.normal(size=120) * 2; return fondu(x / np.abs(x).max() * g, .0004, .1)
+for i in range(4): met('chair', dans(pose((0, haut(c('5-251426-A', .9, .10, v=1.1, g=.55), 300)), (0, grave(150, 46, .22, .9)), (.012, mouille(.30 + .05 * i, 24)), (.05, bas(c('3-166324-A', .2 + 1.8 * (i % 2), .3, v=.42, g=.45), 2400)), sat=1.7), COULOIR, .14, .3))
+for i in range(2): met('retire', dans(pose((0, mouille(.42, 40, (420, 2100))), (.02, haut(env(souffle_(.4), (0, 0), (.1, .8), (.4, 0)), 1800) * .5)), COULOIR, .14, .3))
+for i in range(3): met('poing', dans(pose((0, grave(125, 38, .3, 1.15)), (0, bas(c('5-250026-A', .25 + (i % 2), .16, v=.8, g=.9), 1900)), (.008, c('3-103401-D', .1 + .22 * i, .16, v=1.15, g=.5)), (.02, mouille(.12, 9, (240, 700), .4)), sat=2.1), COULOIR, .16, .3))
+for i in range(2): met('brise', dans(pose((0, c('3-103401-D', .1, .5, v=.62, g=.9)), (.02, c('3-103401-B', 1.0, .4, v=.74, g=.8)), (0, grave(110, 40, .3, .9)), (.05, mouille(.3, 18, g=.5)), sat=1.9), COULOIR, .16, .3))
+for f in (1, 1.13): met('fers', dans(pose((0, tinte([(1870 * f, 9, 1), (3120 * f, 7, .8), (4410 * f, 11, .6), (5930 * f, 14, .45), (8100 * f, 20, .3)])), (0, grave(210, 90, .12, .7)), (.0, haut(c('2-118624-A', 0, .12, v=1.6, g=.5), 900)), sat=1.6), NEF, .22, .4))
+n_ = souffle_(1.5); w_ = np.interp(np.arange(len(n_)) / SR, np.linspace(0, 1.5, 44), u(.15, 1, 44)); met('grince', dans(env(gorge(haut(n_ * w_, 700), ((2150, 60, 1), (3420, 70, .8), (5210, 60, .5)), .02), (0, 0), (.05, 1), (1.2, .9), (1.5, 0)), NEF, .2, .3))
+for i in range(2): x = c('5-261464-A', .1 + .9 * i, .8, v=.9, inv=True); met('etrangle', pose(*[(t, env(gorge(bande(x[int(k * .06 * SR):int((k * .06 + .16) * SR)], 200, 2600), ((520, 4, 1), (1250, 6, .8)), .2), (0, 0), (.02, 1), (.15, 0))) for k, t in enumerate((0, .28, .46, .9, 1.06))], (.05, mouille(.9, 12, (180, 500), .3)), crete=.8))
+for v in (.62, .54): met('rage', dans(pose((0, bande(sature(gorge(c('4-133047-A', 1.4, .8, v=v), ((480, 3, 1), (1020, 4, .9)), .4), 4), 130, 1500)), (0, c('5-232816-A', .7, .9, v=.6, g=.3)), sat=1.9), COULOIR, .22, .5))
+met('avale', pose((0, env(bas(sature(c('5-234145-A', 2, 1.4, v=.42), 2), 700), (0, 0), (.3, 1), (2.6, 0))), (.3, mouille(1.5, 70, (120, 620))), (1.0, grave(70, 24, 1.2, 1)), (1.6, c('3-103401-B', 1.0, .5, v=.5, g=.7)), sat=1.6))
+t = np.arange(int(4.2 * SR)) / SR; met('sourd', fondu((np.sin(2 * np.pi * 3860 * t) * .5 + np.sin(2 * np.pi * 3871 * t) * .3) * np.exp(-t * .9) + bas(r.normal(size=len(t)), 130) * .9 * np.exp(-t * .7), .01, .6) * .5)
+met('verse', bas(c('3-166324-A', .2, 1.2, v=.5), 3000) * .7)
+
 # ---------------------------------------------------------------- une seule piste
 o, T, p = [], {}, 0
 for n, l in G.items():

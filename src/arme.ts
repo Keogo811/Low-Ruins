@@ -43,7 +43,7 @@ export class Arme {
   private cadence = 0; private repos = 0; private va = 0; private suite: NomArme | null = null; private rangement = 0;
   private z = 0; private vz = 0; private rx = 0; private vrx = 0; private rz = 0; private vrz = 0; private y = 0; private vy = 0;
   private retardX = 0; private retardY = 0; private cour = 0; private baisse = 1;
-  private eclair = new THREE.PointLight('#ffc676', 0, 34, 1.25); private flammes: THREE.Mesh[] = []; private fl = new THREE.Group();
+  /** Accroché à la caméra, jamais caché : le nombre de lampes du monde ne doit pas changer, sinon tout se recompile. */ readonly eclair = new THREE.PointLight('#ffc676', 0, 34, 1.25); /** Une scène l'emprunte pour éclairer les visages. */ eclairer(p: THREE.Vector3 | null, i = 0, c = '#ffc676') { const e = this.eclair; e.color.set(c); e.intensity = i; if (p && e.parent) { e.parent.updateWorldMatrix(true, false); e.parent.worldToLocal(e.position.copy(p)); } } private flammes: THREE.Mesh[] = []; private fl = new THREE.Group();
   private tmp = [0, 0, 0, 0, 0, 0]; private pg = [0, 0, 0, 0, 0, 0]; private pd = [0, 0, 0, 0, 0, 0];
 
   constructor(glace: THREE.Texture) {
@@ -54,7 +54,7 @@ export class Arme {
     const feu = new THREE.MeshBasicMaterial({ color: '#fff4cf', fog: false }), feu2 = new THREE.MeshBasicMaterial({ color: '#ff9634', fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
     const etoile = (n: number, r0: number, r1: number) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = (i / n / 2) * 6.283, r = i % 2 ? r0 : r1 * (0.6 + 0.6 * Math.abs(Math.sin(i * 5.1))); if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(r, 0); } return new THREE.ShapeGeometry(s); };
     this.flammes.push(new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0).scale(0.65, 0.65, 4.2), feu), new THREE.Mesh(etoile(7, 0.022, 0.12), feu2), new THREE.Mesh(etoile(5, 0.03, 0.075), feu)); this.flammes[0].position.z = -0.14; this.flammes[2].position.z = -0.012;
-    this.flammes.push(new THREE.Mesh(etoile(4, 0.02, 0.13), feu2)); this.flammes[3].rotation.y = Math.PI / 2; this.flammes[3].position.z = -0.1; this.fl.add(...this.flammes, this.eclair); this.flammes.forEach((o) => { o.visible = false; });
+    this.flammes.push(new THREE.Mesh(etoile(4, 0.02, 0.13), feu2)); this.flammes[3].rotation.y = Math.PI / 2; this.flammes[3].position.z = -0.1; this.fl.add(...this.flammes); this.flammes.forEach((o) => { o.visible = false; });
     // grand éclat de miroir tenu par la main gauche
     const f = new THREE.Shape([[-0.085, -0.05], [-0.1, 0.045], [-0.03, 0.082], [0.045, 0.066], [0.104, 0.074], [0.09, -0.03], [0.03, -0.062]].map(([x, y]) => new THREE.Vector2(x * 1.75, y * 1.65))), g = new THREE.ShapeGeometry(f), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 - p.getX(i) / 0.3675, 0.5 + (p.getY(i) - 0.0165) / 0.2607);
     this.glace = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: glace, fog: false, color: '#dff4f2' })); const dos = new THREE.Mesh(new THREE.ShapeGeometry(f).scale(1.035, 1.045, 1), matiere('#9fb6b8', { side: THREE.DoubleSide, emissive: '#29484a' })); dos.position.z = -0.002;
@@ -93,6 +93,16 @@ export class Arme {
       : n === 'direct' ? { duree: 0.54, arme: [[0, 0, 0, 0], [0.22, 0.02, -0.01, -0.02, 0, -0.15, 0], [0.44, 0.09, -0.05, 0.1, 0.05, 0.35, 0.1], [1, 0, 0, 0]], gauche: [g(0, ...r), g(0.2, -0.24, -0.03, 0.14, 0.25, 0.15, 0.1), g(0.42, -0.12, 0.1, -0.36, 0.12, 0.05, 1.2), g(0.54, -0.12, 0.09, -0.32, 0.12, 0.05, 1.2), g(1, ...r)] }
       : { duree: 0.62, arme: [[0, 0, 0, 0], [0.3, 0.05, 0.03, 0.05, 0.12, 0.1, -0.25], [0.5, 0.06, 0.05, 0.07, 0.16, 0.12, -0.3], [1, 0, 0, 0]] };
     this.lancer('coup', p);
+  }
+  /** La lame de tranchée, dans la main gauche. Elle part de la hanche, traverse la vue, et disparaît. */
+  private surin: THREE.Group | null = null; private taille = -1; private sens = 1;
+  prendreLame(main: THREE.Group, lame: THREE.Group) { if (this.surin) return; const g = this.surin = new THREE.Group(); lame.position.set(0, 0.0, 0.0); lame.rotation.set(0.1, Math.PI, 0); g.add(main, lame); g.traverse((o) => { o.frustumCulled = false; }); g.visible = false; this.groupe.add(g); }
+  tailler() { this.jeu = undefined; this.taille = 0; this.sens = -this.sens; }
+  private jouerLame(dt: number) {
+    const g = this.surin; if (!g) return; if (this.taille < 0) { g.visible = false; return; } this.taille += dt / 0.5; const k = this.taille; if (k >= 1) { this.taille = -1; g.visible = false; return; }
+    const S = THREE.MathUtils.smoothstep, a = S(k, 0, 0.26), b = S(k, 0.26, 0.52), z = S(k, 0.62, 1), s = this.sens, L = (x: number, y: number, t: number) => x + (y - x) * t; g.visible = true;
+    // d'un côté à l'autre, puis retour : jamais deux fois le même geste
+    const de = s > 0 ? [-0.34, -0.12, -0.24] : [0.16, 0.1, -0.3], fin = s > 0 ? [0.2, 0.06, -0.36] : [-0.3, -0.1, -0.34]; g.position.set(L(L(-0.3, de[0], a), fin[0], b), L(L(-0.5, de[1], a), fin[1], b) + 0.05 * Math.sin(b * Math.PI) - z * 0.5, L(L(-0.2, de[2], a), fin[2], b) - 0.1 * Math.sin(b * Math.PI)); g.rotation.set(L(-0.2, -0.9, a) - 0.25 * b, (s > 0 ? L(0.7, -0.7, b) : L(-0.9, 0.7, b)), (s > 0 ? L(0.9, -1.0, b) : L(-1.2, 0.8, b)) * a); this.gauche.visible = false;
   }
   /** La main gauche va vers une porte et la pousse. */
   pousser() { if (this.occupee) return; const r = this.i.f.repos.slice(1) as number[], g = (k: number, ...v: number[]) => [k, ...v] as unknown as Cle; this.lancer('coup', { duree: 1.15, arme: [[0, 0, 0, 0], [0.3, 0.05, -0.05, 0.05, -0.12, -0.1, 0.05], [0.7, 0.05, -0.05, 0.05, -0.12, -0.1, 0.05], [1, 0, 0, 0]], gauche: [g(0, ...r), g(0.24, -0.26, -0.02, -0.02, 0.9, 0.2, 0.2), g(0.42, -0.2, 0.06, -0.22, 1.1, 0.15, 0.1), g(0.66, -0.17, 0.05, -0.34, 1.15, 0.1, 0.05), g(1, ...r)] }); }
@@ -141,7 +151,7 @@ export class Arme {
     if (j && e.vise && (j.g === 'inspecte' || j.g === 'manie')) this.jeu = undefined;
     const gene = this.jeu && this.jeu.g !== 'apres';
     this.miroir = vers(this.miroir, e.miroir && e.libre && !gene ? 1 : 0, 9); this.visee = vers(this.visee, e.vise && !gene && !this.suite && e.libre && !(f.lunette && this.jeu) ? 1 : 0, f.lunette ? 7 : 10); this.cour = vers(this.cour, e.course ? 1 : 0, 8); this.baisse = vers(this.baisse, e.libre ? 0 : 1, 6);
-    this.cadence -= dt; i.chaleur = Math.max(0, i.chaleur - dt * (f.mode === 'auto' ? 0.07 : 0.11)); this.eclair.intensity *= Math.exp(-dt * 30); if (this.cadence < f.cadence - 0.04) this.flammes.forEach((o) => { o.visible = false; });
+    this.cadence -= dt; i.chaleur = Math.max(0, i.chaleur - dt * (f.mode === 'auto' ? 0.07 : 0.11)); this.eclair.intensity *= Math.exp(-dt * 30); if (this.eclair.intensity > 0.05 && this.eclair.parent) this.eclair.parent.worldToLocal(this.fl.getWorldPosition(this.eclair.position)); else this.eclair.intensity = 0; if (this.cadence < f.cadence - 0.04) this.flammes.forEach((o) => { o.visible = false; });
     const res = (x: number, v: number, k: number, a: number): [number, number] => { const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n; for (let q = 0; q < n; q++) { v += (-k * x - a * v) * h; x += v * h; } return [x, v]; };
     [this.z, this.vz] = res(this.z, this.vz, 230, 19); [this.rx, this.vrx] = res(this.rx, this.vrx, 150, 13.5); [this.rz, this.vrz] = res(this.rz, this.vrz, 180, 13); [this.y, this.vy] = res(this.y, this.vy, 170, 15); this.va *= Math.exp(-dt * (f.mode === 'auto' ? 32 : 19)); this.z = Math.min(0.13, this.z); this.rx = Math.min(0.9, this.rx);
     this.retardX = vers(this.retardX, Math.max(-1, Math.min(1, e.dx * 0.02)), 8 * f.poids); this.retardY = vers(this.retardY, Math.max(-1, Math.min(1, e.dy * 0.02)), 8 * f.poids);
@@ -186,7 +196,7 @@ export class Arme {
     this.mainMiroir.visible = mi > 0.02; this.mainMiroir.position.set(-0.13 + n(29, 43) * 2 + b * 0.006 * mv, -0.035 - (1 - mi) * 0.42 + r + n(33, 51) * 2, -0.36); this.mainMiroir.rotation.set(-0.1 + (1 - mi) * 0.9, 0.2, 0.05 + n(27, 39) * 5 + e.roulis);
     this.porte.visible = !(f.lunette && vi > 0.86);
     if (f.lunette && vi > 0.86) this.gauche.visible = false;
-    if (this.desarmee) this.porte.visible = this.gauche.visible = false;
+    if (this.desarmee) this.porte.visible = this.gauche.visible = false; this.jouerLame(dt);
   }
   private libreG = [0, 0, 0, 0, 0, 0]; private libreP = [0, 0, 0, 0, 0, 0];
 }

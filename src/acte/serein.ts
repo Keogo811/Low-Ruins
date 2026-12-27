@@ -5,7 +5,7 @@ import { solActe } from './plan';
 import type { Chemins } from './chemins';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lisse = THREE.MathUtils.smoothstep;
-export type EtatS = 'absent' | 'guette' | 'avance' | 'fonce' | 'frappe' | 'touche' | 'mort' | 'recule';
+export type EtatS = 'absent' | /** Il n'est plus là. Il n'est pas parti. */ 'dissipe' | 'guette' | 'avance' | 'fonce' | 'frappe' | 'touche' | 'mort' | 'recule';
 /** Vie en balles de Mauser ; une balle au visage compte double et le brise. */
 export const SEREIN = { vie: 5, avance: 0.95, fonce: 6.6, elan: 3.5, degats: 3 };
 export interface VuS { t: number; j: THREE.Vector3; yeux: number; regard: THREE.Vector3; chemins: Chemins; /** Il ne peut pas frapper maintenant. */ treve: boolean; /** Une lampe allumée. */ lampe?: boolean }
@@ -16,24 +16,36 @@ export class Serein {
   ev: { rale(): void; cri(): void; main(): void; frappe(): void; brise(p: THREE.Vector3): void; blesse(p: THREE.Vector3): void; meurt(): void } = { rale() {}, cri() {}, main() {}, frappe() {}, brise() {}, blesse() {}, meurt() {} };
   constructor() { this.groupe.add(this.c.mesh); this.groupe.visible = false; // trop long : le cou, les bras, les doigts
     const o = this.c.os, L = (n: string, k: number) => { if (o[n]) o[n].position.multiplyScalar(k); }; L('tete', 1.7); L('cou', 1.12); for (const c of ['G', 'D']) { L('avant' + c, 1.28); L('main' + c, 1.3); L('griffes' + c, 1.5); } this.groupe.scale.setScalar(1); }
-  get la() { return this.etat !== 'absent' && this.etat !== 'mort'; } get dangereux() { return this.etat === 'avance' || this.etat === 'fonce' || this.etat === 'frappe' || this.etat === 'touche'; }
+  get la() { return this.etat !== 'absent' && this.etat !== 'mort'; } /** Il lui court après. */ get poursuit() { return this.etat === 'avance' || this.etat === 'fonce'; } get dangereux() { return this.etat === 'avance' || this.etat === 'fonce' || this.etat === 'frappe' || this.etat === 'touche'; }
   passer(e: EtatS) { this.etat = e; this.e = 0; this.fait = false; }
   vider() { this.passer('absent'); this.groupe.visible = false; }
-  poser(p: THREE.Vector3, vers: THREE.Vector3, e: EtatS = 'guette', cote = 0) { this.p.copy(p); this.p.y = solActe(p.x, p.z); this.cap = Math.atan2(vers.x - p.x, vers.z - p.z); this.pv = SEREIN.vie; this.masque = true; this.c.matieres[1].visible = true; this.cote = cote; this.penche = 0; this.groupe.visible = true; this.groupe.scale.setScalar(1); this.passer(e); this.pose = {}; this.poser_(0, true); }
+  poser(p: THREE.Vector3, vers: THREE.Vector3, e: EtatS = 'guette', cote = 0) { this.p.copy(p); this.p.y = solActe(p.x, p.z); this.cap = Math.atan2(vers.x - p.x, vers.z - p.z); this.pv = SEREIN.vie; this.entailles = 0; this.c.os.tete.scale.setScalar(1); this.c.os.machoire.scale.setScalar(1); this.masque = true; this.c.matieres[1].visible = true; this.cote = cote; this.penche = 0; this.groupe.visible = true; this.groupe.scale.setScalar(1); this.passer(e); this.pose = {}; this.poser_(0, true); }
   tete(v = V()) { return this.c.os.tete.getWorldPosition(v).add(this.b.set(0, 0.1, 0)); }
   /** Distance de la balle, ou -1. */
-  viser(o: THREE.Vector3, d: THREE.Vector3, max: number) { if (!this.la || this.reflet) return -1; let m = -1; this.zone = 0; const os = this.c.os; for (const [n, r, y, z] of [['tete', 0.15, 0.09, 1], ['torse', 0.2, 0.1, 0], ['taille', 0.15, 0.08, 0], ['bassin', 0.16, 0, 0], ['cuisseG', 0.11, -0.2, 0], ['cuisseD', 0.11, -0.2, 0], ['brasG', 0.08, -0.15, 0], ['brasD', 0.08, -0.15, 0]] as const) { os[n].localToWorld(this.a.set(0, y, 0)).sub(o); const l = this.a.dot(d); if (l < 0 || l > max + 0.4 || this.a.lengthSq() - l * l > r * r) continue; if (m < 0 || l < m - 0.05 || (z && l < m + 0.2)) { m = l; this.zone = z; } } return m; }
+  viser(o: THREE.Vector3, d: THREE.Vector3, max: number) { if (!this.la || this.reflet || this.etat === 'dissipe') return -1; let m = -1; this.zone = 0; const os = this.c.os; for (const [n, r, y, z] of [['tete', 0.15, 0.09, 1], ['torse', 0.2, 0.1, 0], ['taille', 0.15, 0.08, 0], ['bassin', 0.16, 0, 0], ['cuisseG', 0.11, -0.2, 0], ['cuisseD', 0.11, -0.2, 0], ['brasG', 0.08, -0.15, 0], ['brasD', 0.08, -0.15, 0]] as const) { os[n].localToWorld(this.a.set(0, y, 0)).sub(o); const l = this.a.dot(d); if (l < 0 || l > max + 0.4 || this.a.lengthSq() - l * l > r * r) continue; if (m < 0 || l < m - 0.05 || (z && l < m + 0.2)) { m = l; this.zone = z; } } return m; }
   private zone = 0;
   toucher(p: THREE.Vector3, degats: number, d: THREE.Vector3) {
-    if (!this.la) return; const t = this.zone && this.masque; this.pv -= degats * (this.zone ? 2 : 1); this.recul.set(d.x, 0, d.z).multiplyScalar(1.6 + degats * 0.5); if (t) { this.masque = false; this.c.matieres[1].visible = false; this.ev.brise(p); } else this.ev.blesse(p);
+    if (!this.la || this.etat === 'dissipe') return; const t = this.zone && this.masque; this.pv -= degats * (this.zone ? 2 : 1); this.recul.set(d.x, 0, d.z).multiplyScalar(1.6 + degats * 0.5); if (t) { this.masque = false; this.c.matieres[1].visible = false; this.ev.brise(p); } else this.ev.blesse(p);
     if (this.pv <= 0) { this.passer('mort'); this.ev.meurt(); } else if (this.etat !== 'frappe' || t) this.passer('touche'); else this.recul.multiplyScalar(0.4);
   }
+  /** Tenu dans une pose, pour une scène. `h` : le bassin monte ou descend. */
+  figer(p: THREE.Vector3, cap: number, pose: Record<string, [number, number, number]>, h: number) { this.p.copy(p); this.cap = cap; this.groupe.visible = true; this.groupe.position.copy(p); this.groupe.rotation.y = cap; const os = this.c.os; for (const [k, v] of Object.entries(pose)) os[k]?.rotation.set(v[0], v[1], v[2]); os.bassin.position.y = 1.1 + h; }
+  /** Sa tête, exactement là, tournée vers quelqu'un : le corps suit comme il peut. */
+  approcher(ou: THREE.Vector3, vers: THREE.Vector3, roulis = 0, menton = 0) { const t = this.c.os.tete, q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(vers, ou, V(0, 1, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(menton, 0, roulis))); this.groupe.updateWorldMatrix(true, true); t.quaternion.copy(t.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); t.updateMatrixWorld(true); this.groupe.position.add(this.a.copy(ou).sub(t.localToWorld(this.b.set(0, 0.06, 0.05)))); }
+  /** La scène est finie : il reprend, à cet instant de cet état. */
+  reprendre(e: EtatS, quand: number) { this.pose = {}; this.passer(e); this.e = quand; this.tic = 0; this.recul.set(0, 0, 0); this.repos = 1; }
+  disparaitre() { this.passer('dissipe'); this.groupe.visible = false; }
+  /** Le même, ailleurs, tout près. */ surgir(p: THREE.Vector3, vers: THREE.Vector3) { this.p.copy(p); this.p.y = solActe(p.x, p.z); this.cap = Math.atan2(vers.x - p.x, vers.z - p.z); this.groupe.visible = true; this.cote = 0; this.recul.set(0, 0, 0); this.passer('guette'); this.pose = {}; this.poser_(0, true); }
+  /** Le masque éclate. */ briser() { this.masque = false; this.c.matieres[1].visible = false; }
+  /** La tête n'est plus une tête. */ ecraser() { this.briser(); this.c.os.tete.scale.set(1.35, 0.3, 1.25); this.c.os.machoire.scale.set(1.2, 0.4, 1); }
+  /** Son coup part : c'est maintenant qu'on peut le parer. */ get parable() { return (this.etat === 'frappe' && this.e < 0.34) || (this.etat === 'fonce' && this.e > 0.42 && this.pres < 2.7); }
+  /** Combien de fois on l'a paré. */ entailles = 0; private pres = 9;
   /** Repoussé d'un coup de botte. */
   bousculer(dx: number, dz: number) { if (!this.la) return; this.recul.set(dx * 5, 0, dz * 5); this.passer('touche'); this.e = -0.5; }
 
   /** Rend les dégâts portés. */
   avancer(dt: number, c: VuS) {
-    if (this.etat === 'absent') return 0; this.e += dt; let r = 0; const dx = c.j.x - this.p.x, dz = c.j.z - this.p.z, d = Math.hypot(dx, dz) || 1, vers = Math.atan2(dx, dz); this.tic += dt; this.repos -= dt; this.nerf += dt;
+    if (this.etat === 'absent' || this.etat === 'dissipe') return 0; this.e += dt; let r = 0; const dx = c.j.x - this.p.x, dz = c.j.z - this.p.z, d = Math.hypot(dx, dz) || 1, vers = Math.atan2(dx, dz); this.pres = d; this.tic += dt; this.repos -= dt; this.nerf += dt;
     const cadence = this.etat === 'avance' || this.etat === 'guette' ? 1 / 11 : this.etat === 'fonce' ? 1 / 20 : 0, pas = this.tic >= cadence ? this.tic : 0; if (pas) this.tic = 0; const tourner = (k: number) => { const w = Math.atan2(Math.sin(vers - this.cap), Math.cos(vers - this.cap)); this.cap += w * Math.min(1, k); };
     if (this.recul.lengthSq() > 0.01) { this.p.x += this.recul.x * dt; this.p.z += this.recul.z * dt; this.recul.multiplyScalar(Math.exp(-dt * 6)); }
     switch (this.etat) {
