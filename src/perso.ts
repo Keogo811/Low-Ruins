@@ -238,8 +238,8 @@ private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
   /** Lueur des lunettes, pour l'éteindre ou la faire battre. */
   lunettes?: THREE.MeshLambertMaterial;
 
-  constructor(private type: 'heros' | 'soeur') {
-    const H = type === 'heros';
+  constructor(private type: 'heros' | 'soeur' | 'nu') {
+    const H = type !== 'soeur';
     this.k = H ? 1 : 0.6;
     const noeud = (p: THREE.Object3D, x: number, y: number, z: number) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
     this.groupe.scale.setScalar(this.k); this.groupe.add(this.bassin); this.bassin.position.y = 0.95; this.torse.position.y = 0.1; this.bassin.add(this.torse);
@@ -249,7 +249,7 @@ private pans: { g: THREE.Group[]; a: number; raide?: number }[] = [];
       const h = noeud(this.bassin, s * (H ? 0.085 : 0.06), -0.04, 0), g = noeud(h, 0, -0.43, 0), p = noeud(g, 0, -0.42, 0); this.hanches.push(h); this.genoux.push(g); this.pieds.push(p);
     }
     const os = { bassin: this.bassin, torse: this.torse, cou, tete: this.tete, epaules: this.epaules, coudes: this.coudes, mains: this.mains, hanches: this.hanches, genoux: this.genoux, pieds: this.pieds, pans: this.pans, suivre: this.suivre };
-    if (H) this.lunettes = habillerSoldat(os); else habillerSoeur(os);
+    if (type === 'nu') return; if (H) this.lunettes = habillerSoldat(os); else habillerSoeur(os);
   }
 
   animer(t: number, a: Allure) {

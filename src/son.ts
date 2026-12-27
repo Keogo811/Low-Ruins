@@ -2,10 +2,14 @@
 import { SR, coupDeFeu, geste, haleine, pas as synthPas, brasier, CRIS, GESTES, type Onde, type Souffle, type Tir } from './synthese';
 import BANQUE from '../sons/banque.ogg';
 import TABLE from './banque.json';
+import PEUR from '../sons/peur.ogg';
+import TABLE_PEUR from './peur.json';
 
 /** Un morceau de son prêt à jouer. */
 interface Extrait { b: AudioBuffer; de?: number; d?: number }
 const PRISES = TABLE as unknown as Record<string, [number, number][]>;
+/** Les sons de l'arc I, montés par outils/peur.py. */
+const EFFROI = TABLE_PEUR as unknown as Record<string, [number, number][]>;
 /** Chaque ombre garde sa voix : on apprend à la reconnaître. [nom, volume, vitesse] */
 export type Moment = 'rode' | 'vu' | 'bond' | 'blesse' | 'mort' | 'mur';
 type Voix = Record<Moment, [string, number, number][]>;
@@ -44,6 +48,15 @@ export class Son {
   /** On marche dans le sable. */ sable = false;
   /** Rumeurs permises, choisies par l'histoire, et secondes entre deux. `null` : celles du lieu, serrées. */ repertoire: [string, number, number, number][] | null = null; cadence: [number, number] = [20, 40];
   volume = 0.7;
+
+  /** Arc I : rien ne sonne que ce que l'histoire demande. Ni vent, ni bourdon, ni rumeurs. */ sobre = false;
+  private effrois?: AudioBuffer; private fonds = new Map<string, { g: GainNode; k: number }>();
+  /** Un son de l'arc I. `gain` 1 : tel que monté. */
+  acte(nom: string, gain = 1, vitesse = 1, echo = 0) { const l = EFFROI[nom]; if (!this.pret || !l || !this.effrois) return; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.dernier.get(nom)) i = (i + 1) % l.length; this.dernier.set(nom, i); this.jouer({ b: this.effrois, de: l[i][0], d: l[i][1] }, gain * 0.8, { vitesse: vitesse * (0.98 + Math.random() * 0.04), echo }); }
+  /** Un fond en boucle, qui monte et descend sans se faire remarquer. */
+  fond(nom: string, k: number, lent = 2.2) { if (!this.pret || !this.effrois) return; const c = this.c!; let f = this.fonds.get(nom); if (!f) { if (k <= 0.001) return; const s = c.createBufferSource(), g = c.createGain(), [a, d] = EFFROI[nom][0]; s.buffer = this.effrois; s.loop = true; s.loopStart = a + 0.003; s.loopEnd = a + d - 0.003; g.gain.value = 0; s.connect(g).connect(this.sortie); s.start(0, a + 0.01); this.fonds.set(nom, f = { g, k: -1 }); } if (Math.abs(f.k - k) < 0.004) return; f.k = k; f.g.gain.setTargetAtTime(k, c.currentTime, lent * 0.45); }
+  /** Tout s'arrête, tout de suite. C'est ce qu'on entend le mieux. */
+  couper(d = 0.12) { if (!this.c) return; for (const f of this.fonds.values()) { f.k = -1; f.g.gain.cancelScheduledValues(this.c.currentTime); f.g.gain.setTargetAtTime(0, this.c.currentTime, d); } }
 
   demarrer() {
     if (this.c) { void this.c.resume(); return; }
@@ -112,6 +125,7 @@ export class Son {
   /** Prépare les sons dès le menu, par petits morceaux, pour ne jamais figer l'image en jeu. */
   preparer(arme: string, p: Tir) {
     const w = (cle: string, n: number, f: (g: number) => Onde) => { for (let i = 0; i < n; i++) this.travaux.push(() => this.fabriquer(cle, f)); };
+    new OfflineAudioContext(1, 1, SR).decodeAudioData(PEUR.slice().buffer).then((b) => { this.effrois = b; }, (e) => console.warn('Sons de l’arc I illisibles :', e));
     new OfflineAudioContext(1, 1, SR).decodeAudioData(BANQUE.slice().buffer).then((b) => { this.prises = b; }, (e) => console.warn('Prises illisibles, sons calculés à la place :', e));
     w('t:' + arme, 3, (g) => coupDeFeu(p, g)); for (const k of ['marche', 'course', 'peur', 'calme'] as Souffle[]) for (const i of [true, false]) w('h:' + k + i, 3, (g) => haleine(k, i, g)); w('pas', 4, (g) => synthPas(g, 0.7)); for (const k of Object.keys(CRIS)) w('v:' + k, ['archet', 'murmure', 'cloche', 'colosse', 'sirene', 'choeur', 'cantique', 'treuil', 'wagonnet', 'plainte', 'foule', 'tambour', 'sonnerie', 'homme', 'nourrisson', 'baleine', 'corne', 'abysse', 'sonar', 'coque'].includes(k) ? 1 : 2, CRIS[k]); w('g:gaz', 1, (g) => geste('gaz', g)); this.travailler();
   }
@@ -121,7 +135,7 @@ export class Son {
   /** Voix d'une ombre : `qui` choisit sa famille, `grand` la fait descendre dans les graves. */
   ombre(qui: number, m: Moment, f = 1, grand = 1) { const l = VOIX[Math.floor(Math.abs(qui)) % VOIX.length][m], [n, g, v] = l[Math.floor(Math.random() * l.length)]; this.cri_(n, g * f, (v * (0.93 + (Math.abs(qui * 7.3) % 1) * 0.16)) / grand ** 0.45, 0.45); }
   /** Le monde retient son souffle : l'ambiance s'éteint, puis revient. */
-  silence(d: number) { if (!this.c) return; const g = this.ambiance.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.02, t, 0.5); g.setTargetAtTime(1, t + d, 1.6); }
+  silence(d: number) { if (!this.c || this.sobre) return; const g = this.ambiance.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.02, t, 0.5); g.setTargetAtTime(1, t + d, 1.6); }
   pause() { void this.c?.suspend(); }
 
   private source(boucle = false) { const s = this.c!.createBufferSource(); s.buffer = this.bruit; s.loop = boucle; s.loopEnd = 3; return s; }
@@ -286,6 +300,7 @@ export class Son {
   /** Appelé à chaque image avec la distance de l'ombre la plus proche. */
   avancer(dt: number, proche: number, nombre: number) {
     if (!this.c || this.c.state !== 'running') return;
+    if (this.sobre) { this.ambiance.gain.setTargetAtTime(0, this.c.currentTime, 0.4); this.sourd = Math.max(0, this.sourd - dt * 0.12); return; }
     const f = nombre ? Math.max(0, 1 - proche / 45) : 0;
     this.menace.gain.setTargetAtTime(0.018 + f * 0.1, this.c.currentTime, 0.6);
     // nappe : un accord faux qu'on ne remarque que lorsqu'il s'arrête

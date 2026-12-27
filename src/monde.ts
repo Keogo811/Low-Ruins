@@ -6,7 +6,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { sculpter, mailler, type NomPose } from './sculpture';
 import { BRUME } from './ciel';
 import { paliers, SORTIE } from './retro';
-import { dansOasis, dune, enSable } from './dunes';
+import { enActe, solActe } from './acte/plan';
 import { enMer, solMer } from './large';
 import { enRuines, solRuines } from './ruines';
 import { enCieux, solCieux } from './iles';
@@ -20,11 +20,11 @@ export function creerAlea(g: number) {
 const fenetre = (z: number, a: number, b: number, c: number, d: number) => { const m = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }; return m((a - z) / (a - b)) * m((z - d) / (c - d)); };
 /** Niveau de l'eau dans la mer de verre. */
 export const EAU = -0.02;
-export const dansEau = (z: number, x = 1e9) => (z < -134 && z > -238) || (enSable(z) && dansOasis(x, z)) || (enMine(z) && (dansEtang(x, z) || M0 - z > RIVE));
+export const dansEau = (z: number, x = 1e9) => (z < -134 && z > -238) || (enMine(z) && (dansEtang(x, z) || M0 - z > RIVE));
 
 /** Relief : la plaine, puis un ravin, puis une mer sans fond apparent. */
 export function hauteur(x: number, z: number) {
-  if (enSable(z)) return dune(x, z); if (enMine(z)) return solMine(x, z); if (enMer(z)) return solMer(x, z); if (enRuines(z)) return solRuines(x, z); if (enCieux(z)) return solCieux(x, z);
+  if (enActe(z)) return solActe(x, z); if (enMine(z)) return solMine(x, z); if (enMer(z)) return solMer(x, z); if (enRuines(z)) return solRuines(x, z); if (enCieux(z)) return solCieux(x, z);
   if (z > 400) return 0; // salle d'essai
   const ax = Math.abs(x), loin = Math.min(1, Math.max(0, (ax - 14) / 60)), mer = fenetre(z, -120, -134, -238, -250), ravin = fenetre(z, -12, -34, -96, -114);
   const pente = Math.min(1, Math.max(0, (ax - 15) / 24));

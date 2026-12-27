@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { construire } from './arsenal';
 import type { Bestiaire, Couloir, Scene } from './bestiaire';
 import { VRAI, statuaire } from './cieux';
-import { T, Tas } from './desert';
+import { T, Tas } from './atelier';
 import { ile, local, C0 } from './iles';
 import { accroupi, bond, debout, quatre } from './ombres';
 import { Personnage, type Coup } from './perso';

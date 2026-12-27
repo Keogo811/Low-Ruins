@@ -15,7 +15,7 @@ import { contenirMine, enMine } from './galeries';
 import { contenirMer, enMer } from './large';
 import { contenirRuines, enRuines } from './ruines';
 import { contenirCieux, enCieux } from './iles';
-import { contenir } from './dunes';
+import { contenir } from './bornes';
 import { Penchee } from './penchee';
 
 export interface FicheMob { nom: string; idee: string; pv: number; vitesse: number; taille: number; degats: number; portee: number }

@@ -10,7 +10,7 @@ Le ciel s'est brisé comme un miroir. Derrière, un œil observe, sans rien fair
 
 ### [▶ Jouer dans le navigateur](https://keogo811.github.io/Low-Ruins/)
 
-Il faut un ordinateur, un clavier et une souris. Un casque aide. La page pèse environ 13 Mo : laisser quelques secondes si la connexion est lente.
+Il faut un ordinateur, un clavier et une souris. Un casque aide. La page pèse environ 22 Mo : laisser quelques secondes si la connexion est lente.
 
 Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvrir par double-clic (Chrome, Edge ou Firefox).
 
@@ -18,9 +18,9 @@ Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvr
 
 ## En images
 
-| ![Arc I : ceux qui attendaient](docs/images/arc1-camp.jpg) | ![Arc I : l'oasis](docs/images/arc1-oasis.jpg) |
+| ![Arc I : la plaine](docs/images/arc1-front.jpg) | ![Arc I : il compte](docs/images/arc1-statue.jpg) |
 |---|---|
-| Arc I : ceux qui attendaient | Arc I : l'oasis |
+| Arc I : la plaine | Arc I : il compte |
 
 | ![Arc II : les cristaux](docs/images/arc2-crystals.jpg) | ![Arc II : celui qui joue](docs/images/arc2-colossus.jpg) |
 |---|---|
@@ -57,11 +57,11 @@ Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvr
 | Tirer, viser | Clic gauche, clic droit |
 | Recharger, désenrayer | R |
 | Éclat de miroir | E, maintenir |
-| Lancer une fusée (arc I) | G |
+| Lancer une fusée (arc II) | G |
 | Se bander (arc I) | H |
 | Retenir son souffle, dans une place vide (arc I) | Espace, maintenu |
 | S'accroupir, se cacher | Ctrl (bref : on reste accroupi ; maintenu : on se relève en lâchant) |
-| Esquiver | Deux appuis rapides sur une direction |
+| Esquiver | Deux appuis rapides sur une direction. Dans l'arc I, seulement après avoir reçu ce pouvoir |
 | Changer d'arme (quand on en porte plusieurs) | Molette, ou touches 1, 2, 3 |
 | Ramer, tourner (arc III) | Z et S, Q et D ; Maj pour forcer |
 | Lâcher les rames et sortir l'arme (arc III) | Clic gauche ou droit |
@@ -90,7 +90,7 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 - Peu d'ombres attaquent en même temps (`ombres.jetons`) ; les autres rôdent ou se cachent.
 - **L'éclat de miroir** montre ce qui te suit. Certaines choses n'existent que dedans.
 - **La pierre** (arc I) : la peur et les coups te durcissent. Les doigts d'abord, puis une jambe. Le feu la défait (`src/pierre.ts`).
-- **Le Treizième** (arc I) : il porte ton uniforme, il est en pierre, on ne le tue pas. Trois balles l'arrêtent quelques secondes. Sinon, prendre la place vide d'une statue et ne plus respirer (`TREIZE` dans `src/treizieme.ts`).
+- **Le Treizième** (arc I) : il porte ton uniforme, il est en pierre, on ne le tue pas. Trois balles l'arrêtent quelques secondes. Sinon, prendre la place vide d'une statue et ne plus respirer (`TREIZE` dans `src/acte/treizieme.ts`).
 - **Les munitions** (arc I) sont comptées : dix balles au départ, le reste se fouille.
 - **La Penchée** n'avance que si on ne la regarde pas.
 
@@ -104,24 +104,20 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 
 ## Arc I : le sable
 
-Presque deux kilomètres de désert, sous un ciel étoilé mais brisé, du champ de bataille à un puits de mine. L'histoire n'est pas racontée : elle est posée dans le décor.
+Quatre cents mètres, refaits de zéro. Court, lent, presque silencieux : on devine les monstres bien avant de les voir, et chaque geste s'apprend en jouant.
 
-1. **Champ de bataille** : quelqu'un est penché sur toi au réveil. Un éclat de ciel tombe, on le ramasse : c'est le miroir.
-2. **Dernier carré**, devant les douze casques : le C96, dans la main de celui qui a tenu jusqu'au bout.
-3. **Tranchées**, où le Treizième te cherche, **collines et pyramides à l'envers**, **train ensablé**, où quelque chose n'existe que dans l'éclat.
-4. **Village englouti** : la herse demande une manivelle, cachée dans une maison (l'endroit change à chaque partie).
-5. **Oasis**, puis **la crue** : courir dans la gorge avant d'être rattrapé, sous les chutes de pierres.
-6. **Mer rouge**, **sables du ver**, **boyaux** : le StG 44, et une attaque à tenir dans des tranchées larges.
-7. **Tempête**, **blockhaus** (deux fusibles), **montagne et puits**.
+1. **La tranchée** : quelqu'un est penché sur toi au réveil. Regarder, marcher, sauter, trouver une pile, s'accroupir, courir.
+2. **L'abri** : bander sa plaie, prendre l'éclat de ciel, voir ce qu'il y a derrière soi. Le feu défait la pierre.
+3. **Le front** : une armée de statues. L'une d'elles se rapproche quand on ne la regarde pas. Le C96, dix balles, un cadenas.
+4. **La maison** : la clé est à la table d'une famille de pierre. Premier Serein. Puis le salon, où l'on apprend à prendre la place d'une statue.
+5. **La cour et l'église** : un feu, la petite soeur au loin, une manivelle à trouver, un treuil bruyant, et le Treizième qui fait sa ronde.
+6. **La crypte** : ce qui n'existe que dans l'éclat, puis un morceau de ciel qui donne le pouvoir d'esquiver.
+7. **La tempête et le puits** : trois failles à franchir d'un élan, le StG 44, et tenir jusqu'à ce que la cage arrive.
 
-- **Le miroir (E)** montre les yeux des ombres camouflées en statues. La petite soeur n'a pas de reflet ; si quelque chose s'y reflète à sa place, ce n'est pas elle.
-- **Braseros** : les allumer soigne, calme, défait la pierre, éloigne les ombres, et l'on s'y relève après une mort. Un seul trahit, une fois.
-- **Fusées (G)** : on les trouve en fouillant. Rien n'approche tant qu'elles brûlent.
-- **Douze plaques** à retrouver, sans obligation : chacune rend un peu de courage. Douze en font apparaître une treizième.
-- **Les ombres** se servent des toits, des murs et du sol. Certaines silhouettes noires sont fausses : une balle les défait.
-- **Les sons** arrivent un par un, chacun à un endroit précis, avant de rejoindre le fond : liste `DECOUVERTES` dans `src/arc1.ts`.
-- **La fausse soeur** revient rarement ; un de ses lieux change à chaque partie (`PIEGES`).
-- Relief et tracé : `src/dunes.ts`. Lieux ouverts : `src/desert.ts`. Lieux fermés, dessinés en plans de lettres : `src/lieux.ts`. Déroulé : `src/arc1.ts`.
+- **Les cachettes** sont marquées en bleu tant qu'on en a besoin. Une fois en place : retenir son souffle (Espace) et ne pas bouger la tête quand il se penche.
+- **Les feux** soignent, défont la pierre et servent de point de reprise.
+- **La lampe** use une pile. Éteinte, on te voit de moins loin.
+- **Les sons** sont rares exprès : aucun bruit d'ambiance au hasard, chacun est placé dans le déroulé.
 
 ## Arc II : le puits
 
@@ -187,6 +183,7 @@ L'arc II utilise le Sonneur, la Couseuse, le Vitrier et l'Écho. L'arc III utili
 
 | Monstre | Règle |
 |---|---|
+| **Le Serein** (arc I) | Un visage de marbre calme, posé sur une bouche ouverte. La tête compte double et casse le masque. Réglages : `SEREIN` dans `src/acte/serein.ts`. |
 | **Le Veilleur** | Roues d'yeux et six ailes. Rester dans son faisceau blesse. Un coup le tire au sol. |
 | **Le Sonneur** | Mort sans tête qui porte une cloche. Va vers le bruit. Son glas éteint la lampe, sauf si l'on est accroupi. La cloche arrête les balles. |
 | **La Couseuse** | Seize bras, des dents partout. La lampe la ralentit presque jusqu'à l'arrêt. |
@@ -257,7 +254,13 @@ npm run construire   # recrée dist/jeu.html
 | `src/peur.ts` | Règles de la peur, du courage, et rythme des sursauts |
 | `src/penchee.ts` | La Penchée |
 | `src/pierre.ts` | La pétrification du joueur (arc I) |
-| `src/treizieme.ts` | Le poursuivant invincible (arc I) |
+| `src/arc1.ts` | L'arc I : déroulé, textes, points de reprise |
+| `src/acte/plan.ts`, `src/acte/decor.ts` | L'arc I : plan (`LIEUX`, en mètres) et décor |
+| `src/acte/guide.ts` | L'arc I : consignes à l'écran, but, repères, jauges |
+| `src/acte/treizieme.ts`, `src/acte/serein.ts`, `src/acte/chemins.ts` | L'arc I : le poursuivant, le Serein, et comment ils trouvent leur chemin |
+| `src/acte/rendu.ts`, `src/acte/matieres.ts`, `src/acte/modeles.ts` | L'arc I : image, matières, corps |
+| `src/atelier.ts`, `src/bornes.ts` | Pièces de décor et limites communes à plusieurs arcs |
+| `modeles/`, `textures/` | Corps venus de Ruins Wrath et statues qui en sont tirées ; textures écrites par `outils/textures.py` |
 | `src/ombres.ts` | Comportements et dérèglements des ombres |
 | `src/monde.ts` | Décors et placement des statues |
 | `src/sculpture.ts` | Poses et sculpture des corps |
@@ -267,6 +270,7 @@ npm run construire   # recrée dist/jeu.html
 | `src/synthese.ts` | Fabrication des sons : tirs, mécanismes, voix |
 | `src/son.ts` | Lecture des sons dans l'espace, voix des ombres, ambiances par zone |
 | `sons/banque.ogg` | Bruitages réels montés par `outils/montage.py` |
+| `sons/peur.ogg` | Sons de l'arc I, montés par `outils/peur.py` |
 
 Réglages utiles : `VIE_MAX` dans `src/joueur.ts`, surprises dans `EFFROIS` (`src/main.ts`), dégâts et recul des armes dans `ARSENAL` (`src/arsenal.ts`). Les néons sont gardés pour une autre zone : `ZONE_NEON` dans `src/monde.ts`.
 
@@ -278,4 +282,4 @@ Le site est la branche `gh-pages` : le jeu y est copié sous le nom `index.html`
 
 ## Crédits
 
-**Game made by Keogo** : direction, histoire, univers, design et tests. Code écrit avec Claude (Anthropic). Modèles et textures sont générés par le code. Bruitages libres : `sons/SOURCES.md`. Musiques originales : `themes/SOURCES.md`. Police : IM Fell Double Pica (OFL).
+**Game made by Keogo** : direction, histoire, univers, design et tests. Code écrit avec Claude (Anthropic). Le soldat, la petite soeur et les statues de l'arc I viennent de Ruins Wrath, un autre jeu de Keogo ; le reste des modèles et toutes les textures sont générés par le code. Bruitages libres : `sons/SOURCES.md`. Musiques originales : `themes/SOURCES.md`. Police : IM Fell Double Pica (OFL).

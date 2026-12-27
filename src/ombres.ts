@@ -4,7 +4,7 @@ import { hauteur, SEUIL_NEF, type Obstacle, type Perchoir } from './monde';
 import { DIR_OEIL } from './ciel';
 import { contourner, traverse, type Foyer } from './feu';
 import type { Moment } from './son';
-import { axe, contenir, enSable } from './dunes';
+import { contenir } from './bornes';
 import { enMine } from './galeries';
 import { enMer } from './large';
 import { enRuines } from './ruines';
@@ -253,7 +253,7 @@ export class Ombres {
           break;
         }
         case 'emmure': { o.v = 0; o.bug = -0.3; cap = vers; if (d < 2.5 || (o.chrono < 0 && d < 6 && vue < -0.1)) { o.mur = undefined; this.ev.surprise(o); const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.25, 0, j.z - Math.cos(vers) * 1.25); v.y = hauteur(v.x, v.z); this.sauter(o, v, 0.38 + d * 0.03, 'rampe'); } break; }
-        case 'fuite': { avance = 7.4; cap = o.cap = Math.atan2(axe(3000 - o.p.z + 4) - o.p.x, -4) + Math.sin(t * 3 + o.graine) * 0.25; if (d < 1.1 && o.colle <= 0) { o.colle = 1; this.ev.nuque(o); } break; } // elle ne te chasse plus : elle a peur, elle aussi
+        case 'fuite': { avance = 7.4; cap = o.cap += Math.sin(t * 3 + o.graine) * 0.25 * dt; if (d < 1.1 && o.colle <= 0) { o.colle = 1; this.ev.nuque(o); } break; } // elle ne te chasse plus : elle a peur, elle aussi
         case 'mime': { // une silhouette parmi les statues. Elle attend que tu lui tournes le dos.
           o.v = 0; o.bug = -0.3; o.irreelle = false; const pris = d < 2.1 || (o.chrono < 0 && d < 9 && vue < -0.15) || this.cible.bruit > 2.5 && d < 7; if (!pris) break;
           if (vue < 0.2 && d > 3 && Math.random() < 0.55) { o.etat = 'traque'; o.chrono = 0; o.colle = 0; break; } this.ev.surprise(o); const v = new THREE.Vector3(j.x - Math.sin(vers) * 1.3, 0, j.z - Math.cos(vers) * 1.3); v.y = hauteur(v.x, v.z); this.sauter(o, v, 0.42 + d * 0.03, 'rampe'); break;
@@ -288,7 +288,7 @@ export class Ombres {
         if (brulant) { cap = Math.atan2(o.p.x - brulant.x, o.p.z - brulant.z); avance = 8; o.brule = Math.max(o.brule, 0.4); }
         else if (marche && this.feux.length && avance > 0 && !fuite) { const c = contourner(this.feux, o.p.x, o.p.z, cap, Math.sin(o.graine) > 0 ? 1 : -1, 0.55 * o.ech ** 0.5); if (c === null) avance = 0; else { cap = c; avance = Math.max(avance, 4.5); } } // elle cherche le passage
         if (fuite && !brulant && o.etat !== 'flaque') { cap = vers + Math.PI; avance = o.etat === 'geant' ? 2 : 9.5; }
-        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enSable(o.p.z) || enMine(o.p.z) || enMer(o.p.z) || enRuines(o.p.z) || enCieux(o.p.z)) { this.ou.copy(j); this.buter(o, dt); }
+        o.p.x += Math.sin(cap) * avance * dt; o.p.z += Math.cos(cap) * avance * dt; if (o.etat !== 'geant') o.phase += avance * dt * 1.5; if (enMine(o.p.z) || enMer(o.p.z) || enRuines(o.p.z) || enCieux(o.p.z)) { this.ou.copy(j); this.buter(o, dt); }
       }
       if (o.etat !== 'mur' && o.etat !== 'saute' && o.etat !== 'projete' && o.etat !== 'toit' && o.etat !== 'emmure') o.p.y = hauteur(o.p.x, o.p.z) + (o.porte ?? 0);
       if (abri && d > 40) { o.vivante = false; o.mort = 1; }

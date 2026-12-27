@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { construire } from './arsenal';
 import { chair, DENT, GORGE, HAUT, hz, inscrire, lisse, main_, membre, Mob, NOIR, pousser, relier, une, V, type Cible, type FicheMob, type Scene } from './bestiaire';
 import { Atelier } from './costumes';
-import { contenir } from './dunes';
+import { contenir } from './bornes';
 import { hauteur, type Obstacle } from './monde';
 import { geoCrane, lame, Personnage, volume } from './perso';
 import { gribouillis } from './ombres';

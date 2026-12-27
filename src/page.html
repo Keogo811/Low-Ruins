@@ -33,6 +33,12 @@
   #paupieres i { position: fixed; left: -12vw; right: -12vw; height: 0; background: #020203; z-index: 2; pointer-events: none; filter: blur(14px); } #paupieres i:first-child { top: -16px; border-radius: 0 0 50% 50% / 0 0 40% 40%; } #paupieres i:last-child { bottom: -16px; border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
   #titre { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; z-index: 4; opacity: 0; transition: opacity 2s ease; pointer-events: none; text-shadow: 0 2px 24px rgba(0, 0, 0, .8); font-family: Fell, Palatino, serif; } #titre.visible { opacity: 1; } #titre span { font-size: clamp(38px, 6vw, 84px); line-height: 1.1; } #titre small { font-size: clamp(18px, 2.2vw, 30px); margin-top: 12px; color: #c9cfd6; }
   #viseur { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #dfe7e8; opacity: 0; box-shadow: 0 0 3px #000; }
+  #guide { position: fixed; left: 50%; top: 15vh; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 18px; padding: 13px 24px 15px; background: rgba(6, 7, 10, .72); border-left: 3px solid #e9e3d2; opacity: 0; transition: opacity .25s, transform .25s; z-index: 5; pointer-events: none; font-size: clamp(19px, 1.9vw, 27px); max-width: 82vw; } body[data-etat=jeu] #guide.visible { opacity: 1; transform: translate(-50%, 0); }
+  #guide .touches { display: flex; gap: 7px; align-items: center; } #guide .ou { opacity: .6; font-size: .8em; } #guide kbd, .cle { font: 600 .82em/1 "Segoe UI", Arial, sans-serif; color: #14151a; background: #ece7d9; border-radius: 6px; padding: .48em .62em .42em; min-width: 1.05em; text-align: center; box-shadow: 0 3px 0 #9b9483; white-space: nowrap; }
+  #guide .jauge { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffb65c; width: 0; } #guide.fait { border-left-color: #8fd18a; } #guide.fait .jauge { background: #8fd18a; } #guide.urgent { background: rgba(84, 10, 10, .82); border-left-color: #ff5a48; }
+  #but { position: fixed; left: 34px; top: 30px; font-size: clamp(20px, 1.75vw, 28px); opacity: 0; transition: opacity .6s; text-shadow: 0 0 6px #000, 0 0 2px #000; max-width: 38vw; } #but small { display: block; opacity: .75; font-size: .78em; } body[data-etat=jeu] #but.visible { opacity: .9; }
+  #reperes { position: fixed; inset: 0; pointer-events: none; opacity: 0; } body[data-etat=jeu] #reperes { opacity: 1; } #reperes div { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 16px; text-shadow: 0 0 6px #000, 0 0 3px #000; white-space: nowrap; transition: opacity .3s; } #reperes i { width: 15px; height: 15px; transform: rotate(45deg); border: 2px solid #f1ead7; background: rgba(241, 234, 215, .25); box-shadow: 0 0 12px rgba(241, 234, 215, .7); } #reperes .cache i { width: 34px; height: 34px; border: 3px solid #fff; background: rgba(40, 84, 255, .95); box-shadow: 0 0 34px #4f78ff, 0 0 8px #000; animation: bat .7s infinite alternate; } #reperes .cache { font-size: 27px; gap: 14px; } #reperes .cache span { padding: 3px 14px 6px; background: rgba(8, 14, 38, .82); color: #dfe8ff; } @keyframes bat { to { transform: rotate(45deg) scale(1.28); } }
+  #jauges { position: fixed; left: 34px; bottom: 58px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; opacity: 0; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #jauges { opacity: .82; } #jauges div { display: flex; align-items: center; gap: 9px; } #jauges .barre { width: 92px; height: 7px; border: 1px solid rgba(236, 231, 217, .7); } #jauges .barre b { display: block; height: 100%; background: #ece7d9; } #jauges .bas b { background: #ff6a4a; } #jauges .grand { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); flex-direction: column; font-size: 20px; } #jauges .grand .barre { width: 260px; height: 11px; } #jauges .grand b { background: #9db8ff; }
   #munitions { position: fixed; right: 34px; bottom: 28px; font-size: 22px; letter-spacing: 3px; opacity: 0; text-shadow: 0 0 5px #000; }
   body[data-etat=jeu] #munitions { opacity: .7; }
   #fusees { position: fixed; right: 34px; bottom: 58px; font-size: 19px; color: #ff8a70; opacity: 0; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #fusees { opacity: .8; }
@@ -89,6 +95,10 @@
 <div id="etat" role="status"></div>
 <div id="invite"></div>
 <div id="panneau"></div>
+<div id="guide" role="status"></div>
+<div id="but"></div>
+<div id="reperes"></div>
+<div id="jauges"></div>
 <div id="munitions"></div>
 <div id="fusees"></div>
 <div id="texte" role="status"></div>
@@ -97,7 +107,7 @@
   <h1 aria-label="Low Ruins"><span aria-hidden="true">Low Ruins</span><span aria-hidden="true">Low Ruins</span><span aria-hidden="true">Low Ruins</span></h1>
   <nav id="choix">
     <button id="ville" data-propos="La ville en ruine, en une seule traite. Pour découvrir le jeu."><b>Démo</b></button>
-    <button id="arc1" data-propos="Deux kilomètres de désert, du champ de bataille au puits."><span>Arc I</span><b>Le sable</b></button>
+    <button id="arc1" data-propos="Une tranchée, une maison trop calme, une église. Quelqu’un compte les statues."><span>Arc I</span><b>Le sable</b></button>
     <button id="arc2" data-propos="Sous la terre. Elle marche devant, avec une torche."><span>Arc II</span><b>Le puits</b></button>
     <button id="arc3" data-propos="Cinq kilomètres en barque. Seule celle qui est à bord est vraie."><span>Arc III</span><b>Le large</b></button>
     <button id="arc4" data-propos="Une ville qui tombe, puis se relève."><span>Arc IV</span><b>La ville</b></button>
@@ -114,12 +124,12 @@
     <dt>Tirer, viser</dt><dd>Clic gauche, clic droit</dd>
     <dt>Recharger, désenrayer</dt><dd>R</dd>
     <dt>Éclat de miroir</dt><dd>E (maintenir)</dd>
-    <dt>Lancer une fusée</dt><dd>G</dd>
+    <dt>Lancer une fusée</dt><dd>G (arc II)</dd>
     <dt>Te soigner</dt><dd>H (arc I)</dd>
     <dt>Dans une place vide</dt><dd>Espace : ne plus respirer</dd>
     <dt>Changer d’arme</dt><dd>Molette, ou chiffres</dd>
     <dt>S’accroupir, se cacher</dt><dd>Ctrl</dd>
-    <dt>Esquiver</dt><dd>Deux fois une direction</dd>
+    <dt>Esquiver</dt><dd>Deux fois une direction. Arc I : une fois le pouvoir obtenu</dd>
     <dt>Corps à corps</dt><dd>F</dd>
     <dt>Retenir le temps</dt><dd>C (arc V)</dd>
     <dt>Interagir, ramasser</dt><dd id="agir">A</dd>

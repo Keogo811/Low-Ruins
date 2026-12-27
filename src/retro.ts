@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
+import { RenduActe } from './acte/rendu';
+
 type Nuanceur = { vertexShader: string; fragmentShader: string };
 
 /** Lumière en trois tons, comme un dessin animé peint à la main. */
@@ -44,6 +46,7 @@ export class Retro {
   teinte = new THREE.Vector3(0.6, 1.05, 1); verse = 0.46;
   /** Monde ralenti et net du sang-froid, 0 à 1. */
   calme = 0;
+  /** L'arc I a sa propre image. */ neuf = false; readonly acte: RenduActe;
   // accidents brefs, en secondes restantes
   gel = 0; negatif = 0; parasites = 0; roulis = 0; restes = 0;
   private cible: THREE.WebGLRenderTarget;
@@ -55,7 +58,7 @@ export class Retro {
     uBug: { value: 0 }, uPeur: { value: 0 }, uCoeur: { value: 0 }, uT: { value: 0 }, uFlash: { value: 0 }, uCalme: { value: 0 }, uNeg: { value: 0 }, uPara: { value: 0 }, uRoule: { value: 0 }, uTe: { value: this.teinte }, uVe: { value: 0.46 }, uPi: { value: 0 },
   };
 
-  constructor(private rendu: THREE.WebGLRenderer) {
+  constructor(private rendu: THREE.WebGLRenderer) { this.acte = new RenduActe(rendu, this.u);
     const o = { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } as const;
     this.cible = new THREE.WebGLRenderTarget(4, 4, { ...o, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
     this.suite = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false }));
@@ -115,7 +118,7 @@ export class Retro {
     }));
   }
 
-  redimensionner(l: number, h: number) {
+  redimensionner(l: number, h: number) { this.acte.redimensionner(l, h);
     this.rendu.setPixelRatio(Math.min(devicePixelRatio, 1.5)); this.rendu.setSize(l, h);
     const y = Math.round(Math.min(this.hauteur, h * devicePixelRatio)), x = Math.round((y * l) / h);
     this.cible.setSize(x, y); for (const s of this.suite) s.setSize(x, y); this.u.uTaille.value.set(x, y);
@@ -130,6 +133,7 @@ export class Retro {
     const k = this.doux ? 0.25 : 1, u = this.u;
     u.uBug.value = this.bug * k; u.uVe.value = this.verse; u.uPeur.value = this.peur; u.uPi.value = this.pierre; u.uCoeur.value = this.coeur; u.uT.value = t; u.uPN.value.set(cam.near, cam.far);
     u.uFlash.value = this.eclair * k; u.uCalme.value = this.calme; u.uNeg.value = this.negatif > 0 && !this.doux ? 1 : 0; u.uPara.value = Math.min(1, this.parasites * 5) * (this.doux ? 0.35 : 0.9); u.uRoule.value = this.roulis > 0 && !this.doux ? this.roulis * 2.3 : 0;
+    if (this.neuf) { this.acte.dessiner(scene, cam, this.gel > 0); return; }
     // image gelée : on garde la dernière, le monde continue sans toi
     if (this.gel <= 0) {
       this.rendu.setRenderTarget(this.cible); this.rendu.render(scene, cam);

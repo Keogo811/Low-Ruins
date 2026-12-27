@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { construire } from './arsenal';
-import { main as mainGeante, Tas, tube, Ver } from './desert';
+import { main as mainGeante, Tas, tube, Ver } from './atelier';
 import { axeO, caseDe, CASE, dedans, echelle, houle, LAME, O0, PONTS, PORT, repereDe, type Pont } from './large';
-import { peint, type Lumiere } from './lieux';
+import { peint, type Lumiere } from './atelier';
 import { Colosse, marbre } from './lointain';
 import type { Monde, Obstacle, Perchoir } from './monde';
 import type { Toit } from './ombres';

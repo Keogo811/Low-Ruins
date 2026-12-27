@@ -7,7 +7,7 @@ import { Veilleur, type Bestiaire, type Couloir, type Mob, type NomMob, type Sce
 import type { Guetteuse } from './bestiaire2';
 import type { Plan } from './cine';
 import { beton, enseigne, ETAGE, figer, marbreGris, module_, TRAVEE } from './cite';
-import { T, Tas, tube } from './desert';
+import { T, Tas, tube } from './atelier';
 import { Horizon } from './geant';
 import { hauteur, RUBAN, SEUIL_NEF, type Obstacle, type Perchoir } from './monde';
 import type { Airs } from './musique';

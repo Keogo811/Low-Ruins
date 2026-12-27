@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { DIR_OEIL } from './ciel';
-import { maison, T, Tas, tube } from './desert';
+import { maison, T, Tas, tube } from './atelier';
 import { Souriant } from './geant';
 import { bordIle, C0, ile, ILES, LONG5, local, solCieux, type Ile } from './iles';
 import { marbre } from './lointain';

@@ -1,7 +1,8 @@
 // Le corps du joueur : déplacements, collisions, regard, jambes visibles, souffle et peur.
 import * as THREE from 'three';
 import { hauteur, dansEau, DEPART, type Obstacle } from './monde';
-import { contenir, enSable, FIN, Z0 } from './dunes';
+import { enActe } from './acte/plan';
+import { contenir } from './bornes';
 import { enMine } from './galeries';
 import { enMer } from './large';
 import { enRuines } from './ruines';
@@ -62,6 +63,7 @@ export class Joueur {
   }
 
   /** La jambe de pierre : 1 = normal. */ entrave = 1;
+  /** On lui demande de regarder avant de marcher. */ lie = false;
   /** L'arme est rangée : il tient les rames. */ range = false;
   /** Assis dans la barque : sa place, et rien d'autre ne le déplace. */ abord: THREE.Vector3 | null = null;
   /** Assez près d'un point du sol. */ auSolA(p: THREE.Vector3) { return Math.abs(p.y - this.p.y) < 1 && !this.abord && !this.pris; }
@@ -88,7 +90,7 @@ export class Joueur {
   }
 
   avancer(dt: number, t: number, libre: boolean) {
-    const k = (c: string) => libre && !this.pris && !this.abord && this.touches.has(c) ? 1 : 0;
+    const k = (c: string) => libre && !this.pris && !this.abord && !this.lie && this.touches.has(c) ? 1 : 0;
     const ax = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), az = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
     const vise = this.vise && libre && !this.miroir, n = Math.hypot(ax, az) || 1, course = !!(k('ShiftLeft') || k('ShiftRight')) && az < 0 && !vise; if (course) this.accroupi = false;
     const eau = dansEau(this.p.z, this.p.x), vit = (course ? 6.4 : this.accroupi ? 1.55 : vise ? 2 : 3.6) * (eau ? 0.9 : 1) * (0.5 + this.arme.fiche.poids * 0.5) * (this.sonne > 0 ? 0.45 : 1) * (this.entrave < 1 ? this.entrave * (1 - 0.22 * Math.max(0, Math.sin(t * 6.2))) : 1); this.sonne -= dt; this.reposElan -= dt;
@@ -102,15 +104,13 @@ export class Joueur {
     this.p.addScaledVector(this.v, dt);
 
     const lim = this.p.z < -20 && this.p.z > -112 ? 17 : this.p.z > -20 ? 23.4 : 42;
-    const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) || enRuines(this.p.z) || enCieux(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : enSable(this.p.z) ? { x0: -1e9, x1: 1e9, z0: Z0 - FIN, z1: Z0 + 8 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
-    if (enSable(this.p.z)) { // le désert est sans mur : au-delà des crêtes, le sable se dérobe
-      this.p.z = Math.max(Z0 - FIN, Math.min(Z0 + 8, this.p.z)); contenir(this.p);
-    }
+    const L = this.limites ?? (enMine(this.p.z) || enMer(this.p.z) || enRuines(this.p.z) || enCieux(this.p.z) || enActe(this.p.z) ? { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 } : null) ?? { x0: -lim, x1: lim, z0: -314, z1: 122 }; this.p.x = Math.max(L.x0, Math.min(L.x1, this.p.x)); this.p.z = Math.max(L.z0, Math.min(L.z1, this.p.z));
     if (enMine(this.p.z) || ((enMer(this.p.z) || enRuines(this.p.z)) && !this.abord)) contenir(this.p);
     const vide = enCieux(this.p.z); if (vide) this.v.y = Math.max(-24, this.v.y); let sol = vide ? solPieds(this.p.x, this.p.z, this.p.y) : hauteur(this.p.x, this.p.z);
+    const tete = enActe(this.p.z) ? this.yeux + 0.18 : 1.8; // baissé, il passe sous une poutre
     for (const o of this.obstacles) {
       const dx = this.p.x - o.x, dz = this.p.z - o.z;
-      if (o.mou || Math.abs(dx) > 14 || Math.abs(dz) > 14 || o.bas > this.p.y + 1.8) continue;
+      if (o.mou || Math.abs(dx) > 14 || Math.abs(dz) > 14 || o.bas > this.p.y + tete) continue;
       const dessus = this.p.y > o.haut - MARCHE;
       if (o.r !== undefined) {
         const d = Math.hypot(dx, dz), R = o.r + RAYON;
