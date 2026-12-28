@@ -19,7 +19,7 @@ Prises utilisées : Mosin-Nagant (Mosin), Winchester Model 12 (fusil à pompe), 
 
 ## Arc I : `sons/peur.ogg`
 
-Prises publiées sur Freesound, chacune sous **CC0 1.0**, trouvées grâce à la liste de licences d'[ESC-50](https://github.com/karolpiczak/ESC-50). Elles sont superposées, ralenties et passées dans une église ou un couloir par `outils/peur.py`, qui écrit `sons/peur.ogg` et `src/peur.json`.
+Prises publiées sur Freesound, chacune sous **CC0 1.0**, trouvées grâce à la liste de licences d'[ESC-50](https://github.com/karolpiczak/ESC-50). Elles sont superposées, ralenties et passées dans une église ou un couloir par `outils/peur.py`, qui écrit `sons/peur.ogg` et `src/peur.json`. Les bruits du couteau, des prises et des morts viennent des mêmes prises, complétées par de la synthèse.
 
 | Prise | Auteur |
 |---|---|

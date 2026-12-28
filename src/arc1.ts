@@ -6,7 +6,8 @@ import { Chemins } from './acte/chemins';
 import type { Decor } from './acte/decor';
 import { cadence, foulee } from './acte/allures';
 import { couteau } from './acte/couteau';
-import { Gore } from './acte/gore';
+import { Galerie } from './acte/galerie';
+import { Gore, type Tache } from './acte/gore';
 import { barre, Guide, reste } from './acte/guide';
 import { surface } from './acte/matieres';
 import { Habit, mainFP, type MainFP } from './acte/modeles';
@@ -53,7 +54,7 @@ const SEUILS: [string, number][] = [['m_fin', 576.5], ['m_marche', 541.5], ['m_i
 
 /** Elle vient d'un autre dessin : on lui retire ses couleurs neuves, on la couvre de la même poussière que le reste. */
 const terne = (n: string, c: THREE.Color) => {
-  if (/lueur/.test(n)) return undefined; const g = c.r * 0.3 + c.g * 0.59 + c.b * 0.11, rouge = c.r > 0.2 && c.g < c.r * 0.12, peau = /peau|joue|levre|bouche|ombre_p|^v\d|reflet/.test(n), poil = /cheveux/.test(n), k = rouge ? 0.34 : peau ? 0.5 : poil ? 0.8 : 0.66, m = rouge ? 0.3 : peau ? 0.34 : poil ? 0.19 : 0.34, q = new THREE.Color(c.r + (g - c.r) * k, c.g + (g - c.g) * k, c.b + (g * 0.94 - c.b) * k).multiplyScalar(m);
+  if (/lueur/.test(n)) return undefined; const g = c.r * 0.3 + c.g * 0.59 + c.b * 0.11, rouge = c.r > 0.2 && c.g < c.r * 0.12, peau = /peau|joue|levre|bouche|ombre_p|^v\d|reflet/.test(n), poil = /cheveux/.test(n), k = rouge ? 0.34 : peau ? 0.5 : poil ? 0.8 : 0.66, m = rouge ? 0.46 : peau ? 0.46 : poil ? 0.27 : 0.46, q = new THREE.Color(c.r + (g - c.r) * k, c.g + (g - c.g) * k, c.b + (g * 0.94 - c.b) * k).multiplyScalar(m);
   const o = surface(/cuir|gomme|caout/.test(n) ? 'pierre' : peau ? 'platre' : 'toile', '#ffffff', { corps: true, e: peau ? 1.4 : poil ? 5 : 3.4, f: peau ? 0.16 : poil ? 0.5 : 0.9, rugueux: peau ? 0.62 : poil ? 0.6 : 0.96, c: peau ? 0.35 : 0.8, deux: true, boue: peau || poil ? undefined : [-0.86, 0.72], poudre: peau ? undefined : poil ? 0.25 : 0.45 }); o.color.copy(q); return o;
 };
 
@@ -74,7 +75,18 @@ export class Arc1 {
     this.manivelle = piece([[new THREE.CylinderGeometry(0.02, 0.02, 0.5, 10), 0, 0, 0, Math.PI / 2], [new THREE.CylinderGeometry(0.02, 0.02, 0.22, 10), 0.25, 0.1, 0], [new THREE.CylinderGeometry(0.028, 0.028, 0.16, 10), 0.32, 0.21, 0, Math.PI / 2]]); this.manivelle.position.copy(d.repere.manivelle); this.manivelle.rotation.set(-1.5, 0, 0.4); g.add(this.cle, this.manivelle);
     g.add(this.gore.groupe); this.habit.prise(0).add(this.lame); this.lame.visible = false; const chairs = new Map<THREE.MeshStandardMaterial, [THREE.Color, number]>(), gris = new THREE.Color('#625e56'); this.habit.groupe.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (m && o.userData.nom && !/lueur/.test(o.userData.nom)) chairs.set(m, [m.color.clone(), m.roughness]); }); this.habit.desarmer(); this.habit.poing(0, 1); this.habit.poing(1, 0.75); this.petite.poing(0, 0.3); this.petite.poing(1, 0.35);
     this.prises = new Prises(r, this.gore, this.treize, this.habit, this.lame, (k) => { for (const [m, [c, q]] of chairs) { m.color.copy(c).lerp(gris, k); m.roughness = q + (0.95 - q) * k; } });
-    this.brancher(); this.semer();
+    this.galerie = new Galerie(d); this.brancher(); this.semer(); this.ensanglanter();
+  }
+  /** Ce qui s'est passé ici avant toi. */
+  private ensanglanter() {
+    const { d, gore: G } = this, L = d.lieux, dans = (n: number) => Object.values(L).find((s) => s.vu[0] <= n && s.vu[1] >= n)?.g ?? d.groupe, ray = new THREE.Raycaster(); ray.far = 9; d.groupe.updateMatrixWorld(true);
+    const sol = (k: Tache, n: number, x: number, l: number, h = l, tour = 0) => G.poser(dans(n), k, lieu(n, x), l, h, HAUT, tour), mur = (k: Tache, n: number, x: number, y: number, dx: number, dn: number, l: number, h = l, tour = 0) => { const o = lieu(n, x, y); ray.set(o, V(dx, 0, -dn).normalize()); const m = ray.intersectObjects(d.cibles, false).find((q) => q.face); if (!m) return; const N = m.face!.normal.clone().transformDirection(m.object.matrixWorld); if (N.dot(ray.ray.direction) > 0) N.negate(); if (Math.abs(N.y) > 0.4) return; G.poser(dans(n), k, m.point, l, h, N.setY(0).normalize(), tour); };
+    sol('mare', 57.6, -3.6, 1.1); sol('eclat', 58.6, -2.7, 0.9); // l'abri
+    sol('mare', 147.4, -5.2, 1.5); sol('trainee', 148.4, -3.3, 0.7, 2.8, 1.25); mur('main', 147.6, -4.4, 1.25, 0, -1, 0.3, 0.3, 0.2); mur('eclat', 147.2, -5.4, 1.3, -1, 0, 1.3); mur('coulure', 147.2, -5.4, 1.05, -1, 0, 0.9, 1.2); sol('trainee', 151.6, 0.1, 0.62, 3.2, 0.06); mur('main', 153.2, 0, 1.15, 1, 0, 0.31, 0.31, 0.5); // la ferme
+    sol('mare', 256.4, -3.2, 1.4); sol('trainee', 268.6, 4.2, 0.6, 3, 0); mur('main', 270, 4.2, 1.3, 1, 0, 0.31, 0.31, -0.3); mur('main', 271.2, 4.2, 1.05, 1, 0, 0.31, 0.31, -0.7); // la crypte
+    sol('mare', 474, 2.2, 1.7); sol('eclat', 475.4, 1.2, 1.3); sol('trainee', 477, 2.4, 0.8, 3.4, 0.2); // la rue
+    for (const [n, y, t] of [[516.2, 1.4, 0.1], [517.3, 1.28, 0.35], [518.5, 1.05, 0.6], [519.6, 0.72, 0.9]]) mur('main', n, -0.95, y, 1, 0, 0.31, 0.31, t); sol('trainee', 521.4, -0.95, 0.66, 3.2, 0.03); sol('trainee', 524.6, -0.9, 0.6, 3, -0.05); sol('mare', 527.4, -0.8, 1.2); mur('eclat', 527.4, -0.95, 1.2, 1, 0, 1.4); mur('coulure', 527.4, -0.95, 0.95, 1, 0, 0.8, 1.2); // l'immeuble
+    sol('mare', 551.6, 3.1, 1.9); sol('eclat', 552.8, 2.3, 1.5); sol('trainee', 556, -3.4, 0.9, 3.4, 0.5); sol('mare', 563.4, -4.1, 1.7); sol('trainee', 571.5, 0.3, 0.8, 3.6, 0); sol('mare', 574.6, 0.6, 1.4); mur('main', 575.4, 0, 1.2, 1, 0, 0.28, 0.28, 0.3); // le marché
   }
   // ---------------------------------------------------------------- petites choses
   get n() { return avance(this.r.joueur.p.z); } get s() { return this.n; } get clos() { const l = lieuDe(this.n); return l !== 'front' && l !== 'cour' && l !== 'tempete' && l !== 'puits'; } get soigne() { return this.soin > 0; } get pouvoir() { return this.sac.pouvoir; }
@@ -140,6 +152,8 @@ export class Arc1 {
   commencer() {
     const { r } = this; this.demo = false; this.sac = { ...NEUF }; this.faits.clear(); for (const p of Object.values(this.d.portes)) p.poser(0); for (const l of Object.values(this.d.feux)) { l.on = false; if (l.flamme) l.flamme.visible = false; } this.garder('reveil'); this.pierre.vider(); this.reprendre(); r.changer('cine'); r.cine.jouer(this.reveil(), () => { r.paupieres(1); this.treize.vider(); this.replacer(); r.changer('jeu'); r.titre('Low Ruins', 'Arc I. Le sable', 5); this.lecon1(); });
   }
+  /** Les monstres remodelés, à juger. */ readonly galerie: Galerie;
+  visiter() { const { r } = this; this.sac = { ...NEUF }; this.faits = new Set(['galerie']); this.garder('reveil'); this.reprendre(); this.guide.vider(); r.joueur.replacer(ZA + 60, 9); r.joueur.arme.desarmee = true; r.changer('cine'); this.galerie.ouvrir(); r.paupieres(1); r.cine.jouer([{ duree: 1e9, image: (_k, _s, dt) => this.galerie.image(r.cam, dt) }], () => r.retour()); }
   /** La seconde démo : une rue, un immeuble, un marché. Le même jeu, ailleurs. */ demo = false;
   commencerDemo() {
     const { r } = this; this.sac = { ...NEUF, balles: 10, poche: 4, pansements: 1, pile: 1, aLampe: true, arme: 'c96', miroir: true, pouvoir: true }; this.faits = new Set(['m_demo']); this.demo = true; for (const k of ['rue1', 'chambre', 'evier', 'arriere', 'verrou']) this.porte(k).poser(0); for (const l of Object.values(this.d.feux)) { l.on = false; if (l.flamme) l.flamme.visible = false; }
@@ -195,7 +209,7 @@ export class Arc1 {
   }
   /** Dans cet arc, le soldat porte son nouveau corps. */
   private vetir(oui: boolean) { const h = this.r.cine.heros.groupe; h.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) { let p: THREE.Object3D | null = o; while (p && p !== this.r.cine.arme && p !== this.r.cine.lame && p !== h) p = p.parent; if (p === h) o.layers.set(oui ? 31 : 0); else o.layers.set(oui && p === this.r.cine.arme ? 31 : 0); } }); }
-  entrer() { this.actif = true; this.r.son.sobre = true; this.r.retro.neuf = true; this.vetir(true); const d = this.mains ??= mainFP('R'), g = mainFP('L', 'pincee'), m = mainFP('L', 'pincee'); this.r.joueur.arme.gantee({ droite: d.g, gauche: g.g, miroir: m.g, peaux: d.peaux, draps: d.draps }); this.r.joueur.arme.prendreLame(mainFP('L').g, couteau()); }
+  entrer() { this.actif = true; this.r.son.sobre = true; this.r.retro.neuf = true; this.vetir(true); const d = this.mains ??= mainFP('R'), g = mainFP('L', 'pincee'), m = mainFP('L', 'pincee'); this.r.joueur.arme.gantee({ droite: d.g, gauche: g.g, miroir: m.g, peaux: d.peaux, draps: d.draps }); this.r.joueur.arme.prendreLame(mainFP('L', 'poing').g, couteau()); }
   private mains: MainFP | null = null;
 
   // ---------------------------------------------------------------- 1. le réveil
@@ -345,7 +359,7 @@ export class Arc1 {
 
   // ---------------------------------------------------------------- la lumière et l'air de chaque lieu
   private but() {
-    const n = this.n, l = lieuDe(n); return { tranchee: { c: NUIT, d: n > 16 && n < 30 ? 0.05 : 0.026, h: n > 16.5 && n < 29.5 ? 0.12 : 0.55, x: 1.2 }, rue: { c: PLUIE, d: 0.03, h: 0.62, x: 1.2 }, immeuble: { c: CLOS, d: 0.024, h: 0.14, x: 1.3 }, marche: { c: PLUIE, d: n > 576 ? 0.006 : 0.028, h: n > 576 ? 0.9 : 0.42, x: 1.25 }, abri: { c: CLOS, d: 0.03, h: 0.17, x: 1.25 }, escalier: { c: NUIT, d: 0.02, h: 0.3, x: 1.2 }, front: { c: FRONT, d: 0.0125, h: 0.72, x: 1.15 }, maison: { c: CLOS, d: 0.024, h: n > 157 ? 0.42 : 0.15, x: 1.35 }, cour: { c: NUIT, d: 0.03, h: 0.75, x: 1.3 }, eglise: { c: CLOS, d: 0.017, h: 0.36, x: 1.35 }, descente: { c: CLOS, d: 0.04, h: 0.1, x: 1.25 }, crypte: { c: CLOS, d: 0.045, h: 0.11, x: 1.3 }, sortie: { c: TEMPETE, d: 0.05, h: 0.5, x: 1.15 }, tempete: { c: TEMPETE, d: 0.052, h: 0.85, x: 1.1 }, puits: { c: TEMPETE, d: 0.034, h: 0.75, x: 1.12 } }[l];
+    const n = this.n, l = lieuDe(n); if (this.galerie.ouverte) return { c: CLOS, d: 0.03, h: 0.26, x: 1.3 }; return { tranchee: { c: NUIT, d: n > 16 && n < 30 ? 0.05 : 0.026, h: n > 16.5 && n < 29.5 ? 0.12 : 0.55, x: 1.2 }, rue: { c: PLUIE, d: 0.03, h: 0.62, x: 1.2 }, immeuble: { c: CLOS, d: 0.024, h: 0.14, x: 1.3 }, marche: { c: PLUIE, d: n > 576 ? 0.006 : 0.028, h: n > 576 ? 0.9 : 0.42, x: 1.25 }, abri: { c: CLOS, d: 0.03, h: 0.17, x: 1.25 }, escalier: { c: NUIT, d: 0.02, h: 0.3, x: 1.2 }, front: { c: FRONT, d: 0.0125, h: 0.72, x: 1.15 }, maison: { c: CLOS, d: 0.024, h: n > 157 ? 0.42 : 0.15, x: 1.35 }, cour: { c: NUIT, d: 0.03, h: 0.75, x: 1.3 }, eglise: { c: CLOS, d: 0.017, h: 0.36, x: 1.35 }, descente: { c: CLOS, d: 0.04, h: 0.1, x: 1.25 }, crypte: { c: CLOS, d: 0.045, h: 0.11, x: 1.3 }, sortie: { c: TEMPETE, d: 0.05, h: 0.5, x: 1.15 }, tempete: { c: TEMPETE, d: 0.052, h: 0.85, x: 1.1 }, puits: { c: TEMPETE, d: 0.034, h: 0.75, x: 1.12 } }[l];
   }
   private ambiance(dt: number, t: number) {
     const { r } = this, b = this.but(), k = Math.min(1, dt * 1.1), f = r.scene.fog as THREE.FogExp2, l = lieuDe(this.n); this.brume.lerp(b.c, k); this.dens += (b.d - this.dens) * k; f.color.copy(this.brume); f.density = this.dens; r.hemi.color.set('#6f86c4'); r.hemi.groundColor.set('#2c2622'); r.hemi.intensity += (b.h - r.hemi.intensity) * k; r.soleil.color.set('#b9caff'); const q = l === 'tempete' || l === 'puits' || l === 'sortie' ? 1.1 : l === 'crypte' || l === 'descente' || l === 'abri' || l === 'immeuble' || (l === 'maison' && this.n < 155) ? 0 : l === 'eglise' ? 2.5 : l === 'rue' ? 2.4 : l === 'marche' ? 2.8 : 3.4; r.soleil.intensity += (q - r.soleil.intensity) * Math.min(1, dt * 2.2); const A = r.retro.acte; A.expo += (b.x - A.expo) * k; A.faisceau += ((r.lampe() ? 1 : 0) - A.faisceau) * Math.min(1, dt * 9); A.gris += ((l === 'tempete' ? 0.3 : 0.14) + 0.25 * r.peur.niveau - A.gris) * k;

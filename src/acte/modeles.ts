@@ -89,11 +89,11 @@ export class Habit {
 // ------------------------------------------------------------------ ses mains, vues par ses yeux : celles du corps, figées dans une prise
 /** Flexion des trois phalanges, du pouce au petit doigt, en radians ; puis écart du pouce. */
 export type Prise = { d: [number, number, number][]; pouce?: [number, number, number] };
-const FERMEE: Prise = { d: [[0.25, 0.35, 0.3], [0.42, 0.75, 0.35], [1.0, 1.5, 0.95], [1.05, 1.55, 1.0], [1.1, 1.55, 1.0]], pouce: [0.5, 0.25, 0] }, PINCEE: Prise = { d: [[0.2, 0.25, 0.3], [0.75, 0.6, 0.3], [0.85, 0.75, 0.4], [0.95, 0.85, 0.45], [1.0, 0.95, 0.5]], pouce: [0.35, 0.2, 0] };
+const FERMEE: Prise = { d: [[0.25, 0.35, 0.3], [0.42, 0.75, 0.35], [1.0, 1.5, 0.95], [1.05, 1.55, 1.0], [1.1, 1.55, 1.0]], pouce: [0.5, 0.25, 0] }, PINCEE: Prise = { d: [[0.2, 0.25, 0.3], [0.75, 0.6, 0.3], [0.85, 0.75, 0.4], [0.95, 0.85, 0.45], [1.0, 0.95, 0.5]], pouce: [0.35, 0.2, 0] }, POING: Prise = { d: [[0.35, 0.6, 0.6], [1.05, 1.5, 0.95], [1.1, 1.55, 1.0], [1.12, 1.55, 1.0], [1.15, 1.55, 1.0]], pouce: [0.7, 0.55, 0] };
 export interface MainFP { g: THREE.Group; peaux: THREE.MeshStandardMaterial[]; draps: THREE.MeshStandardMaterial[] }
 const PM = { gant: null as THREE.MeshStandardMaterial | null, drap: null as THREE.MeshStandardMaterial | null };
-export function mainFP(cote: 'R' | 'L', prise: 'fermee' | 'pincee' = 'fermee'): MainFP {
-  const m = clone(brother) as THREE.Group, q = prise === 'fermee' ? FERMEE : PINCEE; m.updateMatrixWorld(true); const os = (n: string) => m.getObjectByName(`${n}_${cote}`) as THREE.Bone, P = (n: string) => os(n).getWorldPosition(V()), c = cote === 'R' ? 1 : -1;
+export function mainFP(cote: 'R' | 'L', prise: 'fermee' | 'pincee' | 'poing' = 'fermee'): MainFP {
+  const m = clone(brother) as THREE.Group, q = prise === 'fermee' ? FERMEE : prise === 'poing' ? POING : PINCEE; m.updateMatrixWorld(true); const os = (n: string) => m.getObjectByName(`${n}_${cote}`) as THREE.Bone, P = (n: string) => os(n).getWorldPosition(V()), c = cote === 'R' ? 1 : -1;
   const poignet = P('wrist'), a = P('finger3-1').sub(poignet).normalize(), b = P('finger2-1').sub(P('finger5-1')); b.addScaledVector(a, -b.dot(a)).normalize(); const paume = V().crossVectors(b, a).multiplyScalar(c); // vers où se referment les doigts
   const tourner = (n: string, axe: THREE.Vector3, k: number) => { const o = os(n); if (!o || !k) return; const w = o.parent!.getWorldQuaternion(new THREE.Quaternion()); o.quaternion.premultiply(w.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axe, k)).multiply(w)); m.updateMatrixWorld(true); };
   for (let f = 5; f > 1; f--) for (let k = 3; k > 0; k--) tourner(`finger${f}-${k}`, b, q.d[f - 1][k - 1] * c);

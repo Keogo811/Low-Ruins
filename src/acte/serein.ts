@@ -33,7 +33,7 @@ export class Serein {
   /** Sa tête, exactement là, tournée vers quelqu'un : le corps suit comme il peut. */
   approcher(ou: THREE.Vector3, vers: THREE.Vector3, roulis = 0, menton = 0) { const t = this.c.os.tete, q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(vers, ou, V(0, 1, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(menton, 0, roulis))); this.groupe.updateWorldMatrix(true, true); t.quaternion.copy(t.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q)); t.updateMatrixWorld(true); this.groupe.position.add(this.a.copy(ou).sub(t.localToWorld(this.b.set(0, 0.06, 0.05)))); }
   /** La scène est finie : il reprend, à cet instant de cet état. */
-  reprendre(e: EtatS, quand: number) { this.pose = {}; this.passer(e); this.e = quand; this.tic = 0; this.recul.set(0, 0, 0); this.repos = 1; }
+  reprendre(e: EtatS, quand: number) { this.pose = {}; this.passer(e); this.e = quand; this.tic = 0; this.recul.set(0, 0, 0); this.repos = e === 'touche' ? 2.6 : 1; }
   disparaitre() { this.passer('dissipe'); this.groupe.visible = false; }
   /** Le même, ailleurs, tout près. */ surgir(p: THREE.Vector3, vers: THREE.Vector3) { this.p.copy(p); this.p.y = solActe(p.x, p.z); this.cap = Math.atan2(vers.x - p.x, vers.z - p.z); this.groupe.visible = true; this.cote = 0; this.recul.set(0, 0, 0); this.passer('guette'); this.pose = {}; this.poser_(0, true); }
   /** Le masque éclate. */ briser() { this.masque = false; this.c.matieres[1].visible = false; }

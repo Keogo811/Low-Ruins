@@ -96,13 +96,13 @@ export class Arme {
   }
   /** La lame de tranchée, dans la main gauche. Elle part de la hanche, traverse la vue, et disparaît. */
   private surin: THREE.Group | null = null; private taille = -1; private sens = 1;
-  prendreLame(main: THREE.Group, lame: THREE.Group) { if (this.surin) return; const g = this.surin = new THREE.Group(); lame.position.set(0, 0.0, 0.0); lame.rotation.set(0.1, Math.PI, 0); g.add(main, lame); g.traverse((o) => { o.frustumCulled = false; }); g.visible = false; this.groupe.add(g); }
+  prendreLame(main: THREE.Group, lame: THREE.Group) { if (this.surin) return; const g = this.surin = new THREE.Group(); lame.position.set(0, 0.0, 0.0); lame.rotation.set(-0.75, Math.PI, 0); g.add(main, lame); g.traverse((o) => { o.frustumCulled = false; }); g.visible = false; this.groupe.add(g); }
   tailler() { this.jeu = undefined; this.taille = 0; this.sens = -this.sens; }
   private jouerLame(dt: number) {
     const g = this.surin; if (!g) return; if (this.taille < 0) { g.visible = false; return; } this.taille += dt / 0.5; const k = this.taille; if (k >= 1) { this.taille = -1; g.visible = false; return; }
     const S = THREE.MathUtils.smoothstep, a = S(k, 0, 0.26), b = S(k, 0.26, 0.52), z = S(k, 0.62, 1), s = this.sens, L = (x: number, y: number, t: number) => x + (y - x) * t; g.visible = true;
-    // d'un côté à l'autre, puis retour : jamais deux fois le même geste
-    const de = s > 0 ? [-0.34, -0.12, -0.24] : [0.16, 0.1, -0.3], fin = s > 0 ? [0.2, 0.06, -0.36] : [-0.3, -0.1, -0.34]; g.position.set(L(L(-0.3, de[0], a), fin[0], b), L(L(-0.5, de[1], a), fin[1], b) + 0.05 * Math.sin(b * Math.PI) - z * 0.5, L(L(-0.2, de[2], a), fin[2], b) - 0.1 * Math.sin(b * Math.PI)); g.rotation.set(L(-0.2, -0.9, a) - 0.25 * b, (s > 0 ? L(0.7, -0.7, b) : L(-0.9, 0.7, b)), (s > 0 ? L(0.9, -1.0, b) : L(-1.2, 0.8, b)) * a); this.gauche.visible = false;
+    // d'un côté à l'autre, puis retour : jamais deux fois le même geste. L'avant-bras part toujours d'en bas à gauche.
+    type C = [number, number, number, number, number, number]; const g0: C = [-0.36, -0.06, -0.3, 0.55, 0.35, 0.55], d0: C = [0.15, 0.02, -0.38, 0.6, -0.95, -0.95], bas: C = [-0.3, -0.62, -0.12, 0.9, 0.1, 0], de = s > 0 ? g0 : d0, fin = s > 0 ? d0 : g0, v = bas.map((x, n) => { const m = L(L(x, de[n], a), fin[n], b); return L(m, bas[n], z); }); const arc = Math.sin(b * Math.PI) * (1 - z); g.position.set(v[0], v[1] - 0.03 * arc, v[2] - 0.13 * arc); g.rotation.set(v[3], v[4], v[5]); this.gauche.visible = false;
   }
   /** La main gauche va vers une porte et la pousse. */
   pousser() { if (this.occupee) return; const r = this.i.f.repos.slice(1) as number[], g = (k: number, ...v: number[]) => [k, ...v] as unknown as Cle; this.lancer('coup', { duree: 1.15, arme: [[0, 0, 0, 0], [0.3, 0.05, -0.05, 0.05, -0.12, -0.1, 0.05], [0.7, 0.05, -0.05, 0.05, -0.12, -0.1, 0.05], [1, 0, 0, 0]], gauche: [g(0, ...r), g(0.24, -0.26, -0.02, -0.02, 0.9, 0.2, 0.2), g(0.42, -0.2, 0.06, -0.22, 1.1, 0.15, 0.1), g(0.66, -0.17, 0.05, -0.34, 1.15, 0.1, 0.05), g(1, ...r)] }); }

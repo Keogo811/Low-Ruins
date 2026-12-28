@@ -39,6 +39,7 @@
   #guide .jauge { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffb65c; width: 0; } #guide.fait { border-left-color: #8fd18a; } #guide.fait .jauge { background: #8fd18a; } #guide.urgent { background: rgba(84, 10, 10, .82); border-left-color: #ff5a48; }
   #but { position: fixed; left: 34px; top: 30px; font-size: clamp(20px, 1.75vw, 28px); opacity: 0; transition: opacity .6s; text-shadow: 0 0 6px #000, 0 0 2px #000; max-width: 38vw; } #but small { display: block; opacity: .75; font-size: .78em; } body[data-etat=jeu] #but.visible { opacity: .9; }
   #reperes { position: fixed; inset: 0; pointer-events: none; opacity: 0; } body[data-etat=jeu] #reperes { opacity: 1; } #reperes div { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; font: italic 17px Fell, Palatino, serif; color: #e8e0cc; text-shadow: 0 0 6px #000, 0 0 3px #000; white-space: nowrap; transition: opacity .7s; } #reperes i { width: 5px; height: 5px; border-radius: 50%; background: #fff3d6; box-shadow: 0 0 9px 3px rgba(255, 226, 170, .55), 0 0 2px #000; }
+  #galerie { position: fixed; left: 0; right: 0; bottom: 4.5vh; text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 0 8px #000, 0 0 3px #000; z-index: 6; } #galerie.visible { opacity: 1; } #galerie b { font-size: clamp(30px, 3.4vw, 50px); font-weight: 400; } #galerie p { margin: 4px 0 14px; font-size: clamp(17px, 1.4vw, 21px); opacity: .85; } #galerie small { font-size: 16px; opacity: .8; } #galerie kbd { font: inherit; border: 1px solid currentColor; padding: 1px 8px; margin: 0 3px 0 14px; }
   #jauges { position: fixed; left: 34px; bottom: 58px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; opacity: 0; text-shadow: 0 0 5px #000; } body[data-etat=jeu] #jauges { opacity: .82; } #jauges div { display: flex; align-items: center; gap: 9px; } #jauges .barre { width: 92px; height: 7px; border: 1px solid rgba(236, 231, 217, .7); } #jauges .barre b { display: block; height: 100%; background: #ece7d9; } #jauges .bas b { background: #ff6a4a; } #jauges .reste > span:first-child { width: 52px; } #jauges .reste .barre { width: 128px; height: 9px; } #jauges .sang b { background: #b3151b; } #jauges .pierre b { background: repeating-linear-gradient(115deg, #a9a498 0 7px, #7d796f 7px 9px); } #jauges .pierre .barre { border-style: dashed; } #jauges small { font-size: 14px; opacity: .85; } #jauges kbd { font: inherit; border: 1px solid currentColor; padding: 0 6px; margin-right: 3px; } #jauges .grand { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); flex-direction: column; font-size: 20px; } #jauges .grand .barre { width: 260px; height: 11px; } #jauges .grand b { background: #9db8ff; }
   #munitions { position: fixed; right: 34px; bottom: 28px; font-size: 22px; letter-spacing: 3px; opacity: 0; text-shadow: 0 0 5px #000; }
   body[data-etat=jeu] #munitions { opacity: .7; }
@@ -100,6 +101,7 @@
 <div id="but"></div>
 <div id="reperes"></div>
 <div id="jauges"></div>
+<div id="galerie"><b></b><p></p><small></small></div>
 <div id="munitions"></div>
 <div id="fusees"></div>
 <div id="texte" role="status"></div>
@@ -109,6 +111,7 @@
   <nav id="choix">
     <button id="ville" data-propos="La ville en ruine, en une seule traite. Pour découvrir le jeu."><b>Démo</b></button>
     <button id="ville2" data-propos="Quelques minutes dans une rue, sous la pluie. Le nouveau visage du jeu."><b>Démo Remastered</b></button>
+    <button id="monstres" data-propos="Quatre anciens monstres, remodelés. À toi de dire lesquels garder."><b>Galerie des monstres</b></button>
     <button id="arc1" data-propos="Une tranchée, une maison trop calme, une église. Quelqu’un compte les statues."><span>Arc I</span><b>Le sable</b></button>
     <button id="arc2" data-propos="Sous la terre. Elle marche devant, avec une torche."><span>Arc II</span><b>Le puits</b></button>
     <button id="arc3" data-propos="Cinq kilomètres en barque. Seule celle qui est à bord est vraie."><span>Arc III</span><b>Le large</b></button>
@@ -134,6 +137,7 @@
     <dt>S’accroupir, se cacher</dt><dd>Ctrl</dd>
     <dt>Esquiver</dt><dd>Deux fois une direction. Arc I : une fois le pouvoir obtenu</dd>
     <dt>Corps à corps</dt><dd>F</dd>
+    <dt>Parer, arc I</dt><dd>F, quand le coup part. Deux fois, et la bête meurt</dd>
     <dt>Retenir le temps</dt><dd>C (arc V)</dd>
     <dt>Interagir, ramasser</dt><dd id="agir">A</dd>
     <dt>Lampe, inspecter l’arme</dt><dd>L, T</dd>

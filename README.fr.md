@@ -10,7 +10,7 @@ Le ciel s'est brisé comme un miroir. Derrière, un œil observe, sans rien fair
 
 ### [▶ Jouer dans le navigateur](https://keogo811.github.io/Low-Ruins/)
 
-Il faut un ordinateur, un clavier et une souris. Un casque aide. La page pèse environ 24 Mo : laisser quelques secondes si la connexion est lente.
+Il faut un ordinateur, un clavier et une souris. Un casque aide. La page pèse environ 31 Mo : laisser quelques secondes si la connexion est lente.
 
 Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvrir par double-clic (Chrome, Edge ou Firefox).
 
@@ -67,6 +67,7 @@ Pour jouer hors ligne : télécharger [`dist/jeu.html`](dist/jeu.html) et l'ouvr
 | Lâcher les rames et sortir l'arme (arc III) | Clic gauche ou droit |
 | Servir un canon ou un char, en descendre (arc IV) | A ; la souris oriente, clic gauche pour tirer ; une touche de marche pour descendre |
 | Corps à corps | F |
+| Parer (arc I) | F, quand le coup part. Deux fois, et la bête meurt |
 | Retenir le temps (arc V) | C : sept secondes, puis quarante de repos |
 | Interagir, ramasser une arme | A |
 | Lampe, inspecter l'arme | L, T |
@@ -90,7 +91,7 @@ Les réglages proposent aussi le volume de la musique, la finesse de l'image, un
 - Peu d'ombres attaquent en même temps (`ombres.jetons`) ; les autres rôdent ou se cachent.
 - **L'éclat de miroir** montre ce qui te suit. Certaines choses n'existent que dedans.
 - **La pierre** (arc I) : la peur et les coups te durcissent. Les doigts d'abord, puis une jambe. Le feu la défait (`src/pierre.ts`).
-- **Le Treizième** (arc I) : il porte ton uniforme, il est en pierre, on ne le tue pas. Trois balles l'arrêtent quelques secondes. Sinon, se glisser sous un drap vide et ne plus respirer (`TREIZE` dans `src/acte/treizieme.ts`).
+- **Le Treizième** (arc I) : il porte ton uniforme, il est en pierre, on ne le tue pas. Trois balles l'arrêtent quelques secondes. Une parade au couteau le met à terre. Sinon, se glisser sous un drap vide et ne plus respirer (`TREIZE` dans `src/acte/treizieme.ts`).
 - **Les munitions** (arc I) sont comptées : dix balles au départ, le reste se fouille.
 - **La Penchée** n'avance que si on ne la regarde pas.
 

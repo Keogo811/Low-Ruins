@@ -7,6 +7,7 @@ import { decor, surface, type Matiere } from './matieres';
 import { drape } from './details';
 import { enrichir } from './interieurs';
 import { rue } from './rue';
+import { salle } from './salle';
 import { statues, type Pose } from './modeles';
 import { bruit, dansFaille, dehors, FAILLES, lieu, solActe, TRANCHEE, ZA } from './plan';
 
@@ -33,7 +34,7 @@ export class Decor {
   private lustres: THREE.PointLight[] = []; private balances: { o: THREE.Object3D; k: number; f: number }[] = []; private pas_!: THREE.InstancedMesh; private nPas = 0; rayons: THREE.Mesh[] = []; cage = new THREE.Group(); private neige!: THREE.Points; tempete = { value: 0 };
 
   constructor() {
-    this.tranchee(); this.abri(); this.front(); this.maison(); this.cour(); this.eglise(); this.crypte(); this.dunes(); this.puits(); enrichir(this); rue(this); this.finir();
+    this.tranchee(); this.abri(); this.front(); this.maison(); this.cour(); this.eglise(); this.crypte(); this.dunes(); this.puits(); enrichir(this); rue(this); salle(this); this.finir();
     for (let i = 0; i < 4; i++) { const l = new THREE.PointLight('#ffa552', 0, 14, 1.5); if (!i) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = 0.14; l.shadow.bias = -0.004; l.shadow.normalBias = 0.03; l.shadow.radius = 3; l.shadow.autoUpdate = false; } this.lustres.push(l); this.groupe.add(l); } this.poussieres();
     this.groupe.visible = false;
   }

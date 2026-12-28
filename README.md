@@ -10,7 +10,7 @@ The sky has shattered like a mirror. Behind it, an eye watches and does nothing.
 
 ### [▶ Play in your browser](https://keogo811.github.io/Low-Ruins/)
 
-You need a computer with a keyboard and a mouse. Headphones help. The page weighs about 24 MB, so give it a moment on a slow connection.
+You need a computer with a keyboard and a mouse. Headphones help. The page weighs about 31 MB, so give it a moment on a slow connection.
 
 To play offline, download [`dist/jeu.html`](dist/jeu.html) and double-click it (Chrome, Edge or Firefox).
 
@@ -22,7 +22,7 @@ To play offline, download [`dist/jeu.html`](dist/jeu.html) and double-click it (
 
 A trench, a plain full of stone soldiers, a farmhouse that is too quiet, a church, a crypt, a sandstorm. Short, slow, and nearly silent: you learn every move by using it, and you hear what is in the house long before you see it.
 
-Ten bullets, no more: the rest has to be found. Someone in your uniform, made of stone, is counting the statues. He cannot be killed. Slip under an empty sheet, by a candle, and stop breathing.
+Ten bullets, no more: the rest has to be found. Someone in your uniform, made of stone, is counting the statues. He cannot be killed. Slip under an empty sheet, by a candle, and stop breathing. If he finds you, draw the knife as his blade comes down.
 
 | ![The plain](docs/images/arc1-front.jpg) | ![He counts](docs/images/arc1-statue.jpg) |
 |---|---|
@@ -127,6 +127,7 @@ Shadows do the rest. They climb walls, hide among the statues, and there are alw
 | Crouch, hide | Ctrl (tap: stay down; hold: stand up on release) |
 | Dodge | Double-tap a direction. In Arc I, only once you have been given that power |
 | Melee | F |
+| Parry (Arc I) | F, as the blow lands. Twice, and the thing dies |
 | Hold back time (Arc V) | C: seven seconds, then forty to recover |
 | Interact, pick up | Q |
 | Flashlight, inspect weapon | L, T |
